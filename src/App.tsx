@@ -1,97 +1,92 @@
-import React from 'react';
-import { useApp } from './context/AppContext';
-import { Navbar } from './components/common/Navbar';
-import { DemoNotice } from './components/common/DemoNotice';
-import { Footer } from './components/common/Footer';
-import { BookingRequestModal } from './components/modals/BookingRequestModal';
-import { AuthModal } from './components/modals/AuthModal';
-import { OfflineStatus } from './components/common/OfflineStatus';
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
+import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { Shell } from './components/Shell.tsx';
+import { Provider, useStore } from './lib/store.tsx';
+import { headFor } from './meta.ts';
+import { Home } from './pages/Home.tsx';
+import { About, Contact, Credits, NotFound, Partners, Privacy, Tips } from './pages/Info.tsx';
+import { Login } from './pages/Login.tsx';
+import { CityPage, Destinations, Hidden } from './pages/Places.tsx';
+import { Planner } from './pages/Planner.tsx';
+import { Catalogue, ListingPage, Transport } from './pages/Services.tsx';
+import { Search } from './pages/Search.tsx';
+import { RouteList, RoutePage } from './pages/Routes.tsx';
+import { Food } from './pages/Food.tsx';
+import { Visa } from './pages/Visa.tsx';
+import { When } from './pages/When.tsx';
+import { RequestStatus } from './pages/Request.tsx';
+import { Trip } from './pages/Trip.tsx';
 
-// Pages
-import { HomePage } from './pages/HomePage';
-import { DestinationsPage } from './pages/DestinationsPage';
-import { TransportPage } from './pages/TransportPage';
-import { HotelsPage } from './pages/HotelsPage';
-import { ToursPage } from './pages/ToursPage';
-import { GuidesPage } from './pages/GuidesPage';
-import { SmartPlannerPage } from './pages/SmartPlannerPage';
-import { BudgetCalculatorPage } from './pages/BudgetCalculatorPage';
-import { HiddenUzbekistanPage } from './pages/HiddenUzbekistanPage';
-import { AboutContactPage } from './pages/AboutContactPage';
-import { UserDashboardPage } from './pages/UserDashboardPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { PartnerDashboardPage } from './pages/PartnerDashboardPage';
-
-export const App: React.FC = () => {
-  const { currentPage, toastMessage } = useApp();
-
-  const renderPage = () => {
-    switch (currentPage) {
-      case 'home':
-        return <HomePage />;
-      case 'destinations':
-        return <DestinationsPage />;
-      case 'transport':
-        return <TransportPage />;
-      case 'hotels':
-        return <HotelsPage />;
-      case 'tours':
-        return <ToursPage />;
-      case 'guides':
-        return <GuidesPage />;
-      case 'planner':
-        return <SmartPlannerPage />;
-      case 'budget':
-        return <BudgetCalculatorPage />;
-      case 'hidden':
-        return <HiddenUzbekistanPage />;
-      case 'about':
-        return <AboutContactPage />;
-      case 'dashboard':
-        return <UserDashboardPage />;
-      case 'admin':
-        return <AdminDashboardPage />;
-      case 'partner':
-        return <PartnerDashboardPage />;
-      default:
-        return <HomePage />;
-    }
+/** Dashboards are fetched when somebody opens one, so other visitors do not download them. */
+const later = (load: () => Promise<ComponentType>) => {
+  const Part = lazy(async () => ({ default: await load() }));
+  return function Later() {
+    const { t } = useStore();
+    const [open, setOpen] = useState(false); // the prerendered page holds only the waiting text
+    useEffect(() => setOpen(true), []);
+    const wait = <p className="wrap py-24" role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>;
+    return open ? <Suspense fallback={wait}><Part /></Suspense> : wait;
   };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-slate-900">
-      {/* Top Navbar */}
-      <Navbar />
-
-      {/* Demo Mode Notice */}
-      <DemoNotice />
-
-      {/* Main Dynamic View */}
-      <main className="flex-1 animate-fade-in">
-        {renderPage()}
-      </main>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* Global Booking Request Modal */}
-      <BookingRequestModal />
-
-      {/* Global Auth Modal */}
-      <AuthModal />
-
-      {/* Offline Status Listener */}
-      <OfflineStatus />
-
-      {/* Toast Notification Popup */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#124C3A] text-white px-5 py-3 rounded-2xl shadow-2xl border border-[#C8A66A]/40 text-xs font-semibold flex items-center gap-3 animate-fade-in">
-          <span className="w-2 h-2 rounded-full bg-[#C8A66A] animate-ping" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-    </div>
-  );
 };
+const Traveller = later(() => import('./pages/dash/Traveller.tsx').then((m) => m.Traveller));
+const Partner = later(() => import('./pages/dash/Partner.tsx').then((m) => m.Partner));
+const Admin = later(() => import('./pages/dash/Admin.tsx').then((m) => m.Admin));
 
-export default App;
+/** The budget page now lives inside the planner. */
+function Budget() {
+  const { to } = useStore();
+  const go = useNavigate();
+  useEffect(() => { void go(to('/planner/?view=cost'), { replace: true }); }, [go, to]);
+  return null;
+}
+const Tour = () => <RoutePage slug={useParams().slug!} />;
+const City = () => <CityPage id={useParams().id!} />;
+
+function Pages() {
+  const { path, lang } = useStore();
+  const first = useRef(true);
+  useEffect(() => {
+    document.title = headFor(path, lang).title;
+    if (first.current) { first.current = false; return; }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [path, lang]);
+  return (
+    <Routes location={path}>
+      <Route path="/" element={<Home />} />
+      <Route path="/destinations" element={<Destinations />} />
+      <Route path="/destinations/:id" element={<City />} />
+      <Route path="/routes" element={<RouteList />} />
+      <Route path="/routes/:slug" element={<Tour />} />
+      <Route path="/when" element={<When />} />
+      <Route path="/hidden" element={<Hidden />} />
+      <Route path="/transport" element={<Transport />} />
+      <Route path="/hotels" element={<Catalogue key="stay" kind="stay" />} />
+      <Route path="/tours" element={<Catalogue key="experience" kind="experience" />} />
+      <Route path="/guides" element={<Catalogue key="guide" kind="guide" />} />
+      <Route path="/listing" element={<ListingPage />} />
+      <Route path="/planner" element={<Planner />} />
+      <Route path="/budget" element={<Budget />} />
+      <Route path="/search" element={<Search />} />
+      <Route path="/request" element={<RequestStatus />} />
+      <Route path="/trip" element={<Trip />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/dashboard" element={<Traveller />} />
+      <Route path="/partner" element={<Partner />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/partners" element={<Partners />} />
+      <Route path="/visa" element={<Visa />} />
+      <Route path="/food" element={<Food />} />
+      <Route path="/tips" element={<Tips />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/credits" element={<Credits />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+export function App() {
+  const { pathname } = useLocation();
+  return <Provider pathname={pathname.endsWith('/') ? pathname : `${pathname}/`}><Shell><Pages /></Shell></Provider>;
+}

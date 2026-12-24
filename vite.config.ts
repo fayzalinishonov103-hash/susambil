@@ -1,11 +1,13 @@
-import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5173,
-    host: true,
+  base: process.env.SITE_BASE || '/',
+  plugins: [react(), tailwindcss()],
+  build: {
+    assetsInlineLimit: 0,
+    // The trial copy is one file, so nothing may be split off from it.
+    ...(process.env.VITE_ROUTER === 'hash' && { rolldownOptions: { output: { codeSplitting: false } } }),
   },
 });

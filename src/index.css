@@ -1,34 +1,103 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import '@fontsource-variable/geologica/index.css';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-pine: #0f6b4f;
+  --color-pine-deep: #0a3d2e;
+  --color-pine-soft: #e6f2ed;
+  --color-sand: #e9edec;
+  --color-sand-soft: #f4f6f5;
+  --color-gold: #c8a66a;
+  --color-gold-ink: #7a5a1e;
+  --color-ink: #14181b;
+  --color-mute: #5a6468;
+  --color-line: #e1e6e5;
+  --color-bad: #a13325;
+  --font-display: 'Geologica Variable', system-ui, sans-serif;
+  --font-sans: 'Geologica Variable', system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@utility scroll-x {
+  @apply flex gap-2 overflow-x-auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-    font-family: 'Montserrat', 'Gilroy', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-
-  body {
-    letter-spacing: -0.01em;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Gilroy', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.02em;
-  }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans leading-relaxed; overflow-wrap: break-word; font-weight: 350; }
+  h1, h2, h3 { @apply font-display; font-weight: 500; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
+  .font-display { font-weight: 500; letter-spacing: -0.025em; }
+  h1 { font-size: clamp(1.85rem, 3.2vw, 2.75rem); font-weight: 450; }
+  h2 { font-size: clamp(1.4rem, 2.3vw, 1.95rem); }
+  h3 { font-size: clamp(1.05rem, 1.5vw, 1.15rem); line-height: 1.3; letter-spacing: -0.015em; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 3px; border-radius: 0.35rem; }
+  summary::-webkit-details-marker { display: none; }
+  input, select, textarea { @apply bg-white text-ink; }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+@layer components {
+  .wrap { width: min(100% - 2rem, 78rem); margin-inline: auto; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-medium leading-tight transition-colors; }
+  .btn:disabled { @apply cursor-not-allowed opacity-50; }
+  .btn-white { @apply bg-white text-ink hover:bg-sand; }
+  .btn-pine { @apply bg-pine text-white hover:bg-pine-deep; }
+  .btn-line { @apply border border-[#cfd7d5] text-ink hover:border-ink; }
+  .btn-glass { @apply border border-white/50 text-white hover:bg-white/10; }
+  .btn-sm { @apply min-h-10 px-4 py-1.5 text-[0.95rem] max-sm:min-h-11; }
+  .field { @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 text-[0.88rem] text-mute; }
+  .field > :is(input, select, textarea, .box) { @apply min-h-12 w-full min-w-0 rounded-xl border border-[#cfd7d5] bg-white px-3.5 py-2 text-base text-ink transition-colors hover:border-[#8b979a]; }
+  .field > :is(input, select, textarea):focus-visible { @apply border-pine; outline: 3px solid #0f6b4f26; outline-offset: 0; border-radius: var(--radius-xl); }
+  .box { @apply flex items-center justify-between gap-3 text-left; }
+  /* our own arrow, and in Chrome, Edge and Yandex our own list as well; elsewhere the list stays the system's */
+  select { appearance: none; text-overflow: ellipsis; padding-right: 2.4rem !important; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%235a6468' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") no-repeat right 0.95rem center; }
+  @supports (appearance: base-select) {
+    select, ::picker(select) { appearance: base-select; }
+    select { align-items: center; } select::picker-icon { display: none; }
+    ::picker(select) { margin-block: 0.4rem; padding: 0.4rem; border: 1px solid var(--color-line); border-radius: 1rem; background: #fff; box-shadow: 0 1.2rem 3rem -0.8rem #14181b38; max-height: 22rem; scrollbar-width: thin; }
+    option { min-height: 2.6rem; padding: 0.45rem 0.8rem; border-radius: 0.65rem; font-weight: 400; } option:hover, option:focus-visible { background: var(--color-sand-soft); outline: none; }
+    option:checked { font-weight: 500; color: var(--color-pine); } option::checkmark { order: 1; margin-left: auto; content: '✓'; }
+  }
+
+  .chip { @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-[0.92rem] whitespace-nowrap transition-colors hover:border-ink sm:min-h-10; }
+  .chip .icon { width: 1.2rem; height: 1.2rem; }
+  .chip[aria-pressed='true'], .chip[aria-current='page'] { @apply border-ink bg-ink text-white; }
+  .tag { @apply inline-flex items-center rounded-md px-2 py-0.5 text-[0.78rem]; }
+  .icon { width: 1.45rem; height: 1.45rem; flex: none; fill: currentColor; }
+  .link { @apply underline decoration-1 underline-offset-4 hover:text-pine; }
+
+  /* the pointed gate of a madrasa, used as the frame for the main photographs */
+  .gate { --gate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V46C3 24 27 17 50 0C73 17 97 24 100 46V140Z'/%3E%3C/svg%3E"); mask: var(--gate) center / 100% 100% no-repeat; -webkit-mask: var(--gate) center / 100% 100% no-repeat; }
+  /* search and filter panels: two columns on a phone, one line on a desktop */
+  .panel { @apply grid grid-cols-2 items-end gap-x-3 gap-y-3.5 rounded-2xl bg-sand-soft p-3.5 sm:gap-4 sm:p-5; }
+
+  /* the search bar of a list page: one line, each part opens its own small window */
+  .bar { @apply flex items-stretch rounded-2xl border border-line bg-white p-1.5; box-shadow: 0 0.6rem 2rem -1.2rem #14181b2e; }
+  .bar > * { @apply relative min-w-0; }
+  .bar > :not(:first-child, .bar-end)::before { content: ''; position: absolute; left: 0; top: 24%; bottom: 24%; width: 1px; background: var(--color-line); }
+  .seg { @apply grid min-h-12 w-full content-center rounded-xl px-4 text-left text-[0.95rem] font-medium leading-tight transition-colors hover:bg-sand-soft; }
+  .seg small { @apply mb-0.5 block text-[0.75rem] font-normal text-mute; }
+  .seg-select { @apply block min-w-0 text-[0.75rem] text-mute; }
+  .seg-select select { @apply min-h-12 w-full cursor-pointer rounded-xl bg-transparent pt-4.5 pb-1 pl-4 text-[0.95rem] font-medium leading-tight text-ink hover:bg-sand-soft; background-image: none; padding-right: 1rem !important; }
+  .seg-select > span { @apply pointer-events-none absolute top-1 left-4 z-1; }
+
+  .pop { position: fixed; margin: 0; inset: var(--y, 0) auto auto var(--x, 0); max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); overflow: auto; padding: 1rem; border: 1px solid var(--color-line); border-radius: 1.25rem; background: #fff; color: var(--color-ink); box-shadow: 0 1.6rem 4rem -1rem #14181b40; opacity: 0; transform: translateY(-0.4rem); transition: opacity 0.18s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .pop[data-placed] { opacity: 1; transform: none; }
+  @media (max-width: 40rem) { .pop { inset: auto 0 0; width: 100%; max-width: none; max-height: 85dvh; border: 0; border-radius: 1.5rem 1.5rem 0 0; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); transform: translateY(2rem); } .pop::backdrop { background: #14181b66; } }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .settle { animation: settle 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes settle { from { transform: scale(1.12); } }
+  /* cards come up as they enter the screen, without a script and without hiding anything from older browsers */
+  @supports (animation-timeline: view()) { main ul > li.group { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; } }
+  @keyframes enter { from { translate: 0 3rem; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(2.5rem); } }
 }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media print { header, footer, .no-print { display: none !important; } }
