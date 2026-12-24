@@ -10,8 +10,7 @@
 .hero-photo { position: absolute; inset: 0; z-index: -1; clip-path: inset(calc(var(--p) * 5.4rem) calc(var(--p) * max(1rem, (100% - 78rem) / 2)) calc(var(--p) * 1rem) round calc(var(--p) * 1.75rem)); }
 .hero-photo img { object-position: 14% 50%; scale: calc(1 + var(--p) * 0.12); animation: settle 2.4s var(--soft) both; }
 .hero-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a1c3080, #0a1c3000 26%, #0a141c00 42%, #0a141ce0 92%); }
-.hero-text { position: absolute; left: 0; right: 0; bottom: max(2.2rem, 5svh); translate: 0 calc(var(--p) * -1.5rem); }
-@media (min-width: 48.01rem) { .hero-text { padding-inline: calc(var(--p) * 2.5rem); } }
+.hero-text { position: absolute; left: 0; right: 0; bottom: max(2.2rem, 5svh); transform: translateY(calc(var(--p) * -1.5rem)) scale(calc(1 - var(--p) * 0.065)); transform-origin: 50% 100%; }
 .hero h1 { font-size: clamp(2.7rem, 8vw, 7rem); line-height: 1.04; max-width: 11ch; }
 .hero h1 > span { display: inline-block; overflow: clip; overflow-clip-margin: 0.04em; padding-bottom: 0.14em; margin-bottom: -0.14em; white-space: pre; }
 .hero h1 > span > span { display: inline-block; animation: up 1.2s var(--soft) both; }
@@ -20,7 +19,7 @@
 .hero small { display: block; margin-top: 0.8rem; font-size: 0.85rem; }
 @media (max-width: 48rem) {
   .hero { height: 118svh; }
-  .hero-text { padding-inline: calc(var(--p) * 0.8rem); bottom: calc(4rem + env(safe-area-inset-bottom) + 0.9rem); }
+  .hero-text { bottom: calc(4rem + env(safe-area-inset-bottom) + 0.9rem); }
   .hero form { grid-template-columns: 1fr 1fr auto; gap: 0.55rem; padding: 0.75rem; }
   .hero form .btn { padding-inline: 0.8rem; } .hero form .btn span { position: absolute; clip-path: inset(50%); }
   .hero form :is(select, input) { padding-inline: 0.6rem; font-size: 1rem; }
