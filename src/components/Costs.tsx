@@ -19,4 +19,3 @@ export function CostList({ costs }: { costs: Costs }) {
     </dl>
   );
 }
-export { PARTS };

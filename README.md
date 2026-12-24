@@ -18,7 +18,7 @@ Supabase kalitlari bo‘lmasa sayt **demo rejimda** ishlaydi: hamma yozuv tashri
 
 1. Supabase’da loyiha oching, SQL Editor’da `supabase/schema.sql` ni ishga tushiring. Namuna takliflar kerak bo‘lsa, keyin `supabase/seed.sql` ni ham.
 2. Render’dagi `susambil-travel` xizmatiga `VITE_SUPABASE_URL` va `VITE_SUPABASE_ANON_KEY` ni kiriting (Supabase: Settings, API) va qayta yig‘ing. `service_role` kalitini bu yerga hech qachon qo‘ymang.
-3. Supabase’da Authentication, URL Configuration bo‘limiga sayt manzilini yozing.
+3. Supabase’da Authentication, URL Configuration bo‘limida Site URL ga sayt manzilini, Redirect URLs ga `https://SAYT-MANZILI/login/**` ni yozing. Parolni tiklash xati shu manzilga qaytaradi.
 4. Saytda oddiy hisob oching, keyin o‘zingizga admin huquqini bering:
 
 ```sql
@@ -26,6 +26,10 @@ update public.profiles set role = 'admin' where id = (select id from auth.users 
 ```
 
 5. Telegram xabarlari: admin panel, Integratsiyalar bo‘limida bot tokeni va chat raqamini kiriting. Token faqat bazada turadi, saytga chiqmaydi. Har bir yangi so‘rov, xabar, hamkor arizasi va tekshiriladigan taklif o‘sha chatga keladi. So‘rovda mijozning ismi va telefoni bo‘ladi, shuning uchun chatga faqat o‘z odamlaringizni qo‘shing.
+
+6. Telefon, Telegram va manzil: admin panel, Sozlamalar. Kiritilgani aloqa sahifasida va sayt pastida chiqadi.
+
+So‘rov yuborish uchun hisob shart emas: mehmon so‘rov raqami va telefoni bilan `/request/` sahifasida javobni ko‘radi. So‘rov tasdiqlangach yoki rad etilgach, kabinetda mijozga Telegram, WhatsApp yoki SMS orqali yuboriladigan tayyor matn chiqadi. Hisobsiz so‘rovlar soatiga butun sayt bo‘yicha 400 ta xizmat bilan cheklangan, chegara `request_bookings` ichida.
 
 Hamkorlar suratlari Supabase Storage’dagi `listings` papkasida saqlanadi, uni `schema.sql` o‘zi ochadi.
 

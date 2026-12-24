@@ -2,12 +2,16 @@ import type { Listing, Sub, Unit, Kind } from '../lib/data/types.ts';
 import type { L } from '../lib/i18n.ts';
 import type { CityId } from './cities.ts';
 
+const SAMPLE: Partial<Record<Sub, Listing['amenities']>> = {
+  hotel: ['wifi', 'breakfast', 'ac', 'parking'], hostel: ['wifi', 'kitchen', 'laundry'], guesthouse: ['wifi', 'breakfast', 'ac'], family: ['breakfast', 'family'],
+  food: ['meal'], eco: ['meal', 'pickup'], adventure: ['pickup'], workshop: ['family'], culture: ['ticket'],
+};
 /**
  * Sample catalogue. Every stay, experience and guide here is made up for the demo and marked `demo: true`,
  * so the site labels it. Transport entries describe real routes; see `source` notes in transport().
  */
 const make = (id: string, kind: Kind, sub: Sub, city: CityId, name: L, about: L, price: number | null, unit: Unit, rest: Partial<Listing> = {}): Listing => ({
-  id, kind, sub, city, to: null, name, about, price, unit, hours: null, languages: [], rating: null, reviews: 0, photo: null, photos: [],
+  id, kind, sub, city, to: null, name, about, price, unit, hours: null, languages: [], rating: null, reviews: 0, photo: null, photos: [], amenities: SAMPLE[sub] ?? [], cancel: kind === 'transport' ? null : 'd5', closed: [],
   featured: false, status: 'published', demo: true, partner_id: null, ...rest,
 });
 const same = (s: string): L => ({ uz: s, ru: s, en: s });

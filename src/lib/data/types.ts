@@ -14,6 +14,17 @@ export type Sub = (typeof SUBS)[Kind][number];
 /** What the price is for. */
 export type Unit = 'night' | 'person' | 'day' | 'car';
 
+export const AMENITIES = {
+  stay: ['wifi', 'breakfast', 'ac', 'parking', 'kitchen', 'laundry', 'family', 'pickup'],
+  transport: ['wifi', 'ac', 'family', 'pickup'],
+  experience: ['meal', 'ticket', 'pickup', 'family'],
+  guide: ['ticket', 'pickup', 'family'],
+} as const satisfies Record<Kind, readonly string[]>;
+export type Amenity = (typeof AMENITIES)[Kind][number];
+/** Free cancellation until 1, 5 or 14 days before. */
+export const CANCEL = ['d1', 'd5', 'd14'] as const;
+export type Cancel = (typeof CANCEL)[number];
+
 export interface Listing {
   id: string;
   kind: Kind;
@@ -27,6 +38,10 @@ export interface Listing {
   unit: Unit;
   hours: number | null;
   languages: string[];
+  amenities: Amenity[];
+  cancel: Cancel | null;
+  /** Days the partner cannot take guests, as 2027-04-01. */
+  closed: string[];
   rating: number | null;
   reviews: number;
   /** A picture from the site's own set, shown until the partner adds real ones. */
@@ -47,7 +62,7 @@ export type BookingStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' |
 export interface Booking {
   id: string;
   code: string;
-  user_id: string;
+  user_id: string | null;
   listing_id: string;
   partner_id: string | null;
   title: L;
@@ -62,25 +77,29 @@ export interface Booking {
   contact_name: string;
   phone: string;
   note: string;
+  /** The language the guest used, so the reply can be written in it. */
+  lang: Lang;
   created_at: string;
 }
 export interface BookingItem { listing_id: string; qty: number; people: number; start_date: string | null }
-export interface Contact { contact_name: string; phone: string; note: string }
+export interface Contact { contact_name: string; phone: string; note: string; lang: Lang }
+/** What a guest without an account may see of a request. */
+export type OpenBooking = Omit<Booking, 'user_id' | 'partner_id' | 'commission_rate' | 'contact_name' | 'phone' | 'note' | 'lang'>;
 
 export interface Itinerary { id: string; title: string; stops: Stop[]; people: number; level: Level; guide: boolean; created_at: string }
 export interface Partner { id: string; company: string; kind: Kind; phone: string; about: string; status: 'pending' | 'approved' | 'rejected'; created_at: string }
 export interface Review { id: string; listing_id: string; author: string; rating: number; text: string; created_at: string }
 export interface Message { id: string; name: string; contact: string; topic: string; text: string; done: boolean; created_at: string }
-export interface Settings { commission: Record<Kind, number>; package_discount: number }
-export const DEFAULT_SETTINGS: Settings = { commission: { stay: 10, transport: 5, experience: 15, guide: 15 }, package_discount: 10 };
+export interface Settings { commission: Record<Kind, number>; package_discount: number; contact: { phone: string; telegram: string; address: string; hours: string } }
+export const DEFAULT_SETTINGS: Settings = { commission: { stay: 10, transport: 5, experience: 15, guide: 15 }, package_discount: 10, contact: { phone: '', telegram: '', address: '', hours: '' } };
 
-export type ListingInput = Pick<Listing, 'kind' | 'sub' | 'city' | 'to' | 'name' | 'about' | 'price' | 'unit' | 'hours' | 'languages' | 'photos'> & { id?: string };
+export type ListingInput = Pick<Listing, 'kind' | 'sub' | 'city' | 'to' | 'name' | 'about' | 'price' | 'unit' | 'hours' | 'languages' | 'photos' | 'amenities' | 'cancel'> & { id?: string };
 export type ItineraryInput = Omit<Itinerary, 'id' | 'created_at'>;
 export const MAX_PHOTOS = 6;
 export type Scope = 'mine' | 'partner' | 'all';
 
 /** Errors the interface can explain. Anything else is shown as a general failure. */
-export type ErrorCode = 'login' | 'taken' | 'weak' | 'confirm' | 'auth' | 'forbidden' | 'failed';
+export type ErrorCode = 'login' | 'taken' | 'weak' | 'confirm' | 'auth' | 'forbidden' | 'closed' | 'failed';
 export class AppError extends Error { constructor(public code: ErrorCode, detail = '') { super(detail || code); } }
 
 /** Everything the site needs from a backend. Supabase in production, the browser's own storage in demo mode. */
@@ -90,6 +109,9 @@ export interface Api {
   signIn(login: string, password: string): Promise<User>;
   signUp(input: { email: string; password: string; full_name: string; phone: string; lang: Lang }): Promise<User>;
   signOut(): Promise<void>;
+  /** Emails a link that opens the page for choosing a new password. */
+  resetPassword(email: string): Promise<void>;
+  setPassword(password: string): Promise<User>;
   updateProfile(input: Pick<User, 'full_name' | 'phone'>): Promise<User>;
 
   listings(scope: Scope): Promise<Listing[]>;
@@ -98,7 +120,12 @@ export interface Api {
   uploadPhoto(image: Blob): Promise<string>;
   moderateListing(id: string, change: Partial<Pick<Listing, 'status' | 'featured'>>): Promise<void>;
 
+  setClosed(id: string, days: string[]): Promise<void>;
+
+  /** Needs no account. Returns the request number. */
   requestBookings(items: BookingItem[], contact: Contact): Promise<string>;
+  requestStatus(code: string, phone: string): Promise<OpenBooking[]>;
+  cancelRequest(code: string, phone: string, id: string): Promise<void>;
   bookings(scope: Scope): Promise<Booking[]>;
   setBooking(id: string, status: BookingStatus, final_price?: number | null): Promise<void>;
 

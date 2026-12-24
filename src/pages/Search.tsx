@@ -17,8 +17,8 @@ export function Search() {
   const [q, set] = useQuery();
   const text = q.get('q') ?? '', want = plain(text);
   const services: [IconName, string, string][] = [
-    ['train', '/transport/', tx(KIND.transport)], ['bed', '/hotels/', tx(KIND.stay)], ['spark', '/tours/', t('Turlar', 'Туры', 'Tours')], ['guide', '/guides/', tx(KIND.guide)],
-    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['signpost', '/routes/', t('Tayyor marshrut', 'Готовый маршрут', 'Ready routes')], ['wallet', '/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['camel', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['calendar', '/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['tip', '/tips/', t('Maslahat', 'Советы', 'Tips')],
+    ['train', '/transport/', tx(KIND.transport)], ['bed', '/hotels/', tx(KIND.stay)], ['spark', '/tours/', tx(KIND.experience)], ['guide', '/guides/', tx(KIND.guide)],
+    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['signpost', '/routes/', t('Tayyor marshrut', 'Готовый маршрут', 'Ready routes')], ['wallet', '/planner/?view=cost', t('Byudjet', 'Бюджет', 'Budget')], ['camel', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['calendar', '/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['tip', '/tips/', t('Maslahat', 'Советы', 'Tips')],
   ];
   const all = [
     ...CITIES.map((c) => ({ id: c.id, to: `/destinations/${c.id}/`, name: tx(c.name), note: tx(c.tagline), words: [...Object.values(c.name), ...c.sights.flatMap((s) => Object.values(s.name)), tx(c.food)], picture: <CityPicture city={c.id} alt={false} sizes="5rem" /> })),

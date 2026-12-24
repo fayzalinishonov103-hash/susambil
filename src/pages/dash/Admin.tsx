@@ -1,13 +1,32 @@
 import { useState, type FormEvent } from 'react';
 import { Price } from '../../components/ListingCard.tsx';
-import { Chips, DemoTag, Empty, Field, Icon, Notice, useCityName } from '../../components/ui.tsx';
+import { Chips, DemoTag, Empty, Field, Icon, Notice, useCityName, type IconName } from '../../components/ui.tsx';
 import { KIND, ROLE, STATUS, SUB } from '../../content/labels.ts';
 import type { BookingStatus, Kind, Listing } from '../../lib/data/types.ts';
 import { isDemo } from '../../lib/data/index.ts';
 import { PLANNED, paymentProviders, transportProviders } from '../../lib/integrations.ts';
-import { useData, useStore } from '../../lib/store.tsx';
+import { useData, useQuery, useStore } from '../../lib/store.tsx';
 import { BookingRow, Dash, Manage, Stat, useAct, useDate, useMore } from './common.tsx';
 import { ListingForm, ListingStatus, earned } from './Partner.tsx';
+
+/** The first thing to open in the morning: whatever is waiting for the administrator. */
+function Today() {
+  const { t } = useStore();
+  const [, set] = useQuery();
+  const list = useData(async (api) => { const [bookings, listings, partners, messages] = await Promise.all([api.bookings('all'), api.listings('all'), api.partners(), api.messages()]); return { bookings: bookings.filter((b) => b.status === 'pending').reverse(), listings: listings.filter((l) => l.status === 'pending').length, partners: partners.filter((p) => p.status === 'pending').length, messages: messages.filter((m) => !m.done).length }; });
+  const act = useAct(list.reload);
+  if (!list.data) return null;
+  const { bookings, listings, partners, messages } = list.data;
+  const jobs: [string, IconName, number, string][] = [
+    ['requests', 'bag', bookings.length, t('so‘rov javob kutmoqda', 'заявок ждут ответа', 'requests waiting for a reply')], ['listings', 'bed', listings, t('taklifni tekshirish kerak', 'предложений на проверку', 'listings to check')],
+    ['partners', 'partner', partners, t('hamkor arizasi', 'анкет партнёров', 'partner applications')], ['messages', 'chat', messages, t('xabarga javob berilmagan', 'сообщений без ответа', 'messages without an answer')],
+  ];
+  return <>
+    <h2>{jobs.some((j) => j[2]) ? t('Bugun nima qilish kerak', 'Что сделать сегодня', 'What to do today') : t('Hammasi bajarilgan', 'Всё сделано', 'All done')}</h2>
+    <ul className="mt-4 grid grid-cols-2 gap-3 md:mt-6 lg:grid-cols-4">{jobs.map(([tab, icon, n, name]) => <li key={tab}><button type="button" onClick={() => set({ tab })} className={`grid size-full content-start justify-items-start gap-1 rounded-xl border p-4 text-left ${n ? 'border-gold bg-sand-soft' : 'border-line text-mute'}`}><Icon name={n ? icon : 'check'} look="duo" className="size-8! text-pine" /><strong className="font-display text-4xl font-normal">{n}</strong><span className="leading-snug">{name}</span></button></li>)}</ul>
+    {bookings.length > 0 && <><h2 className="mt-8 text-2xl! md:mt-12 md:text-3xl!">{t('Eng uzoq kutayotganlari', 'Ждут дольше всех', 'Waiting the longest')}</h2><ul>{bookings.slice(0, 5).map((b) => <BookingRow key={b.id} b={b} contact actions={<Manage b={b} act={(s, p) => void act((api) => api.setBooking(b.id, s, p))} />} />)}</ul></>}
+  </>;
+}
 
 function Requests() {
   const { t, tx, price } = useStore();
@@ -67,8 +86,12 @@ function Users() {
 function Money() {
   const { t, tx, settings, setSettings } = useStore();
   const act = useAct();
-  const save = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = new FormData(e.currentTarget), n = (k: string) => Number(f.get(k)); const next = { commission: { stay: n('stay'), transport: n('transport'), experience: n('experience'), guide: n('guide') }, package_discount: n('discount') }; void act((api) => api.saveSettings(next)).then((ok) => ok && setSettings(next)); };
-  return <form className="grid max-w-2xl gap-5 sm:grid-cols-2" onSubmit={save}><h2 className="sm:col-span-2">{t('Komissiya, %', 'Комиссия, %', 'Commission, %')}</h2>{(['stay', 'transport', 'experience', 'guide'] as Kind[]).map((k) => <Field key={k} label={tx(KIND[k])} name={k} type="number" min={0} max={50} step="0.5" required defaultValue={settings.commission[k]} />)}<div className="sm:col-span-2"><Field label={t('Paket chegirmasi, %', 'Скидка на пакет, %', 'Package discount, %')} name="discount" type="number" min={0} max={50} step="0.5" required defaultValue={settings.package_discount} hint={t('Uch va undan ortiq xil xizmat tanlansa qo‘llanadi.', 'Применяется, если выбрано три и более вида услуг.', 'Applies when three or more kinds of service are chosen.')} /></div><p className="text-mute sm:col-span-2">{t('Yangi foiz faqat keyingi so‘rovlarga ta’sir qiladi.', 'Новый процент действует только для следующих заявок.', 'A new rate only affects later requests.')}</p><button className="btn btn-gold justify-self-start">{t('Saqlash', 'Сохранить', 'Save')}</button></form>;
+  const save = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = new FormData(e.currentTarget), n = (k: string) => Number(f.get(k)); const next = { commission: { stay: n('stay'), transport: n('transport'), experience: n('experience'), guide: n('guide') }, package_discount: n('discount'), contact: settings.contact }; void act((api) => api.saveSettings(next)).then((ok) => ok && setSettings(next)); };
+  const contacts = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k)).trim(); const next = { ...settings, contact: { phone: v('phone'), telegram: v('telegram').replace(/^(https?:\/\/)?(t\.me\/)?@?/, ''), address: v('address'), hours: v('hours') } }; void act((api) => api.saveSettings(next)).then((ok) => ok && setSettings(next)); };
+  const c = settings.contact;
+  return <div className="grid gap-12"><form className="grid max-w-2xl gap-5 sm:grid-cols-2" onSubmit={contacts}><div className="sm:col-span-2"><h2>{t('Aloqa ma’lumotlari', 'Контакты', 'Contact details')}</h2><p className="mt-2 text-mute">{t('Aloqa sahifasida va sayt pastida chiqadi. Bo‘sh qolgani ko‘rinmaydi.', 'Показываются на странице контактов и внизу сайта. Пустые поля не видны.', 'Shown on the contact page and at the foot of the site. Empty ones stay hidden.')}</p></div>
+    <Field label={t('Telefon', 'Телефон', 'Phone')} name="phone" type="tel" maxLength={30} defaultValue={c.phone} placeholder="+998" /><Field label="Telegram" name="telegram" maxLength={60} defaultValue={c.telegram && `@${c.telegram}`} placeholder="@" autoCapitalize="none" /><Field label={t('Manzil', 'Адрес', 'Address')} name="address" maxLength={200} defaultValue={c.address} /><Field label={t('Ish vaqti', 'Часы работы', 'Opening hours')} name="hours" maxLength={100} defaultValue={c.hours} /><button className="btn btn-gold justify-self-start">{t('Aloqani saqlash', 'Сохранить контакты', 'Save contacts')}</button></form>
+    <form className="grid max-w-2xl gap-5 sm:grid-cols-2" onSubmit={save}><h2 className="sm:col-span-2">{t('Komissiya, %', 'Комиссия, %', 'Commission, %')}</h2>{(['stay', 'transport', 'experience', 'guide'] as Kind[]).map((k) => <Field key={k} label={tx(KIND[k])} name={k} type="number" min={0} max={50} step="0.5" required defaultValue={settings.commission[k]} />)}<div className="sm:col-span-2"><Field label={t('Paket chegirmasi, %', 'Скидка на пакет, %', 'Package discount, %')} name="discount" type="number" min={0} max={50} step="0.5" required defaultValue={settings.package_discount} hint={t('Uch va undan ortiq xil xizmat tanlansa qo‘llanadi.', 'Применяется, если выбрано три и более вида услуг.', 'Applies when three or more kinds of service are chosen.')} /></div><p className="text-mute sm:col-span-2">{t('Yangi foiz faqat keyingi so‘rovlarga ta’sir qiladi.', 'Новый процент действует только для следующих заявок.', 'A new rate only affects later requests.')}</p><button className="btn btn-gold justify-self-start">{t('Saqlash', 'Сохранить', 'Save')}</button></form></div>;
 }
 
 function Telegram() {
@@ -100,7 +123,7 @@ function Integrations() {
 export function Admin() {
   const { t } = useStore();
   return <Dash role="admin" title={t('Boshqaruv paneli', 'Панель управления', 'Admin dashboard')} tabs={[
-    ['requests', t('So‘rovlar', 'Заявки', 'Requests'), () => <Requests />], ['listings', t('Takliflar', 'Предложения', 'Listings'), () => <Listings />], ['partners', t('Hamkorlar', 'Партнёры', 'Partners'), () => <PartnersTab />],
-    ['messages', t('Xabarlar', 'Сообщения', 'Messages'), () => <Messages />], ['users', t('Foydalanuvchilar', 'Пользователи', 'Users'), () => <Users />], ['money', t('Komissiya', 'Комиссия', 'Commission'), () => <Money />], ['integrations', t('Integratsiyalar', 'Интеграции', 'Integrations'), () => <Integrations />],
+    ['today', t('Bugun', 'Сегодня', 'Today'), () => <Today />], ['requests', t('So‘rovlar', 'Заявки', 'Requests'), () => <Requests />], ['listings', t('Takliflar', 'Предложения', 'Listings'), () => <Listings />], ['partners', t('Hamkorlar', 'Партнёры', 'Partners'), () => <PartnersTab />],
+    ['messages', t('Xabarlar', 'Сообщения', 'Messages'), () => <Messages />], ['users', t('Foydalanuvchilar', 'Пользователи', 'Users'), () => <Users />], ['money', t('Sozlamalar', 'Настройки', 'Settings'), () => <Money />], ['integrations', t('Integratsiyalar', 'Интеграции', 'Integrations'), () => <Integrations />],
   ]} />;
 }

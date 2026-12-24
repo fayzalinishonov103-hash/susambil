@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Grid } from '../../components/ListingCard.tsx';
 import { RouteCard } from '../../components/RouteCard.tsx';
 import { A, CityPicture, Empty, Field } from '../../components/ui.tsx';
@@ -7,14 +7,16 @@ import { TOURS } from '../../content/tours.ts';
 import { getApi } from '../../lib/data/index.ts';
 import type { Booking } from '../../lib/data/types.ts';
 import { nights, people } from '../../lib/i18n.ts';
+import { markSeen } from '../../lib/requests.ts';
 import { encodeStops } from '../../lib/plan.ts';
 import { useData, useStore } from '../../lib/store.tsx';
 import { BookingRow, Dash, useAct } from './common.tsx';
 
 function Bookings() {
-  const { t } = useStore();
+  const { t, checkReplies } = useStore();
   const list = useData((api) => api.bookings('mine'));
   const act = useAct(list.reload);
+  useEffect(() => { if (list.data) { markSeen(list.data); checkReplies(); } }, [list.data, checkReplies]);
   if (!list.data) return null;
   if (!list.data.length) return <Empty><p className="text-lg">{t('Hali so‘rov yubormagansiz.', 'Вы ещё не отправляли заявок.', 'You have not sent any requests yet.')}</p><A to="/planner/" className="btn btn-gold">{t('Safarni rejalash', 'Спланировать поездку', 'Plan a trip')}</A></Empty>;
   return <ul>{list.data.map((b) => <BookingRow key={b.id} b={b} actions={<>{(b.status === 'pending' || b.status === 'confirmed') && <button type="button" className="btn btn-line btn-sm" onClick={() => void act((api) => api.setBooking(b.id, 'cancelled'))}>{t('Bekor qilish', 'Отменить', 'Cancel')}</button>}{b.status === 'completed' && <ReviewForm b={b} act={act} />}</>} />)}</ul>;

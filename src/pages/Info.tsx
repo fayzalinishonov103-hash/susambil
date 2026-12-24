@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { A, Field, Head, Icon, Notice, Picture } from '../components/ui.tsx';
+import { ContactLines } from '../components/ContactLines.tsx';
 import { KIND } from '../content/labels.ts';
 import { PHOTOS, photoUrl, type Photo } from '../content/photos.ts';
 import { UZS_PER_USD } from '../lib/plan.ts';
@@ -11,6 +12,12 @@ const Prose = ({ rows }: { rows: [string, ReactNode][] }) => <div className="wra
 
 export function About() {
   const { t } = useStore();
+  const compare: [string, string, string][] = [
+    [t('Qidiruv', 'Поиск', 'Searching'), t('Har xizmat uchun boshqa sayt', 'Отдельный сайт на каждую услугу', 'A different site for every service'), t('Hammasi bitta qidiruvda', 'Всё в одном поиске', 'One search for everything')],
+    [t('Reja', 'План', 'Planning'), t('Jadvalni o‘zingiz tuzasiz', 'Расписание собираете сами', 'You build the schedule yourself'), t('Kunma-kun reja avtomatik tuziladi', 'План по дням составляется сам', 'A day-by-day plan is built for you')],
+    [t('Byudjet', 'Бюджет', 'Budget'), t('Xarajat oxirida ma’lum bo‘ladi', 'Сумма видна только в конце', 'You find the total at the end'), t('Umumiy hisob boshidan ko‘rinadi', 'Общая сумма видна сразу', 'You see the total from the start')],
+    [t('Mahalliy xizmatlar', 'Местные услуги', 'Local services'), t('Qishloq uylari va ustalarni topish qiyin', 'Сельские дома и мастеров найти трудно', 'Village homes and craftspeople are hard to find'), t('Hidden Uzbekistan bo‘limida bir joyda', 'Собраны в разделе «Скрытый Узбекистан»', 'Gathered in Hidden Uzbekistan')],
+  ];
   return (
     <>
       <Head title={t('Biz haqimizda', 'О нас', 'About us')} lead={t('SUSAMBIL O‘zbekiston bo‘ylab sayohatni bitta joyda rejalash va bron qilish uchun yaratilgan.', 'SUSAMBIL создан, чтобы планировать и бронировать поездку по Узбекистану в одном месте.', 'SUSAMBIL exists so a trip around Uzbekistan can be planned and booked in one place.')} />
@@ -22,6 +29,15 @@ export function About() {
           <p>{t('Katta shaharlar bilan birga kichik qishloqlar, oilaviy uylar va ustaxonalar ham ko‘rinsin deymiz. Hidden Uzbekistan bo‘limi shuning uchun bor.', 'Мы хотим, чтобы рядом с большими городами были видны сёла, семейные дома и мастерские. Для этого есть раздел Hidden Uzbekistan.', 'We want small villages, family homes and workshops to be as visible as the big cities. That is why Hidden Uzbekistan exists.')}</p>
         </div>
       </div>
+      <section className="wrap pb-10 md:pb-20">
+        <h2 className="max-w-[22ch]">{t('Nega bitta platforma qulay', 'Почему удобнее на одной платформе', 'Why one platform is easier')}</h2>
+        <div className="mt-5 md:mt-8">
+          <table className="w-full text-left max-sm:text-[0.9rem]">
+            <thead><tr className="border-b-2 border-pine"><td /><th scope="col" className="p-2 font-medium text-mute sm:p-3">{t('Alohida saytlar', 'Отдельные сайты', 'Separate sites')}</th><th scope="col" className="bg-pine-soft p-2 font-display sm:p-3 text-xl font-normal text-pine">SUSAMBIL</th></tr></thead>
+            <tbody>{compare.map(([a, b, c]) => <tr key={a} className="border-b border-line"><th scope="row" className="py-4 pr-3 font-semibold">{a}</th><td className="p-2 text-mute sm:p-3">{b}</td><td className="bg-pine-soft p-2 font-medium sm:p-3">{c}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
       <section className="bg-sand-soft py-8 md:py-16"><div className="wrap"><h2>{t('Nimaga amal qilamiz', 'Чего мы придерживаемся', 'What we hold to')}</h2><ul className="mt-4 grid gap-5 md:mt-6 md:grid-cols-3 md:gap-8">{[
         [t('Ochiq narx', 'Открытые цены', 'Open prices'), t('Taxminiy narxni taxminiy deb yozamiz. Yakuniy narx tasdiqdan oldin ko‘rinadi.', 'Ориентировочную цену так и называем. Итоговую видно до подтверждения.', 'We call an estimate an estimate. You see the final price before anything is confirmed.')],
         [t('Haqiqiy sharhlar', 'Настоящие отзывы', 'Real reviews'), t('Sharhni faqat safari yakunlangan mehmon yozadi.', 'Отзыв пишет только гость, чья поездка завершилась.', 'Only guests whose trip is complete can write a review.')],
@@ -33,7 +49,7 @@ export function About() {
 }
 
 export function Contact() {
-  const { t, explain } = useStore();
+  const { t, explain, settings } = useStore();
   const wanted = useQuery()[0].get('topic') ?? '';
   const [state, setState] = useState<'' | 'busy' | 'sent'>('');
   const [error, setError] = useState('');
@@ -58,7 +74,7 @@ export function Contact() {
             <button className="btn btn-gold justify-self-start" disabled={state === 'busy'}>{t('Yuborish', 'Отправить', 'Send')}</button>
           </form>
         )}
-        <aside className="rounded-xl bg-sand-soft p-6 lg:self-start"><h2 className="text-3xl!">{t('Safarda yordam kerakmi', 'Нужна помощь в поездке', 'Need help on the road')}</h2><Phones /></aside>
+        <aside className="grid gap-8 rounded-xl bg-sand-soft p-6 lg:self-start">{Object.values(settings.contact).some(Boolean) && <div><h2 className="text-3xl!">{t('To‘g‘ridan-to‘g‘ri', 'Напрямую', 'Direct')}</h2><ContactLines className="mt-3" /></div>}<div><h2 className="text-3xl!">{t('Safarda yordam kerakmi', 'Нужна помощь в поездке', 'Need help on the road')}</h2><Phones /></div></aside>
       </div>
     </>
   );
@@ -143,7 +159,7 @@ export function Privacy() {
         ...(isDemo ? [[t('Demo rejim', 'Демо-режим', 'Demo mode'), <p>{t('Sayt hozir demo rejimda. Yozgan barcha ma’lumotingiz faqat shu brauzerda turadi va brauzer xotirasini tozalasangiz o‘chadi. Haqiqiy parolingizni kiritmang.', 'Сайт работает в демо-режиме. Всё, что вы вводите, хранится только в этом браузере и исчезнет при очистке данных. Не вводите настоящий пароль.', 'The site is in demo mode. Everything you type stays in this browser and disappears when you clear its data. Do not enter a real password.')}</p>] as [string, ReactNode]] : []),
         [t('Nimani saqlaymiz', 'Что мы храним', 'What we keep'), <p>{t('Ism, email, telefon, bron so‘rovlari, saqlangan rejalar va sevimlilar. Bular so‘rovingizni bajarish uchun kerak.', 'Имя, email, телефон, заявки, сохранённые планы и избранное. Это нужно, чтобы выполнить вашу заявку.', 'Your name, email, phone, booking requests, saved plans and favourites. We need them to handle your request.')}</p>],
         [t('Kim ko‘radi', 'Кто это видит', 'Who sees it'), <p>{t('Administrator va siz so‘rov yuborgan hamkor. Boshqa hamkorlar va mehmonlar ko‘rmaydi.', 'Администратор и партнёр, которому отправлена заявка. Другие партнёры и гости не видят.', 'The administrator and the partner you sent the request to. Other partners and guests do not.')}</p>],
-        [t('Kuzatuv', 'Отслеживание', 'Tracking'), <p>{t('Reklama yoki tahlil kukilari yo‘q. Brauzeringizda faqat kirish holati, valyuta va safar savati saqlanadi.', 'Рекламных и аналитических cookie нет. В браузере хранятся только вход, валюта и корзина поездки.', 'There are no advertising or analytics cookies. Your browser keeps only your sign-in, currency and trip.')}</p>],
+        [t('Kuzatuv', 'Отслеживание', 'Tracking'), <p>{t('Reklama yoki tahlil kukilari yo‘q. Brauzeringizda faqat kirish holati, valyuta, safar savati va hisobsiz yuborgan so‘rovlaringiz raqami bilan telefoni saqlanadi. Ularni «So‘rovim holati» sahifasidan olib tashlash mumkin.', 'Рекламных и аналитических cookie нет. В браузере хранятся только вход, валюта, корзина поездки, а также номер и телефон заявок без аккаунта. Их можно убрать на странице «Статус заявки».', 'There are no advertising or analytics cookies. Your browser keeps only your sign-in, currency, trip, and the number and phone of requests sent without an account. You can remove those on the “My request” page.')}</p>],
         [t('O‘chirish', 'Удаление', 'Deletion'), <p><A to="/contact/" className="link">{t('Aloqa sahifasi', 'Страница контактов', 'The contact page')}</A>{t('dan yozing, ma’lumotlaringizni o‘chiramiz.', ': напишите нам, и мы удалим ваши данные.', ': write to us and we will delete your data.')}</p>],
       ]} />
     </>
@@ -155,7 +171,7 @@ export function Credits() {
   return (
     <>
       <Head title={t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')} lead={t('Fotosuratlar ochiq litsenziya bilan olingan, o‘lchami va kadri o‘zgartirilgan.', 'Фотографии взяты по открытым лицензиям, размер и кадр изменены.', 'Photos are used under open licences and have been resized and cropped.')}><p className="mt-2 text-white/85">{t('Ikonlar', 'Иконки', 'Icons')}: <a className="link hover:text-gold!" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a>, MIT</p></Head>
-      <ul className="wrap grid gap-x-8 gap-y-4 py-5 md:py-10 sm:grid-cols-2 lg:grid-cols-3">{(Object.values(PHOTOS) as Photo[]).map((p) => <li key={p.file} className="grid grid-cols-[4rem_1fr] gap-3 md:grid-cols-[6rem_1fr] md:gap-4"><img src={photoUrl(p, true)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" /><p className="text-[0.95rem]">{tx(p.alt)}<br /><a className="link" href={p.source} target="_blank" rel="noopener">{p.author}</a>, {p.licence}</p></li>)}</ul>
+      <ul className="wrap grid gap-x-8 gap-y-4 py-5 md:py-10 sm:grid-cols-2 lg:grid-cols-3">{(Object.values(PHOTOS) as Photo[]).map((p) => <li key={p.file} className="grid grid-cols-[4rem_1fr] gap-3 md:grid-cols-[6rem_1fr] md:gap-4"><img src={photoUrl(p, 'sm')} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" /><p className="text-[0.95rem]">{tx(p.alt)}<br /><a className="link" href={p.source} target="_blank" rel="noopener">{p.author}</a>, {p.licence}</p></li>)}</ul>
     </>
   );
 }

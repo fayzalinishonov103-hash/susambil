@@ -1,5 +1,5 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
-import { AppError, DEFAULT_SETTINGS, type Api, type Booking, type Itinerary, type Listing, type Message, type Partner, type Review, type Settings, type User } from './types.ts';
+import { AppError, DEFAULT_SETTINGS, type Api, type Booking, type Itinerary, type Listing, type Message, type OpenBooking, type Partner, type Review, type Settings, type User } from './types.ts';
 
 /** Row level security and the functions in supabase/schema.sql decide what each person may see and change. */
 export function supabaseApi(url: string, key: string): Api {
@@ -11,7 +11,7 @@ export function supabaseApi(url: string, key: string): Api {
   };
   const ok = async <T,>(query: PromiseLike<{ data: T | null; error: PostgrestError | null }>): Promise<T> => {
     const { data, error } = await query;
-    if (error) throw new AppError(error.code === '42501' ? 'forbidden' : 'failed', error.message);
+    if (error) throw new AppError(error.code === '42501' ? 'forbidden' : error.message === 'closed' ? 'closed' : 'failed', error.message);
     return data as T;
   };
   const profile = (id: string) => ok<User>(db.from('profiles').select('id,email,full_name,phone,role').eq('id', id).single());
@@ -35,6 +35,15 @@ export function supabaseApi(url: string, key: string): Api {
       return profile(data.session.user.id);
     },
     async signOut() { await db.auth.signOut(); },
+    async resetPassword(email) {
+      const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/login/?mode=new` });
+      if (error) throw new AppError('failed', error.message);
+    },
+    async setPassword(password) {
+      const { data, error } = await db.auth.updateUser({ password });
+      if (error) throw new AppError(error.code === 'weak_password' ? 'weak' : error.name === 'AuthSessionMissingError' ? 'auth' : 'failed', error.message);
+      return profile(data.user.id);
+    },
     async updateProfile(input) { const id = await uid(); await ok(db.from('profiles').update(input).eq('id', id)); return profile(id); },
 
     async listings(scope) {
@@ -54,7 +63,11 @@ export function supabaseApi(url: string, key: string): Api {
     },
     async moderateListing(id, change) { await ok(db.from('listings').update(change).eq('id', id)); },
 
+    async setClosed(id, days) { await ok(db.rpc('set_closed', { listing: id, days })); },
+
     async requestBookings(items, contact) { return ok<string>(db.rpc('request_bookings', { items, ...contact })); },
+    async requestStatus(code, phone) { return ok<OpenBooking[]>(db.rpc('request_status', { request_code: code, request_phone: phone })); },
+    async cancelRequest(code, phone, id) { await ok(db.rpc('cancel_request', { request_code: code, request_phone: phone, booking: id })); },
     async bookings(scope) {
       const q = db.from('bookings').select('*').order('created_at', { ascending: false });
       if (scope === 'all') return ok<Booking[]>(q);
@@ -94,7 +107,7 @@ export function supabaseApi(url: string, key: string): Api {
     async sendMessage(input) { await ok(db.from('messages').insert(input)); },
     async messages() { return ok<Message[]>(db.from('messages').select('*').order('created_at', { ascending: false })); },
     async setMessage(id, done) { await ok(db.from('messages').update({ done }).eq('id', id)); },
-    async settings() { const row = await ok<{ value: Settings } | null>(db.from('settings').select('value').eq('id', 1).maybeSingle()); return row?.value ?? DEFAULT_SETTINGS; },
+    async settings() { const row = await ok<{ value: Settings } | null>(db.from('settings').select('value').eq('id', 1).maybeSingle()); return { ...DEFAULT_SETTINGS, ...row?.value }; },
     async saveSettings(value) { await ok(db.from('settings').upsert({ id: 1, value })); },
     async telegram() { return ok<{ on: boolean; code: number | null }>(db.rpc('telegram_status')); },
     async saveTelegram(token, chat) { await ok(db.rpc('set_telegram', { bot_token: token, chat_id: chat })); },

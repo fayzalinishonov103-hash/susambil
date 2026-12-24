@@ -1,3 +1,5 @@
+import { Moods } from '../components/Moods.tsx';
+import { MonthStrip } from '../components/MonthStrip.tsx';
 import { useState } from 'react';
 import { FavButton, Grid } from '../components/ListingCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
@@ -25,7 +27,7 @@ export function Destinations() {
         <div className="wrap grid gap-3 py-4 md:gap-10 md:py-10 lg:grid-cols-[1.7fr_1fr] lg:items-center">
           <RouteMap chosen={[at]} pick={setAt} />
           <div className="relative grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl bg-white text-ink lg:grid-cols-1 lg:gap-0" aria-live="polite">
-            <div className="h-full min-h-28 lg:aspect-[3/2]"><CityPicture city={at} alt={false} /></div>
+            <div className="h-full min-h-28 lg:aspect-[3/2]"><CityPicture city={at} alt={false} sizes="(max-width: 64rem) 7rem, 26rem" /></div>
             <div className="py-3 pr-4 lg:p-5"><h2 className="text-2xl! md:text-3xl!"><A to={`/destinations/${at}/`} className="after:absolute after:inset-0">{tx(picked.name)}</A></h2><p className="mt-1 max-md:text-[0.95rem] max-md:leading-snug">{tx(picked.tagline)}</p><p className="mt-1.5 text-[0.95rem] text-mute">{tx(picked.when)}</p></div>
           </div>
           <p className="text-[0.95rem] text-white/85 lg:col-span-2">{t('Xaritadagi nuqtani bosing.', 'Нажмите точку на карте.', 'Tap a point on the map.')}</p>
@@ -36,7 +38,7 @@ export function Destinations() {
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-x-6 md:gap-y-10 lg:grid-cols-3">
           {found.map((c) => (
             <li key={c.id} className="group relative">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl"><CityPicture city={c.id} alt={false} className="transition-transform duration-500 group-hover:scale-105" /></div>
+              <div className="aspect-[4/3] overflow-hidden rounded-xl"><CityPicture city={c.id} alt={false} sizes="(max-width: 64rem) 46vw, 25rem" className="transition-transform duration-500 group-hover:scale-105" /></div>
               <FavButton id={`city:${c.id}`} label={tx(c.name)} className="absolute top-1.5 right-1.5 z-10 md:top-3 md:right-3" />
               <h2 className="mt-2 text-xl! md:mt-4 md:text-3xl!"><A to={`/destinations/${c.id}/`} className="after:absolute after:inset-0">{tx(c.name)}</A></h2>
               <p className="mt-0.5 max-md:text-[0.9rem] max-md:leading-snug md:mt-1">{tx(c.tagline)}</p>
@@ -46,6 +48,8 @@ export function Destinations() {
         </ul>
         <p className="mt-8 md:mt-14 md:text-lg">{t('Turistlar kam boradigan joylarni', 'Места, куда туристы доезжают редко, собраны в разделе', 'For places few visitors reach, open')} <A to="/hidden/" className="link">Hidden Uzbekistan</A> {t('bo‘limida ko‘ring.', '.', '.')}</p>
       </div>
+      <Moods />
+      <section className="wrap grid gap-4 py-10 md:py-20 lg:grid-cols-[1fr_2.2fr] lg:items-center lg:gap-12"><div><h2 className="text-3xl! md:text-4xl!">{t('Qachon borish', 'Когда ехать', 'When to go')}</h2><p className="mt-2">{t('Oyni tanlang: harorat, bayram va festivallarni ko‘rasiz.', 'Выберите месяц: температура, праздники и фестивали.', 'Pick a month for temperatures, holidays and festivals.')}</p></div><MonthStrip /></section>
     </>
   );
 }

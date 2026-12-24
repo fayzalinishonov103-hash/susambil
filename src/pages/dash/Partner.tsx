@@ -1,10 +1,13 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Price } from '../../components/ListingCard.tsx';
-import { A, CitySelect, Empty, Field, Icon, Notice, useCityName } from '../../components/ui.tsx';
-import { KIND, SPOKEN, SUB, UNIT } from '../../content/labels.ts';
+import { A, CitySelect, Empty, Field, Icon, Notice, today, useCityName } from '../../components/ui.tsx';
+import { AMENITY, CANCEL_TEXT, KIND, SPOKEN, SUB, UNIT } from '../../content/labels.ts';
 import type { CityId } from '../../content/cities.ts';
 import { getApi, isDemo } from '../../lib/data/index.ts';
-import { MAX_PHOTOS, SUBS, type Booking, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
+import { iso } from '../../lib/dates.ts';
+import { LANGS, type Lang } from '../../lib/i18n.ts';
+import { MONTHS } from '../../content/seasons.ts';
+import { AMENITIES, CANCEL, MAX_PHOTOS, SUBS, type Amenity, type Booking, type Cancel, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
 import { preparePhoto } from '../../lib/photo.ts';
 import { useData, useStore } from '../../lib/store.tsx';
 import { BookingRow, Dash, Manage, Stat, useAct, useMore } from './common.tsx';
@@ -57,6 +60,37 @@ function Photos({ list, setList, busy, setBusy }: { list: string[]; busy: boolea
   );
 }
 
+const NAMES = { uz: 'O‘zbekcha', ru: 'Русский', en: 'English' } as const;
+
+/** A month where the partner taps the days that are already taken. */
+function ClosedDays({ listing: l, done }: { listing: Listing; done: () => void }) {
+  const { t, tx, lang, reloadListings } = useStore();
+  const [days, setDays] = useState(l.closed);
+  const [ahead, setAhead] = useState(0);
+  const act = useAct(reloadListings);
+  const now = today(), first = new Date(`${now.slice(0, 7)}-01T12:00`);
+  first.setMonth(first.getMonth() + ahead);
+  const month = iso(first).slice(0, 7), length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), blank = (first.getDay() + 6) % 7;
+  const names = { uz: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] }[lang];
+  const arrow = 'grid size-11 place-items-center rounded-lg border border-line bg-white disabled:opacity-35';
+  return (
+    <section className="grid max-w-md gap-4 rounded-xl bg-sand-soft p-4 md:p-8">
+      <h2 className="text-3xl!">{tx(l.name)}</h2>
+      <p>{t('Mehmon ololmaydigan kunlarni bosing. Bu kunlarga so‘rov yuborib bo‘lmaydi.', 'Нажмите дни, когда не можете принять гостей. На них нельзя будет отправить заявку.', 'Tap the days you cannot take guests. No request can be sent for them.')}</p>
+      <div className="flex items-center justify-between">
+        <button type="button" className={`${arrow} rotate-180`} disabled={ahead === 0} aria-label={t('Oldingi oy', 'Предыдущий месяц', 'Previous month')} onClick={() => setAhead(ahead - 1)}><Icon name="arrow" /></button>
+        <strong className="font-display text-2xl font-normal" aria-live="polite">{tx(MONTHS[first.getMonth()])} {first.getFullYear()}</strong>
+        <button type="button" className={arrow} disabled={ahead === 11} aria-label={t('Keyingi oy', 'Следующий месяц', 'Next month')} onClick={() => setAhead(ahead + 1)}><Icon name="arrow" /></button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {names.map((n) => <span key={n} className="text-[0.85rem] text-mute">{n}</span>)}
+        {Array.from({ length }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`).map((d, i) => <button key={d} type="button" style={i ? undefined : { gridColumnStart: blank + 1 }} disabled={d < now} aria-pressed={days.includes(d)} onClick={() => setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]))} className="min-h-11 rounded-lg border border-line bg-white tabular-nums disabled:opacity-35 aria-pressed:border-bad aria-pressed:bg-bad aria-pressed:text-white aria-pressed:line-through">{i + 1}</button>)}
+      </div>
+      <div className="flex gap-3"><button type="button" className="btn btn-gold" onClick={() => void act((api) => api.setClosed(l.id, days.filter((d) => d >= now).sort())).then((ok) => ok && done())}>{t('Saqlash', 'Сохранить', 'Save')}</button><button type="button" className="btn btn-line" onClick={done}>{t('Bekor qilish', 'Отмена', 'Cancel')}</button></div>
+    </section>
+  );
+}
+
 const UNITS: Record<Kind, Unit[]> = { stay: ['night'], transport: ['person', 'car', 'day'], experience: ['person'], guide: ['day'] };
 export function ListingForm({ old, done }: { old?: Listing; done: () => void }) {
   const { t, tx, lang, reloadListings } = useStore();
@@ -70,9 +104,14 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k) ?? '').trim();
     const three = (k: string) => { const base = v(`${k}.uz`) || v(`${k}.ru`) || v(`${k}.en`); return { uz: v(`${k}.uz`) || base, ru: v(`${k}.ru`) || base, en: v(`${k}.en`) || base }; };
-    const input: ListingInput = { id: old?.id, kind, sub: v('sub') as Sub, city: city as CityId, to: kind === 'transport' && dest ? (dest as CityId) : null, name: three('name'), about: three('about'), price: v('price') === '' ? null : Number(v('price')), unit: v('unit') as Unit, hours: v('hours') === '' ? null : Number(v('hours')), languages: f.getAll('languages').map(String), photos };
+    const input: ListingInput = { id: old?.id, kind, sub: v('sub') as Sub, city: city as CityId, to: kind === 'transport' && dest ? (dest as CityId) : null, name: three('name'), about: three('about'), price: v('price') === '' ? null : Number(v('price')), unit: v('unit') as Unit, hours: v('hours') === '' ? null : Number(v('hours')), languages: f.getAll('languages').map(String), photos, amenities: f.getAll('amenities').map(String) as Amenity[], cancel: (v('cancel') || null) as Cancel | null };
     if (await act((api) => api.saveListing(input))) done();
   };
+  const others = LANGS.filter((l) => l !== lang);
+  const texts = (l: Lang, main = false) => <>
+    <Field label={`${t('Nomi', 'Название', 'Name')}${main ? '' : ` (${NAMES[l]})`}`} name={`name.${l}`} required={main} maxLength={120} defaultValue={old && (main || old.name[l] !== old.name[lang]) ? old.name[l] : ''} />
+    <label className="field">{`${t('Tavsif', 'Описание', 'Description')}${main ? '' : ` (${NAMES[l]})`}`}<textarea name={`about.${l}`} rows={3} required={main} maxLength={600} defaultValue={old && (main || old.about[l] !== old.about[lang]) ? old.about[l] : ''} /></label>
+  </>;
   return (
     <form className="grid max-w-3xl gap-4 rounded-xl bg-sand-soft p-4 sm:grid-cols-2 md:p-8" onSubmit={(e) => void send(e)}>
       <h2 className="text-3xl! sm:col-span-2">{old ? t('Taklifni tahrirlash', 'Изменить предложение', 'Edit listing') : t('Yangi taklif', 'Новое предложение', 'New listing')}</h2>
@@ -81,13 +120,18 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
       <CitySelect label={t('Shahar', 'Город', 'City')} value={city} onChange={setCity} />
       {kind === 'transport' && <CitySelect label={t('Qayerga', 'Куда', 'To')} value={dest} onChange={setDest} all={t('Yo‘nalishsiz', 'Без маршрута', 'No route')} />}
       <Photos list={photos} setList={setPhotos} busy={busy} setBusy={setBusy} />
-      {(['uz', 'ru', 'en'] as const).map((l) => <Field key={l} label={`${t('Nomi', 'Название', 'Name')} (${l})`} name={`name.${l}`} required={l === lang} maxLength={120} defaultValue={old?.name[l]} />)}
-      {(['uz', 'ru', 'en'] as const).map((l) => <label key={l} className="field">{`${t('Tavsif', 'Описание', 'Description')} (${l})`}<textarea name={`about.${l}`} rows={3} required={l === lang} maxLength={600} defaultValue={old?.about[l]} /></label>)}
-      <p className="text-mute sm:col-span-2">{t('Bitta til yetadi. Bo‘sh qolgan tillarda shu matn ko‘rinadi.', 'Достаточно одного языка. В остальных покажем тот же текст.', 'One language is enough. The others will show the same text.')}</p>
+      <div className="grid gap-4 sm:col-span-2">{texts(lang, true)}</div>
+      <details className="sm:col-span-2" open={Boolean(old && others.some((l) => old.name[l] !== old.name[lang]))}>
+        <summary className="link min-h-11 cursor-pointer py-2">{t('Boshqa tillarda ham yozish (ixtiyoriy)', 'Добавить другие языки (необязательно)', 'Add other languages (optional)')}</summary>
+        <div className="mt-2 grid gap-4">{others.map((l) => <div key={l} className="grid gap-4">{texts(l)}</div>)}</div>
+        <p className="mt-2 text-mute">{t('Bo‘sh qolsa, shu matnning o‘zi ko‘rinadi.', 'Если оставить пустым, покажем тот же текст.', 'Left empty, the same text is shown.')}</p>
+      </details>
       <Field label={t('Narx, $', 'Цена, $', 'Price, $')} name="price" type="number" min={0} step="0.01" defaultValue={old?.price ?? ''} hint={t('Bo‘sh qolsa «so‘rov bo‘yicha» chiqadi.', 'Пусто: покажем «по запросу».', 'Leave empty to show “on request”.')} />
       <label key={`u${kind}`} className="field">{t('Nima uchun', 'За что', 'Per')}<select name="unit" defaultValue={old?.unit}>{UNITS[kind].map((u) => <option key={u} value={u}>{tx(UNIT[u])}</option>)}</select></label>
       {(kind === 'transport' || kind === 'experience') && <Field label={t('Davomiyligi, soat', 'Длительность, ч', 'Duration, hours')} name="hours" type="number" min={0} step="0.1" defaultValue={old?.hours ?? ''} />}
       {kind === 'guide' && <fieldset className="sm:col-span-2"><legend className="mb-2 font-medium">{t('Tillar', 'Языки', 'Languages')}</legend><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(SPOKEN).map(([k, n]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="languages" value={k} defaultChecked={old?.languages.includes(k)} className="size-5 accent-pine" />{tx(n)}</label>)}</div></fieldset>}
+      <fieldset key={`a${kind}`} className="sm:col-span-2"><legend className="mb-1 font-medium">{t('Nimalar bor', 'Что есть', 'What is included')}</legend><div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">{AMENITIES[kind].map((a) => <label key={a} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="amenities" value={a} defaultChecked={old?.amenities.includes(a)} className="size-5 flex-none accent-pine" />{tx(AMENITY[a])}</label>)}</div></fieldset>
+      <label className="field sm:col-span-2">{t('Bekor qilish sharti', 'Условия отмены', 'Cancellation')}<select name="cancel" defaultValue={old?.cancel ?? ''}><option value="">{t('Kelishiladi', 'По договорённости', 'By agreement')}</option>{CANCEL.map((c) => <option key={c} value={c}>{tx(CANCEL_TEXT[c])}</option>)}</select></label>
       <div className="flex gap-3 sm:col-span-2"><button className="btn btn-gold" disabled={busy}>{t('Saqlash', 'Сохранить', 'Save')}</button><button type="button" className="btn btn-line" onClick={done}>{t('Bekor qilish', 'Отмена', 'Cancel')}</button></div>
     </form>
   );
@@ -99,11 +143,13 @@ function Offers() {
   const city = useCityName();
   const list = useData((api) => api.listings('partner'));
   const [edit, setEdit] = useState<Listing | 'new' | null>(null);
+  const [days, setDays] = useState<Listing | null>(null);
   const [shown, more] = useMore();
+  if (days) return <ClosedDays listing={days} done={() => { setDays(null); list.reload(); }} />;
   if (edit) return <ListingForm old={edit === 'new' ? undefined : edit} done={() => { setEdit(null); list.reload(); }} />;
   const rows = [...(list.data ?? [])].reverse().sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')); // newest and unchecked first
   return <><div className="flex flex-wrap items-center gap-5"><button type="button" className="btn btn-gold" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить предложение', 'Add a listing')}</button><p className="max-w-[50ch] text-mute">{t('Har bir o‘zgarish administrator tekshiruvidan keyin saytda chiqadi.', 'Каждое изменение появляется на сайте после проверки.', 'Every change goes live after an administrator checks it.')}</p></div>
-    <ul className="mt-6">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 grid-cols-[1fr_auto] items-center border-b border-line py-3 [&>:first-child]:max-sm:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></li>)}</ul>{more(rows.length)}</>;
+    <ul className="mt-6">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 grid-cols-[1fr_auto] items-center border-b border-line py-3 [&>:first-child]:max-sm:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><div className="flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => setDays(l)}><Icon name="calendar" />{t('Band kunlar', 'Занятые дни', 'Taken days')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></div></li>)}</ul>{more(rows.length)}</>;
 }
 
 export function Partner() {

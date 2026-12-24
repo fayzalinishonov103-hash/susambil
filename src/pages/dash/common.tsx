@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { A, Chips, Empty, Head, useCityName } from '../../components/ui.tsx';
+import { SITE } from '../../lib/site.ts';
+import { A, Chips, Empty, Head, Icon, useCityName, type IconName } from '../../components/ui.tsx';
 import { ROLE, STATUS } from '../../content/labels.ts';
 import { getApi } from '../../lib/data/index.ts';
-import type { Booking, BookingStatus, Role } from '../../lib/data/types.ts';
-import { dayMonth } from '../../lib/i18n.ts';
+import type { Booking, BookingStatus, OpenBooking, Role } from '../../lib/data/types.ts';
+import { defaultCurrency, money } from '../../lib/money.ts';
+import { dayMonth, type Lang } from '../../lib/i18n.ts';
 import { useQuery, useStore } from '../../lib/store.tsx';
 
 const COLOR: Record<BookingStatus, string> = { pending: 'bg-sand text-pine-deep', confirmed: 'bg-pine text-white', completed: 'bg-pine-soft text-pine', declined: 'bg-[#f8e4e0] text-bad', cancelled: 'bg-line text-ink' };
@@ -26,7 +28,7 @@ export function Dash<T extends string>({ role, title, tabs }: { role: Role; titl
       <Head title={title}><p className="mt-1 flex flex-wrap items-center gap-x-5 md:mt-3 gap-y-2 text-white/85"><span>{user.full_name || user.email}, {tx(ROLE[user.role])}</span><button type="button" className="link min-h-11 hover:text-gold!" onClick={() => void out()}>{t('Chiqish', 'Выйти', 'Sign out')}</button></p></Head>
       <div className="wrap py-4 md:py-8">
         <Chips label={t('Bo‘limlar', 'Разделы', 'Sections')} value={tab[0]} onChange={(v) => set({ tab: v })} options={tabs.map(([id, name]) => [id, name])} />
-        <div className="py-5 md:py-8">{tab[2]()}</div>
+        <div className="py-5 md:py-8"><h2 className="sr-only">{tab[1]}</h2>{tab[2]()}</div>
       </div>
     </>
   );
@@ -35,7 +37,7 @@ export function Dash<T extends string>({ role, title, tabs }: { role: Role; titl
 export const useDate = () => { const { lang } = useStore(); return (d: string | null) => (d ? dayMonth(lang, new Date(d.length === 10 ? `${d}T12:00` : d)) : ''); };
 
 /** One booking as a row; what can be done with it is up to the dashboard. */
-export function BookingRow({ b, actions, contact }: { b: Booking; actions?: ReactNode; contact?: boolean }) {
+export function BookingRow({ b, actions, contact }: { b: OpenBooking & Partial<Booking>; actions?: ReactNode; contact?: boolean }) {
   const { t, tx, price, listings } = useStore();
   const date = useDate(), city = useCityName();
   const l = listings.find((x) => x.id === b.listing_id);
@@ -46,12 +48,30 @@ export function BookingRow({ b, actions, contact }: { b: Booking; actions?: Reac
         <p className="flex flex-wrap items-center gap-2"><Status value={b.status} /><span className="text-mute">{b.code}</span></p>
         <h3 className="mt-2">{tx(b.title)}{l && <span className="text-mute">, {l.to ? `${city(l.city)} – ${city(l.to)}` : city(l.city)}</span>}</h3>
         <p className="mt-1">{b.start_date ? date(b.start_date) : t('Sana tanlanmagan', 'Дата не выбрана', 'No date yet')}. {t('Mehmonlar', 'Гости', 'Guests')}: {b.people}{b.qty > 1 ? `. ${t('Muddat', 'Срок', 'Length')}: ${b.qty}` : ''}</p>
-        {contact && <p className="mt-1">{b.contact_name}, <a className="link" href={`tel:${b.phone.replace(/[^+\d]/g, '')}`}>{b.phone}</a></p>}
+        {contact && b.phone && <p className="mt-1">{b.contact_name}, <a className="link" href={`tel:${b.phone.replace(/[^+\d]/g, '')}`}>{b.phone}</a></p>}
         {b.note && <p className="mt-1 text-mute">{b.note}</p>}
       </div>
       <div className="grid content-start gap-3 md:justify-items-end"><p><strong className="font-display text-2xl font-normal">{sum === null ? t('So‘rov bo‘yicha', 'По запросу', 'On request') : price(sum)}</strong> <span className="text-mute">{b.final_price !== null ? t('yakuniy', 'итого', 'final') : sum !== null ? t('taxminiy', 'примерно', 'estimate') : ''}</span></p><div className="flex flex-wrap gap-2">{actions}</div></div>
     </li>
   );
+}
+
+/** The answer in the guest's own language. */
+function answer(b: Booking) {
+  const say = (uz: string, ru: string, en: string) => ({ uz, ru, en })[b.lang], lang: Lang = b.lang;
+  const what = `${b.title[lang]}${b.start_date ? `, ${dayMonth(lang, new Date(`${b.start_date}T12:00`))}` : ''}`;
+  const sum = b.final_price === null ? '' : say(` Yakuniy narx: ${money(lang, defaultCurrency(lang), b.final_price)}.`, ` Итоговая цена: ${money(lang, defaultCurrency(lang), b.final_price)}.`, ` Final price: ${money(lang, defaultCurrency(lang), b.final_price)}.`);
+  const link = `${SITE}${lang === 'uz' ? '' : `/${lang}`}/request/?code=${b.code}`;
+  return b.status === 'confirmed'
+    ? say(`Assalomu alaykum, ${b.contact_name}! SUSAMBIL: so‘rovingiz tasdiqlandi. ${what}.${sum} So‘rov raqami ${b.code}: ${link}`, `Здравствуйте, ${b.contact_name}! SUSAMBIL: ваша заявка подтверждена. ${what}.${sum} Номер заявки ${b.code}: ${link}`, `Hello ${b.contact_name}! SUSAMBIL: your request is confirmed. ${what}.${sum} Request number ${b.code}: ${link}`)
+    : say(`Assalomu alaykum, ${b.contact_name}! SUSAMBIL: afsuski, bu so‘rovni bajara olmaymiz. ${what}. Boshqa sana yoki variant topib beraymi?`, `Здравствуйте, ${b.contact_name}! SUSAMBIL: к сожалению, эту заявку выполнить не получится. ${what}. Подобрать другую дату или вариант?`, `Hello ${b.contact_name}! SUSAMBIL: unfortunately we cannot take this request. ${what}. Shall we find another date or option?`);
+}
+/** Opens the guest's chat with the answer already written. Sending it stays a person's decision. */
+function Tell({ b }: { b: Booking }) {
+  const { t } = useStore();
+  const digits = b.phone.replace(/\D/g, ''), phone = digits.length === 9 ? `998${digits}` : digits, text = encodeURIComponent(answer(b));
+  const ways: [IconName, string, string][] = [['telegram', 'Telegram', `https://t.me/+${phone}?text=${text}`], ['whatsapp', 'WhatsApp', `https://wa.me/${phone}?text=${text}`], ['sms', 'SMS', `sms:+${phone}?&body=${text}`]];
+  return <span className="flex items-center gap-1" role="group" aria-label={t('Mijozga tayyor javob yuborish', 'Отправить гостю готовый ответ', 'Send the guest a ready answer')}><span className="text-[0.9rem] text-mute">{t('Mijozga yozish', 'Написать гостю', 'Tell the guest')}</span>{ways.map(([icon, name, href]) => <a key={icon} href={href} target="_blank" rel="noreferrer" title={name} aria-label={name} className="grid size-11 place-items-center rounded-lg text-pine hover:bg-pine-soft"><Icon name={icon} look="duo" className="size-7!" /></a>)}</span>;
 }
 
 /** What partners and admins can do with a request. */
@@ -64,7 +84,8 @@ export function Manage({ b, act }: { b: Booking; act: (status: BookingStatus, pr
       <button type="button" className="btn btn-line btn-sm" onClick={() => act('declined')}>{t('Rad etish', 'Отклонить', 'Decline')}</button>
     </form>
   );
-  if (b.status === 'confirmed') return <><button type="button" className="btn btn-pine btn-sm" onClick={() => act('completed')}>{t('Yakunlandi', 'Завершено', 'Mark completed')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => act('cancelled')}>{t('Bekor qilish', 'Отменить', 'Cancel')}</button></>;
+  if (b.status === 'declined') return <Tell b={b} />;
+  if (b.status === 'confirmed') return <><Tell b={b} /><button type="button" className="btn btn-pine btn-sm" onClick={() => act('completed')}>{t('Yakunlandi', 'Завершено', 'Mark completed')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => act('cancelled')}>{t('Bekor qilish', 'Отменить', 'Cancel')}</button></>;
   return null;
 }
 /** Runs a change, reports failure and reloads what depends on it. */

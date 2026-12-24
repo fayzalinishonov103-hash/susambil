@@ -13,7 +13,7 @@ export function RouteCard({ route: r, className = '' }: { route: Tour; className
   const plan = tourPlan(r);
   return (
     <li className={`group relative flex min-h-80 flex-col justify-end overflow-hidden rounded-xl bg-pine-deep text-white md:min-h-[27rem] ${className}`}>
-      <div className="absolute inset-0"><Picture photo={r.photo} alt={false} className="transition-transform duration-700 group-hover:scale-105" /></div>
+      <div className="absolute inset-0"><Picture photo={r.photo} alt={false} sizes="(max-width: 48rem) 17rem, 26rem" className="transition-transform duration-700 group-hover:scale-105" /></div>
       <span className="tag absolute top-3 left-3 bg-gold px-2.5 py-1 text-pine-deep">{days(lang, plan.days.length)}</span>
       <FavButton id={`route:${r.slug}`} label={tx(r.name)} className="absolute top-2 right-2 z-10" />
       <div className="relative bg-linear-to-t from-pine-deep via-pine-deep/90 to-transparent p-4 pt-20 md:p-5 md:pt-24">

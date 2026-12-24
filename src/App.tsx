@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Route, Routes, useLocation, useParams } from 'react-router';
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
+import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { Shell } from './components/Shell.tsx';
 import { Provider, useStore } from './lib/store.tsx';
 import { headFor } from './meta.ts';
@@ -7,16 +7,36 @@ import { Home } from './pages/Home.tsx';
 import { About, Contact, Credits, NotFound, Partners, Privacy, Tips } from './pages/Info.tsx';
 import { Login } from './pages/Login.tsx';
 import { CityPage, Destinations, Hidden } from './pages/Places.tsx';
-import { Budget, Planner } from './pages/Planner.tsx';
+import { Planner } from './pages/Planner.tsx';
 import { Catalogue, ListingPage, Transport } from './pages/Services.tsx';
 import { Search } from './pages/Search.tsx';
 import { RouteList, RoutePage } from './pages/Routes.tsx';
 import { When } from './pages/When.tsx';
+import { RequestStatus } from './pages/Request.tsx';
 import { Trip } from './pages/Trip.tsx';
-import { Admin } from './pages/dash/Admin.tsx';
-import { Partner } from './pages/dash/Partner.tsx';
-import { Traveller } from './pages/dash/Traveller.tsx';
 
+/** Dashboards are fetched when somebody opens one, so other visitors do not download them. */
+const later = (load: () => Promise<ComponentType>) => {
+  const Part = lazy(async () => ({ default: await load() }));
+  return function Later() {
+    const { t } = useStore();
+    const [open, setOpen] = useState(false); // the prerendered page holds only the waiting text
+    useEffect(() => setOpen(true), []);
+    const wait = <p className="wrap py-24" role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>;
+    return open ? <Suspense fallback={wait}><Part /></Suspense> : wait;
+  };
+};
+const Traveller = later(() => import('./pages/dash/Traveller.tsx').then((m) => m.Traveller));
+const Partner = later(() => import('./pages/dash/Partner.tsx').then((m) => m.Partner));
+const Admin = later(() => import('./pages/dash/Admin.tsx').then((m) => m.Admin));
+
+/** The budget page now lives inside the planner. */
+function Budget() {
+  const { to } = useStore();
+  const go = useNavigate();
+  useEffect(() => { void go(to('/planner/?view=cost'), { replace: true }); }, [go, to]);
+  return null;
+}
 const Tour = () => <RoutePage slug={useParams().slug!} />;
 const City = () => <CityPage id={useParams().id!} />;
 
@@ -45,6 +65,7 @@ function Pages() {
       <Route path="/planner" element={<Planner />} />
       <Route path="/budget" element={<Budget />} />
       <Route path="/search" element={<Search />} />
+      <Route path="/request" element={<RequestStatus />} />
       <Route path="/trip" element={<Trip />} />
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<Traveller />} />

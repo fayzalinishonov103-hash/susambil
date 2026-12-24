@@ -2,8 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Grid } from '../components/ListingCard.tsx';
 import { Rail } from '../components/Gallery.tsx';
-import { MonthStrip } from '../components/MonthStrip.tsx';
-import { Moods } from '../components/Moods.tsx';
 import { RouteCard } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, CitySelect, DateField, Icon, Picture, Stepper, type IconName } from '../components/ui.tsx';
@@ -26,7 +24,7 @@ function Search() {
   const [date, setDate] = useState('');
   const [n, setN] = useState(2);
   const [p, setP] = useState(2);
-  const tabs: [Tab, IconName, string][] = [['hotels', 'bed', t('Turar joy', 'Жильё', 'Stays')], ['transport', 'train', t('Transport', 'Транспорт', 'Transport')], ['tours', 'spark', t('Turlar', 'Туры', 'Tours')], ['guides', 'guide', t('Gidlar', 'Гиды', 'Guides')], ['planner', 'route', t('Aqlli reja', 'Умный план', 'Smart plan')]];
+  const tabs: [Tab, IconName, string][] = [['hotels', 'bed', t('Turar joy', 'Жильё', 'Stays')], ['transport', 'train', t('Transport', 'Транспорт', 'Transport')], ['tours', 'spark', t('Tajribalar', 'Впечатления', 'Experiences')], ['guides', 'guide', t('Gidlar', 'Гиды', 'Guides')], ['planner', 'route', t('Aqlli reja', 'Умный план', 'Smart plan')]];
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const q = new URLSearchParams(tab === 'planner' ? { days: String(n), p: String(p), start: date } : tab === 'transport' ? { from, to: city, date, p: String(p) } : { city, date, n: String(n), p: String(p) });
@@ -68,6 +66,7 @@ function PlannerTeaser() {
         </div>
         <RouteMap days={s.plan.days} chosen={s.stops.map((x) => x.city)} />
       </div>
+      <div className="pb-10 md:pb-24"><Rail title={t('Yoki tayyor marshrutdan boshlang', 'Или начните с готового маршрута', 'Or start from a ready route')} label={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')} link={<A to="/routes/" className="link hover:text-gold!">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A>}>{TOURS.map((r) => <RouteCard key={r.slug} route={r} className="w-68 flex-none snap-start md:w-80" />)}</Rail></div>
     </section>
   );
 }
@@ -77,14 +76,8 @@ export function Home() {
   const services: [string, IconName, 'station' | 'lyabiHauz' | 'spices' | 'registan', string, string][] = [
     ['/transport/', 'train', 'station', t('Transport', 'Транспорт', 'Transport'), t('Poyezd, samolyot, avtobus, taksi, transfer va avto ijara', 'Поезд, самолёт, автобус, такси, трансфер и аренда авто', 'Train, plane, bus, taxi, transfer and car rental')],
     ['/hotels/', 'bed', 'lyabiHauz', t('Turar joy', 'Проживание', 'Places to stay'), t('Mehmonxona, hostel, mehmon uyi va oilaviy uylar', 'Отели, хостелы, гостевые и семейные дома', 'Hotels, hostels, guesthouses and family homes')],
-    ['/tours/', 'spark', 'spices', t('Turlar va tajribalar', 'Туры и впечатления', 'Tours and experiences'), t('Tarix, tabiat, taom, sarguzasht va ustaxonalar', 'История, природа, еда, приключения и мастерские', 'History, nature, food, adventure and workshops')],
+    ['/tours/', 'spark', 'spices', t('Tajribalar', 'Впечатления', 'Experiences'), t('Tarix, tabiat, taom, sarguzasht va ustaxonalar', 'История, природа, еда, приключения и мастерские', 'History, nature, food, adventure and workshops')],
     ['/guides/', 'guide', 'registan', t('Mahalliy gidlar', 'Местные гиды', 'Local guides'), t('Tili, narxi va sharhlari ochiq', 'Языки, цена и отзывы на виду', 'Languages, prices and reviews in the open')],
-  ];
-  const compare: [string, string, string][] = [
-    [t('Qidiruv', 'Поиск', 'Searching'), t('Har xizmat uchun boshqa sayt', 'Отдельный сайт на каждую услугу', 'A different site for every service'), t('Hammasi bitta qidiruvda', 'Всё в одном поиске', 'One search for everything')],
-    [t('Reja', 'План', 'Planning'), t('Jadvalni o‘zingiz tuzasiz', 'Расписание собираете сами', 'You build the schedule yourself'), t('Kunma-kun reja avtomatik tuziladi', 'План по дням составляется сам', 'A day-by-day plan is built for you')],
-    [t('Byudjet', 'Бюджет', 'Budget'), t('Xarajat oxirida ma’lum bo‘ladi', 'Сумма видна только в конце', 'You find the total at the end'), t('Umumiy hisob boshidan ko‘rinadi', 'Общая сумма видна сразу', 'You see the total from the start')],
-    [t('Mahalliy xizmatlar', 'Местные услуги', 'Local services'), t('Qishloq uylari va ustalarni topish qiyin', 'Сельские дома и мастеров найти трудно', 'Village homes and craftspeople are hard to find'), t('Hidden Uzbekistan bo‘limida bir joyda', 'Собраны в разделе «Скрытый Узбекистан»', 'Gathered in Hidden Uzbekistan')],
   ];
   const featured = listings.filter((l) => l.featured).slice(0, 6);
   return (
@@ -114,7 +107,7 @@ export function Home() {
         <ul className="mt-5 md:mt-8 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           {services.map(([to, icon, photo, name, text]) => (
             <li key={to} className="group relative flex min-h-44 md:min-h-84 flex-col justify-end overflow-hidden rounded-xl bg-pine-deep text-white">
-              <div className="absolute inset-0"><Picture photo={photo} alt={false} className="transition-transform duration-500 group-hover:scale-105" /></div>
+              <div className="absolute inset-0"><Picture photo={photo} alt={false} sizes="(max-width: 64rem) 46vw, 19rem" className="transition-transform duration-500 group-hover:scale-105" /></div>
               <div className="relative bg-linear-to-t from-pine-deep via-pine-deep/85 to-transparent p-3.5 pt-12 md:p-5 md:pt-20">
                 <Icon name={icon} look="duo" className="size-8! text-gold md:size-11!" />
                 <h3 className="mt-2"><A to={to} className="after:absolute after:inset-0">{name}</A></h3>
@@ -129,7 +122,7 @@ export function Home() {
         <Rail title={t('Yo‘nalishlar', 'Направления', 'Destinations')} label={t('Yo‘nalishlar', 'Направления', 'Destinations')} link={<A to="/destinations/" className="link">{t('Barcha yo‘nalishlar', 'Все направления', 'All destinations')}</A>}>
           {CITIES.filter((c) => c.id !== 'zaamin' && c.id !== 'muynak').map((c) => (
             <li key={c.id} className="group relative w-36 flex-none snap-start text-center md:w-64">
-              <div className="gate aspect-[3/4] overflow-hidden"><CityPicture city={c.id} alt={false} className="transition-transform duration-500 group-hover:scale-105" /></div>
+              <div className="gate aspect-[3/4] overflow-hidden"><CityPicture city={c.id} alt={false} sizes="(max-width: 48rem) 9rem, 16rem" className="transition-transform duration-500 group-hover:scale-105" /></div>
               <h3 className="mt-2 md:mt-4"><A to={`/destinations/${c.id}/`} className="after:absolute after:inset-0">{tx(c.name)}</A></h3>
               <p className="mt-1 text-mute max-md:hidden">{tx(c.tagline)}</p>
             </li>
@@ -137,19 +130,12 @@ export function Home() {
         </Rail>
       </section>
 
-      <Moods />
-
       <PlannerTeaser />
 
       {featured.length > 0 && <section className="wrap py-10 md:py-24">
         <h2>{t('Tavsiya etamiz', 'Рекомендуем', 'Featured')}</h2>
         <div className="mt-5 max-sm:[&_li:nth-child(n+5)]:hidden md:mt-8"><Grid items={featured} /></div>
       </section>}
-
-      <section className="bg-sand-soft py-10 md:py-24">
-        <Rail title={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')} label={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')} link={<A to="/routes/" className="link">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A>}>{TOURS.map((r) => <RouteCard key={r.slug} route={r} className="w-68 flex-none snap-start md:w-80" />)}</Rail>
-        <div className="wrap mt-10 grid gap-4 md:mt-20 lg:grid-cols-[1fr_2.2fr] lg:items-center lg:gap-12"><div><h2 className="text-3xl! md:text-4xl!">{t('Qachon borish', 'Когда ехать', 'When to go')}</h2><p className="mt-2">{t('Oyni tanlang: harorat, bayram va festivallarni ko‘rasiz.', 'Выберите месяц: температура, праздники и фестивали.', 'Pick a month for temperatures, holidays and festivals.')}</p></div><MonthStrip /></div>
-      </section>
 
       <section className="bg-pine-deep text-white">
         <div className="grid lg:grid-cols-2">
@@ -160,23 +146,6 @@ export function Home() {
             <ul className="mt-6 grid gap-2 max-md:hidden">{HIDDEN.slice(0, 5).map((h) => <li key={h.id} className="flex gap-3"><Icon name="pin" look="duo" className="mt-0.5 text-gold" /><span><strong className="font-semibold">{tx(h.name)}</strong>, {tx(h.region)}</span></li>)}</ul>
             <A to="/hidden/" className="btn btn-gold mt-5 md:mt-8">{t('Yashirin joylarni ko‘rish', 'Смотреть скрытые места', 'See hidden places')}</A>
           </div>
-        </div>
-      </section>
-
-      <section className="wrap py-10 md:py-24">
-        <h2 className="max-w-[22ch]">{t('Nega bitta platforma qulay', 'Почему удобнее на одной платформе', 'Why one platform is easier')}</h2>
-        <div className="mt-5 md:mt-8">
-          <table className="w-full text-left max-sm:text-[0.9rem]">
-            <thead><tr className="border-b-2 border-pine"><td /><th scope="col" className="p-2 font-medium text-mute sm:p-3">{t('Alohida saytlar', 'Отдельные сайты', 'Separate sites')}</th><th scope="col" className="bg-pine-soft p-2 font-display sm:p-3 text-xl font-normal text-pine">SUSAMBIL</th></tr></thead>
-            <tbody>{compare.map(([a, b, c]) => <tr key={a} className="border-b border-line"><th scope="row" className="py-4 pr-3 font-semibold">{a}</th><td className="p-2 text-mute sm:p-3">{b}</td><td className="bg-pine-soft p-2 font-medium sm:p-3">{c}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="bg-sand">
-        <div className="wrap flex flex-wrap items-center justify-between gap-5 py-9 md:py-20">
-          <p className="max-w-[24ch] font-display text-2xl leading-tight md:text-5xl">{t('SUSAMBIL: O‘zbekistonni kashf etish uchun hammasi bir joyda.', 'SUSAMBIL: всё, чтобы открыть Узбекистан, в одном месте.', 'SUSAMBIL: Everything you need to discover Uzbekistan, in one place.')}</p>
-          <div className="flex flex-wrap gap-3"><A to="/planner/" className="btn btn-pine">{t('Reja tuzish', 'Составить план', 'Start planning')}</A><A to="/partners/" className="btn btn-line">{t('Hamkor bo‘lish', 'Стать партнёром', 'Become a partner')}</A></div>
         </div>
       </section>
     </>

@@ -4,6 +4,7 @@ import { DEMO_LISTINGS } from '../content/listings.ts';
 import { getApi, isDemo } from './data/index.ts';
 import { AppError, DEFAULT_SETTINGS, type Api, type BookingItem, type Listing, type Settings, type User } from './data/types.ts';
 import { href, splitPath, type L, type Lang } from './i18n.ts';
+import { kept, sentRequests, unseen } from './requests.ts';
 import { defaultCurrency, money, type Currency } from './money.ts';
 
 /** `day` is the day of the plan the service came from, so one start date can fill in all the others. */
@@ -20,6 +21,8 @@ interface Store {
   favorites: string[]; toggleFavorite: (id: string) => void;
   trip: Line[]; setTrip: (fn: (t: Line[]) => Line[]) => void; addToTrip: (items: Omit<Line, 'id'>[]) => void;
   compare: string[]; toggleCompare: (id: string) => void;
+  /** Requests sent from this browser without an account, and answers nobody has read yet. */
+  guest: boolean; replies: number; checkReplies: () => void;
   toast: string; say: (text: string) => void; explain: (e: unknown) => string;
 }
 const Context = createContext<Store | null>(null);
@@ -44,6 +47,15 @@ export function Provider({ pathname, children }: { pathname: string; children: R
 
   const t = useCallback<T>((uz, ru, en) => ({ uz, ru, en })[lang], [lang]);
   const cur = currency ?? defaultCurrency(lang);
+
+  const [guest, setGuest] = useState(false);
+  const [replies, setReplies] = useState(0);
+  const checkReplies = useCallback(() => {
+    setGuest(!user && kept().length > 0);
+    if (user ? user.role !== 'traveller' : !kept().length) return setReplies(0);
+    sentRequests(user).then((rows) => setReplies(unseen(rows)), () => {});
+  }, [user]);
+  useEffect(() => { if (ready) checkReplies(); }, [ready, path, checkReplies]);
 
   const reloadListings = useCallback(async () => setListings(await (await getApi()).listings('mine')), []);
   const setUser = useCallback((u: User | null) => {
@@ -85,7 +97,7 @@ export function Provider({ pathname, children }: { pathname: string; children: R
       if (!compare.includes(id) && compare.length === 3) return setToast(t('Bir vaqtda 3 tagacha solishtiriladi', 'Сравнить можно до 3 вариантов', 'You can compare up to 3 options'));
       setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
     },
-    toast, say: setToast,
+    guest, replies, checkReplies, toast, say: setToast,
     explain: (e) => {
       const code = e instanceof AppError ? e.code : 'failed';
       return {
@@ -95,10 +107,11 @@ export function Provider({ pathname, children }: { pathname: string; children: R
         confirm: t('Emailingizga tasdiqlash xati yuborildi. Undagi havolani bosing, keyin kiring.', 'Мы отправили письмо для подтверждения. Перейдите по ссылке в нём и войдите.', 'We sent a confirmation email. Open the link in it, then sign in.'),
         auth: t('Avval hisobingizga kiring.', 'Сначала войдите в аккаунт.', 'Sign in first.'),
         forbidden: t('Bu amalga ruxsat yo‘q.', 'На это действие нет прав.', 'You are not allowed to do this.'),
+        closed: t('Tanlangan kunlardan biri band. Boshqa sana tanlang.', 'Один из выбранных дней занят. Выберите другую дату.', 'One of the chosen days is taken. Pick another date.'),
         failed: t('Bajarilmadi. Internetni tekshirib, qayta urinib ko‘ring.', 'Не получилось. Проверьте интернет и попробуйте ещё раз.', 'That did not work. Check your connection and try again.'),
       }[code];
     },
-  }), [params, setParams, lang, path, t, cur, user, ready, setUser, listings, reloadListings, settings, favorites, trip, setTrip, compare, toast]);
+  }), [params, setParams, lang, path, t, cur, user, ready, setUser, listings, reloadListings, settings, favorites, trip, setTrip, compare, guest, replies, checkReplies, toast]);
 
   return <Context value={value}>{children}</Context>;
 }

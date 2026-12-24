@@ -64,7 +64,24 @@ test('a partner is approved by an admin and only then can add listings', async (
 
 test('bookings take the price from the database and follow the allowed steps', async () => {
   const [{ id }] = await as<{ id: string }>(null, `select id from listings where city = 'khiva' and price = 50`);
-  await denied(book(null, id));
+  const [{ code: guest }] = await book(null, id);
+  const status = async (code: string, phone: string) => (await as<{ s: { id: string; status: string; phone?: string }[] }>(null, 'select request_status($1, $2) s', [code, phone]))[0].s;
+  const [own] = await status(guest.toLowerCase(), '90 123-45-67');
+  assert.equal(own.status, 'pending');
+  assert.ok(!('phone' in own));
+  assert.equal((await status(guest, '901234568')).length, 0);
+  assert.equal((await status(guest, '7')).length, 0);
+  await denied(as(null, 'select * from guest_bookings($1, $2)', [guest, '901234567']));
+  await denied(as(null, 'select cancel_request($1, $2, $3)', [guest, '901234568', own.id]));
+  await as(null, 'select cancel_request($1, $2, $3)', [guest, '901234567', own.id]);
+  await db.query('delete from bookings where code = $1', [guest]);
+  await as('bob', `select set_closed($1, '{2027-04-02}')`, [id]);
+  await denied(as('eve', `select set_closed($1, '{}')`, [id]));
+  await denied(book('ann', id)); // two nights from 1 April
+  await book('ann', id, 1);
+  assert.equal((await as<{ status: string }>(null, 'select status from listings where id = $1', [id]))[0].status, 'published');
+  await as('bob', `select set_closed($1, '{}')`, [id]);
+  await db.exec('delete from bookings');
   await denied(as('ann', `insert into bookings (code) values ('x')`));
   const [{ code }] = await book('ann', id);
   const [b] = await as<{ id: string; estimate: string; status: string; commission_rate: string }>('ann', 'select * from bookings where code = $1', [code]);

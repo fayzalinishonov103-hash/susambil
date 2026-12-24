@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CostList, PARTS } from '../components/Costs.tsx';
+import { CostList } from '../components/Costs.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, DateField, Field, Head, Icon, Notice, Stepper, ThumbBar, useCityName } from '../components/ui.tsx';
-import { CITIES, CITY_IDS, cityById, type CityId } from '../content/cities.ts';
-import { COST, INTEREST, INTEREST_ICON, LEVEL, SUB } from '../content/labels.ts';
+import { CITY_IDS, cityById, type CityId } from '../content/cities.ts';
+import { INTEREST, INTEREST_ICON, LEVEL, SUB } from '../content/labels.ts';
 import { getApi } from '../lib/data/index.ts';
 import { days as daysText, hours, nights, people, dayMonth } from '../lib/i18n.ts';
 import { UZS_LABEL } from '../lib/money.ts';
@@ -53,6 +53,7 @@ export function Planner() {
     if (q.get('i')) setWants(INTERESTS.filter((i) => q.get('i')!.split(',').includes(i)));
     if (LEVELS.includes(q.get('l') as Level)) setLevel(q.get('l') as Level);
     if (q.get('g')) setGuide(q.get('g') === '1');
+    if (q.get('view') === 'cost') { setView('cost'); setMore(true); }
     if (/^\d{4}-\d\d-\d\d$/.test(q.get('start') ?? '')) setStart(q.get('start')!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awake]);
@@ -63,6 +64,7 @@ export function Planner() {
     return { plan, stops: plan.stops, level, fits: budget === null || plan.costs.total <= budget };
   }, [own, length, wants, level, ppl, guide, budget]);
   const { plan } = s;
+  const levels = LEVELS.map((l) => ({ level: l, total: buildPlan(plan.stops, { people: ppl, level: l, guide }).costs.total }));
   const picks = useMemo(() => servicesFor(plan, listings, s.level, guide, wants), [plan, listings, s.level, guide, wants]);
   const extra = more ? '' : 'max-lg:hidden';
   const on = (v: View) => (view === v ? '' : 'max-lg:not-print:hidden');
@@ -133,7 +135,9 @@ export function Planner() {
 
           <section className={`grid gap-4 rounded-xl bg-sand-soft p-4 md:gap-6 md:p-8 ${on('cost')}`}><h2 className="text-3xl! max-lg:sr-only">{t('Taxminiy xarajat', 'Примерные расходы', 'Estimated cost')}</h2><CostList costs={plan.costs} />
             <p className="flex items-baseline justify-between border-t border-line pt-4 text-lg"><span>{t('Jami', 'Итого', 'Total')}</span><strong className="font-display text-3xl font-normal">{price(plan.costs.total)}</strong></p>
-            <p className="text-[0.95rem] text-mute">{t('O‘rtacha narxlar bo‘yicha hisob, xalqaro aviachipta kirmaydi.', 'Расчёт по средним ценам, без международных перелётов.', 'Based on average prices. International flights are not included.')} <A to="/budget/" className="link">{t('Darajalarni solishtirish', 'Сравнить уровни', 'Compare levels')}</A></p></section>
+            <p className="text-[0.95rem] text-mute">{t('O‘rtacha narxlar bo‘yicha hisob, xalqaro aviachipta kirmaydi.', 'Расчёт по средним ценам, без международных перелётов.', 'Based on average prices. International flights are not included.')}</p>
+            <div className="border-t border-line pt-4"><h3>{t('Boshqa darajada qancha', 'Сколько на другом уровне', 'At another level')}</h3><div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={t('Qulaylik darajasi', 'Уровень комфорта', 'Comfort level')}>{levels.map((x) => <button key={x.level} type="button" aria-pressed={x.level === s.level} onClick={() => setLevel(x.level)} className="grid min-h-18 content-center gap-0.5 rounded-lg border border-line bg-white px-1.5 py-2 text-center aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-white"><span className="text-[0.9rem]">{tx(LEVEL[x.level])}</span><strong className="font-semibold tabular-nums max-sm:text-[0.95rem]">{price(x.total)}</strong>{budget !== null && x.total <= budget && <span className="text-[0.8rem]">{t('sig‘adi', 'в бюджете', 'fits')}</span>}</button>)}</div>
+              {budget === null && <button type="button" className="link mt-3 min-h-11 lg:hidden" onClick={() => { setMore(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('Byudjetimni kiritish', 'Указать мой бюджет', 'Enter my budget')}</button>}</div></section>
 
           {picks.length > 0 && <section className={`no-print ${on('services')}`}><h2 className="max-lg:sr-only">{t('Rejaga mos xizmatlar', 'Услуги для этого плана', 'Services for this plan')}</h2>
             <ul className="lg:mt-5">{picks.map((x, i) => { const sum = estimate(x.listing.price, x.listing.unit, x.qty, ppl); return <li key={i} className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-line py-3"><span><strong className="font-semibold">{tx(x.listing.name)}</strong> <span className="text-mute">{x.listing.to ? `${city(x.listing.city)} – ${city(x.listing.to)}` : `${tx(SUB[x.listing.sub])}, ${city(x.listing.city)}`}</span></span><span className="font-semibold">{sum === null ? t('so‘rov bo‘yicha', 'по запросу', 'on request') : price(sum)}</span></li>; })}</ul>
@@ -148,43 +152,6 @@ export function Planner() {
         </div>
       </div>
       {picks.length > 0 && <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminan', 'Примерно', 'About')}</span><strong className="font-display text-2xl font-normal">{price(plan.costs.total)}</strong></span><button type="button" className="btn btn-gold" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>}
-    </>
-  );
-}
-
-export function Budget() {
-  const { t, tx, lang, price } = useStore();
-  const [length, setLength] = useState(7);
-  const [ppl, setPpl] = useState(2);
-  const [guide, setGuide] = useState(false);
-  const [budget, setBudget] = useState<number | null>(1500);
-  const wants: Interest[] = ['history', 'food'];
-  const plans = LEVELS.map((level) => suggest({ days: length, interests: wants, level, people: ppl, guide, budget: null }));
-  const best = budget === null ? -1 : plans.findLastIndex((x) => x.plan.costs.total <= budget);
-  const share = (i: number) => `/planner/?s=${encodeStops(plans[i].stops)}&p=${ppl}&l=${LEVELS[i]}&g=${guide ? 1 : 0}`;
-  return (
-    <>
-      <Head title={t('Aqlli byudjet', 'Умный бюджет', 'Smart budget')} lead={t('Safar qancha turishini oldindan biling va uch darajani yonma-yon solishtiring.', 'Узнайте стоимость поездки заранее и сравните три уровня рядом.', 'Know what the trip will cost and compare three levels side by side.')} />
-      <div className="wrap grid gap-4 py-4 md:gap-8 md:py-12">
-        <form className="panel lg:grid-cols-4 max-lg:[&>:first-child]:col-span-2 max-lg:[&>:last-child]:col-span-2" onSubmit={(e) => e.preventDefault()}>
-          <BudgetField usd={budget} onChange={setBudget} label={t('Byudjetingiz', 'Ваш бюджет', 'Your budget')} />
-          <div className="field"><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={length} onChange={setLength} min={2} max={21} text={daysText(lang, length)} label={t('Muddat', 'Срок', 'Length')} /></div>
-          <div className="field"><span>{t('Sayohatchilar', 'Путешественники', 'Travellers')}</span><Stepper value={ppl} onChange={setPpl} text={people(lang, ppl)} label={t('Sayohatchilar', 'Путешественники', 'Travellers')} /></div>
-          <Chips wrap label={t('Gid', 'Гид', 'Guide')} value={guide ? 'yes' : 'no'} onChange={(v) => setGuide(v === 'yes')} options={[['no', t('Gidsiz', 'Без гида', 'No guide')], ['yes', t('Gid bilan', 'С гидом', 'With a guide')]]} />
-        </form>
-        <Notice>{budget === null ? t('Byudjetni kiriting, mos darajani ko‘rsatamiz.', 'Введите бюджет, и мы покажем подходящий уровень.', 'Enter a budget and we will show the level that fits.') : best < 0 ? t('Bu byudjet eng tejamkor hisobdan ham kam. Kunlarni qisqartiring yoki byudjetni oshiring.', 'Это меньше самого экономного расчёта. Сократите срок или увеличьте бюджет.', 'This is below the lowest estimate. Shorten the trip or raise the budget.') : <>{t('Byudjetingizga mos daraja', 'Вам подходит уровень', 'The level that fits your budget')}: <strong>{tx(LEVEL[LEVELS[best]])}</strong>. {t('Yana', 'Останется', 'You keep')} {price(budget - plans[best].plan.costs.total)}{t(' qoladi.', '.', '.')}</>}</Notice>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('Darajalarni solishtirish', 'Сравнение уровней', 'Level comparison')}>
-          <table className="w-full text-left max-md:text-[0.78rem]">
-            <thead><tr><td />{LEVELS.map((l, i) => <th key={l} scope="col" className={`p-1 md:p-4 font-display text-lg font-normal md:text-2xl ${i === best ? 'rounded-t-xl bg-pine text-white' : ''}`}>{tx(LEVEL[l])}</th>)}</tr></thead>
-            <tbody>
-              {PARTS.filter((k) => plans[0].plan.costs[k] > 0).map((k) => <tr key={k} className="border-t border-line"><th scope="row" className="py-3 pr-2 font-medium md:pr-4">{tx(COST[k])}</th>{plans.map((x, i) => <td key={i} className={`p-1 md:p-4 tabular-nums ${i === best ? 'bg-pine text-white' : ''}`}>{price(x.plan.costs[k])}</td>)}</tr>)}
-              <tr className="border-t-2 border-pine font-semibold md:text-lg"><th scope="row" className="py-3 pr-2 md:pr-4">{t('Jami', 'Итого', 'Total')}</th>{plans.map((x, i) => <td key={i} className={`p-1 md:p-4 tabular-nums ${i === best ? 'bg-pine text-white' : ''}`}>{price(x.plan.costs.total)}</td>)}</tr>
-              <tr><td />{plans.map((_, i) => <td key={i} className={`p-1 md:p-4 ${i === best ? 'rounded-b-xl bg-pine' : ''}`}><A to={share(i)} className={`btn btn-sm max-md:w-full max-md:px-1 ${i === best ? 'btn-gold' : 'btn-line'}`}>{t('Ochish', 'Открыть', 'Open')}</A></td>)}</tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="max-w-[70ch] text-mute">{t('Hisob marshrut', 'Расчёт для маршрута', 'Calculated for the route')} {plans[0].stops.map((x) => tx(CITIES.find((c) => c.id === x.city)!.name)).join(', ')} {t('uchun, o‘rtacha narxlar bilan.', 'по средним ценам.', 'at average prices.')} {t('Transport uch darajada ham bir xil: ekonom poyezd va avtomobil.', 'Транспорт на всех уровнях один: эконом-поезд и автомобиль.', 'Transport is the same at every level: economy trains and cars.')}</p>
-      </div>
     </>
   );
 }

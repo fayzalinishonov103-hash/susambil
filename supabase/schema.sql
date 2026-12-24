@@ -64,6 +64,9 @@ create table public.listings (
   photo text,
   -- Files in the "listings" storage bucket, the first one is the cover. photo above is only a name from the site's own set.
   photos text[] not null default '{}' check (cardinality(photos) <= 6 and array_to_string(photos, ',') ~ '^([0-9a-f-]{36}/[0-9a-f-]{36}\.jpg(,|$))*$'),
+  amenities text[] not null default '{}' check (amenities <@ array['wifi', 'breakfast', 'ac', 'parking', 'kitchen', 'laundry', 'family', 'pickup', 'meal', 'ticket']),
+  cancel text check (cancel in ('d1', 'd5', 'd14')), -- free cancellation until this many days before
+  closed date[] not null default '{}' check (cardinality(closed) <= 400), -- days the partner cannot take guests
   rating numeric(3, 1),
   reviews integer not null default 0,
   featured boolean not null default false,
@@ -95,14 +98,14 @@ end $$;
 create trigger guard_listing before insert or update on public.listings for each row execute function public.guard_listing();
 
 create table public.settings (id integer primary key check (id = 1), value jsonb not null);
-insert into public.settings values (1, '{"commission":{"stay":10,"transport":5,"experience":15,"guide":15},"package_discount":10}');
+insert into public.settings values (1, '{"commission":{"stay":10,"transport":5,"experience":15,"guide":15},"package_discount":10,"contact":{"phone":"","telegram":"","address":"","hours":""}}');
 
 -- ---------------------------------------------------------------- bookings
 
 create table public.bookings (
   id uuid primary key default gen_random_uuid(),
   code text not null,
-  user_id uuid not null references public.profiles on delete cascade,
+  user_id uuid references public.profiles on delete cascade, -- empty when the request came without an account
   listing_id uuid not null references public.listings,
   partner_id uuid references public.profiles on delete set null,
   title jsonb not null,
@@ -117,8 +120,10 @@ create table public.bookings (
   contact_name text not null,
   phone text not null,
   note text not null default '',
+  lang text not null default 'uz' check (lang in ('uz', 'ru', 'en')),
   created_at timestamptz not null default now()
 );
+create index on public.bookings (code);
 create index on public.bookings (user_id, created_at desc);
 create index on public.bookings (partner_id, created_at desc);
 
@@ -127,22 +132,28 @@ create function public.estimate(price numeric, unit public.unit, qty integer, pe
   select round(price * case unit when 'night' then qty * ceil(people / 2.0) when 'day' then qty when 'person' then people else ceil(people / 3.0) end, 2)
 $$;
 
+-- Works without an account, so the limits below keep one visitor from flooding partners.
 -- The site sends only what was chosen. Prices, partner and commission are read from the database.
-create function public.request_bookings(items jsonb, contact_name text, phone text, note text default '') returns text
+create function public.request_bookings(items jsonb, contact_name text, phone text, note text default '', lang text default 'uz') returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   new_code text := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
   rates jsonb := (select value -> 'commission' from public.settings where id = 1);
   made integer;
 begin
-  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
   if char_length(trim(contact_name)) not between 2 and 120 or char_length(trim(phone)) not between 5 and 40 or char_length(note) > 2000 then raise exception 'check the contact details'; end if;
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) not between 1 and 40 then raise exception 'nothing to book'; end if;
-  if (select count(*) from public.bookings b where b.user_id = auth.uid() and b.created_at > now() - interval '1 hour') > 100 then raise exception 'too many requests'; end if;
-  insert into public.bookings (code, user_id, listing_id, partner_id, title, kind, start_date, qty, people, estimate, commission_rate, contact_name, phone, note)
+  if (select count(*) from public.bookings b where b.created_at > now() - interval '1 hour' and (b.user_id = auth.uid() or (auth.uid() is null and b.phone = trim(request_bookings.phone)))) > 100
+    or (auth.uid() is null and (select count(*) from public.bookings b where b.user_id is null and b.created_at > now() - interval '1 hour') > 400)
+  then raise exception 'too many requests'; end if;
+  if exists (
+    select from jsonb_array_elements(items) i join public.listings l on l.id = (i ->> 'listing_id')::uuid
+    where l.closed && array(select ((i ->> 'start_date')::date + n) from generate_series(0, case when l.unit in ('night', 'day') then (i ->> 'qty')::integer - 1 else 0 end) n)
+  ) then raise exception 'closed'; end if;
+  insert into public.bookings (code, user_id, listing_id, partner_id, title, kind, start_date, qty, people, estimate, commission_rate, contact_name, phone, note, lang)
   select new_code, auth.uid(), l.id, l.partner_id, l.name, l.kind, (i ->> 'start_date')::date, (i ->> 'qty')::integer, (i ->> 'people')::integer,
     public.estimate(l.price, l.unit, (i ->> 'qty')::integer, (i ->> 'people')::integer),
-    coalesce((rates ->> l.kind::text)::numeric, 0), trim(request_bookings.contact_name), trim(request_bookings.phone), request_bookings.note
+    coalesce((rates ->> l.kind::text)::numeric, 0), trim(request_bookings.contact_name), trim(request_bookings.phone), request_bookings.note, request_bookings.lang
   from jsonb_array_elements(items) i join public.listings l on l.id = (i ->> 'listing_id')::uuid and l.status = 'published';
   get diagnostics made = row_count;
   if made = 0 then raise exception 'nothing to book'; end if;
@@ -161,6 +172,35 @@ begin
   else
     raise exception 'not allowed' using errcode = '42501';
   end if;
+end $$;
+
+-- A guest has no account, so the request number together with the phone number opens the request.
+create function public.guest_bookings(request_code text, request_phone text) returns setof public.bookings
+language sql stable security definer set search_path = '' as $$
+  select * from public.bookings b
+  where b.code = upper(trim(request_code)) and char_length(regexp_replace(request_phone, '\D', '', 'g')) >= 7
+    and right(regexp_replace(b.phone, '\D', '', 'g'), 9) = right(regexp_replace(request_phone, '\D', '', 'g'), 9)
+$$;
+create function public.request_status(request_code text, request_phone text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'code', code, 'listing_id', listing_id, 'title', title, 'kind', kind, 'start_date', start_date, 'qty', qty, 'people', people,
+    'estimate', estimate, 'final_price', final_price, 'status', status, 'created_at', created_at) order by start_date), '[]') from public.guest_bookings(request_code, request_phone)
+$$;
+create function public.cancel_request(request_code text, request_phone text, booking uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.bookings set status = 'cancelled' where id = booking and status in ('pending', 'confirmed') and id in (select g.id from public.guest_bookings(request_code, request_phone) g);
+  if not found then raise exception 'not allowed' using errcode = '42501'; end if;
+end $$;
+
+-- Marking a day as taken does not send the listing back for checking.
+create function public.set_closed(listing uuid, days date[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform set_config('susambil.internal', 'on', true);
+  update public.listings set closed = days where id = listing and (public.my_role() = 'admin' or (public.my_role() = 'partner' and partner_id = auth.uid()));
+  if not found then raise exception 'not allowed' using errcode = '42501'; end if;
+  perform set_config('susambil.internal', 'off', true);
 end $$;
 
 -- ---------------------------------------------------------------- traveller's own things
@@ -350,7 +390,8 @@ grant update (done) on public.messages to authenticated;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.my_role() to anon, authenticated;
-grant execute on function public.request_bookings, public.set_booking, public.add_review, public.apply_partner, public.set_partner, public.set_telegram, public.telegram_status to authenticated;
+grant execute on function public.request_bookings, public.request_status, public.cancel_request to anon, authenticated;
+grant execute on function public.set_booking, public.set_closed, public.add_review, public.apply_partner, public.set_partner, public.set_telegram, public.telegram_status to authenticated;
 
 create policy "own profile or admin" on public.profiles for select using (id = (select auth.uid()) or public.my_role() = 'admin');
 create policy "edit own profile" on public.profiles for update using (id = (select auth.uid()));

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { CompareBar, FavButton, Grid, ListingPicture, Price, Rating } from '../components/ListingCard.tsx';
 import { useViewer } from '../components/Gallery.tsx';
-import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
-import { SPOKEN, SUB, UNIT } from '../content/labels.ts';
-import { SUBS, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
-import { hours, nights, days, people, results } from '../lib/i18n.ts';
+import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, today, useCityName, type IconName } from '../components/ui.tsx';
+import { RequestForm, Sent } from '../components/RequestForm.tsx';
+import { AMENITY, CANCEL_TEXT, SPOKEN, SUB, UNIT } from '../content/labels.ts';
+import { isClosed } from '../lib/dates.ts';
+import { AMENITIES, SUBS, type Amenity, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
+import { dayMonth, hours, nights, days, people, results } from '../lib/i18n.ts';
 import { OFFICIAL, searchTransport, type Offer } from '../lib/integrations.ts';
 import { countable, estimate } from '../lib/price.ts';
 import { useShare } from '../lib/share.ts';
@@ -16,20 +18,20 @@ const num = (v: string | null, fallback: number, max = 21) => Math.min(max, Math
 export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
   const { t, tx, lang, listings, ready } = useStore();
   const [q, set] = useQuery();
-  const city = q.get('city') ?? '', sub = q.get('sub') ?? '', text = q.get('q') ?? '', sort = q.get('sort') ?? '', speak = q.get('speak') ?? '', max = q.get('max') ?? '';
+  const city = q.get('city') ?? '', sub = q.get('sub') ?? '', text = q.get('q') ?? '', sort = q.get('sort') ?? '', speak = q.get('speak') ?? '', has = q.get('has') ?? '', max = q.get('max') ?? '';
   const n = num(q.get('n'), 1), p = num(q.get('p'), 2, 20), date = q.get('date') ?? '';
   const all = listings.filter((l) => l.kind === kind);
   const found = all
-    .filter((l) => (!city || l.city === city) && (!sub || l.sub === sub) && (!speak || l.languages.includes(speak)) && (!max || (l.price !== null && l.price <= Number(max))) && `${tx(l.name)} ${tx(l.about)}`.toLowerCase().includes(text.toLowerCase()))
+    .filter((l) => (!city || l.city === city) && (!sub || l.sub === sub) && (!speak || l.languages.includes(speak)) && (!has || l.amenities.includes(has as Amenity)) && !isClosed(l, date || null, n) && (!max || (l.price !== null && l.price <= Number(max))) && `${tx(l.name)} ${tx(l.about)}`.toLowerCase().includes(text.toLowerCase()))
     .sort((a, b) => sort === 'low' ? (a.price ?? 1e9) - (b.price ?? 1e9) : sort === 'high' ? (b.price ?? 0) - (a.price ?? 0) : sort === 'rating' ? (b.rating ?? 0) - (a.rating ?? 0) : Number(b.featured) - Number(a.featured));
   const head = {
     stay: [t('Turar joylar', 'Где остановиться', 'Places to stay'), t('Mehmonxona, hostel, mehmon uyi va mahalliy oilalar uylari.', 'Отели, хостелы, гостевые дома и дома местных семей.', 'Hotels, hostels, guesthouses and homes of local families.')],
-    experience: [t('Turlar va tajribalar', 'Туры и впечатления', 'Tours and experiences'), t('Tarix, tabiat, taomlar, sarguzasht va usta qo‘lidan dars.', 'История, природа, еда, приключения и уроки у мастеров.', 'History, nature, food, adventure and lessons from craftspeople.')],
+    experience: [t('Tajribalar', 'Впечатления', 'Experiences'), t('Tarix, tabiat, taomlar, sarguzasht va usta qo‘lidan dars.', 'История, природа, еда, приключения и уроки у мастеров.', 'History, nature, food, adventure and lessons from craftspeople.')],
     guide: [t('Mahalliy gidlar', 'Местные гиды', 'Local guides'), t('O‘z tilingizda gapiradigan, shaharni ichidan biladigan odamlar.', 'Люди, которые говорят на вашем языке и знают город изнутри.', 'People who speak your language and know the city from the inside.')],
   }[kind];
   const { price } = useStore();
   const [more, setMore] = useState(false);
-  const active = [date, text, max, sort, speak].filter(Boolean).length;
+  const active = [date, text, max, sort, speak, has].filter(Boolean).length;
   const extra = more ? '' : 'max-sm:hidden';
   const caps = kind === 'stay' ? [20, 40, 60] : kind === 'guide' ? [40, 45, 50] : [20, 30, 40];
   const query = `${date && `&date=${date}`}&n=${n}&p=${p}`;
@@ -45,13 +47,14 @@ export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
           <label className={`field ${extra}`}>{t('Narx', 'Цена', 'Price')}<select value={max} onChange={(e) => set({ max: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любая', 'Any')}</option>{caps.map((c) => <option key={c} value={c}>{t(`${price(c)} gacha`, `до ${price(c)}`, `up to ${price(c)}`)}</option>)}</select></label>
           <label className={`field ${extra}`}>{t('Tartib', 'Порядок', 'Sort by')}<select value={sort} onChange={(e) => set({ sort: e.target.value })}><option value="">{t('Tavsiya etilgan', 'Рекомендуемые', 'Recommended')}</option><option value="low">{t('Avval arzon', 'Сначала дешевле', 'Lowest price')}</option><option value="high">{t('Avval qimmat', 'Сначала дороже', 'Highest price')}</option><option value="rating">{t('Bahosi baland', 'По оценке', 'Best rated')}</option></select></label>
           {kind === 'guide' && <label className={`field ${extra}`}>{t('Gid tili', 'Язык гида', 'Guide speaks')}<select value={speak} onChange={(e) => set({ speak: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любой', 'Any')}</option>{[...new Set(all.flatMap((l) => l.languages))].map((x) => <option key={x} value={x}>{SPOKEN[x]?.[lang] ?? x}</option>)}</select></label>}
+          {kind === 'stay' && <label className={`field ${extra}`}>{t('Qulaylik', 'Удобства', 'Amenity')}<select value={has} onChange={(e) => set({ has: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любые', 'Any')}</option>{AMENITIES.stay.map((a) => <option key={a} value={a}>{tx(AMENITY[a])}</option>)}</select></label>}
           {kind !== 'experience' && <div className={`field ${extra}`}><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={n} onChange={(v) => set({ n: String(v) })} max={21} text={kind === 'stay' ? nights(lang, n) : days(lang, n)} label={t('Muddat', 'Срок', 'Length')} /></div>}
           <div className={`field ${extra}`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
         </form>
         {SUBS[kind].length > 1 && <div className="mt-3 md:mt-6"><Chips label={t('Turi', 'Тип', 'Type')} value={sub} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...SUBS[kind].map((s): [string, string, IconName?] => [s, tx(SUB[s]), SUB_ICON[s]])]} /></div>}
         <h2 className="mt-3 mb-3 font-sans md:mt-6 md:mb-5 text-base! text-mute" aria-live="polite">{results(lang, found.length)}</h2>
         <CompareBar kind={kind} />
-        {found.length ? <Grid items={found} query={query} /> : ready && <Empty><p>{t('Bu shartlarga mos taklif yo‘q. Filtrlarni kamaytirib ko‘ring.', 'Под эти условия ничего не подошло. Уберите часть фильтров.', 'Nothing fits these filters. Try removing a few.')}</p><button type="button" className="btn btn-pine btn-sm" onClick={() => set({ city: '', sub: '', q: '', max: '', speak: '' })}>{t('Filtrlarni tozalash', 'Сбросить фильтры', 'Clear filters')}</button></Empty>}
+        {found.length ? <Grid items={found} query={query} /> : ready && <Empty><p>{t('Bu shartlarga mos taklif yo‘q. Filtrlarni kamaytirib ko‘ring.', 'Под эти условия ничего не подошло. Уберите часть фильтров.', 'Nothing fits these filters. Try removing a few.')}</p><button type="button" className="btn btn-pine btn-sm" onClick={() => set({ city: '', sub: '', q: '', max: '', speak: '', has: '', date: '' })}>{t('Filtrlarni tozalash', 'Сбросить фильтры', 'Clear filters')}</button></Empty>}
       </div>
     </>
   );
@@ -119,11 +122,16 @@ export function ListingPage() {
   const [date, setDate] = useState<string | null>(null);
   const [n, setN] = useState<number | null>(null);
   const [p, setP] = useState<number | null>(null);
+  const [ask, setAsk] = useState(false);
+  const [code, setCode] = useState('');
   const reviews = useData((api) => (l ? api.reviews(l.id) : Promise.resolve([])), [l?.id]);
   const [view, viewer] = useViewer((l?.photos ?? []).map((src, i) => ({ src, text: `${tx(l!.name)}, ${i + 1}` })));
   if (!l) return <div className="wrap py-20">{awake && ready ? <Empty><h1 className="text-4xl!">{t('Bu taklif endi yo‘q', 'Этого предложения больше нет', 'This offer is no longer here')}</h1><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></Empty> : <p role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>}</div>;
   const when = date ?? q.get('date') ?? '', qty = n ?? (countable(l) ? num(q.get('n'), 1) : 1), ppl = p ?? num(q.get('p'), 2, 20);
   const total = estimate(l.price, l.unit, qty, ppl);
+  const shut = isClosed(l, when || null, qty);
+  const closed = awake ? l.closed.filter((d) => d >= today()).sort() : [];
+  const start = () => { setAsk(true); requestAnimationFrame(() => document.getElementById('ask')!.scrollIntoView({ block: 'start' })); };
   const add = () => addToTrip([{ listing_id: l.id, qty, people: ppl, start_date: when || null }]);
   const back = { stay: '/hotels/', experience: '/tours/', guide: '/guides/', transport: '/transport/' }[l.kind];
   const more = listings.filter((x) => x.id !== l.id && x.city === l.city && x.kind !== 'transport').slice(0, 3);
@@ -136,19 +144,24 @@ export function ListingPage() {
             ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><button type="button" className="block size-full" onClick={() => view(i)}><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></button></li>)}</ul>
             : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
           {viewer}
-          {!l.photos.length && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
+          {!l.photos.length && l.photo && l.kind !== 'guide' && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
           <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-mute"><span>{tx(SUB[l.sub])}, {city(l.city)}</span>{l.hours && <span>{hours(lang, l.hours)}</span>}<Rating listing={l} />{l.demo && <DemoTag />}</p>
           <p className="mt-3 max-w-[60ch] md:mt-5 md:text-lg">{tx(l.about)}</p>
           {l.languages.length > 0 && <p className="mt-3"><strong>{t('Tillar', 'Языки', 'Languages')}:</strong> {l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')}</p>}
+          {l.amenities.length > 0 && <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 md:mt-6" aria-label={t('Qulayliklar', 'Удобства', 'Amenities')}>{l.amenities.map((a) => <li key={a} className="flex items-center gap-2.5"><Icon name={a} look="duo" className="size-7! text-pine" />{tx(AMENITY[a])}</li>)}</ul>}
+          {l.cancel && <p className="mt-4 flex items-center gap-2.5 font-medium text-pine"><Icon name="shield" look="duo" className="size-7!" />{tx(CANCEL_TEXT[l.cancel])}</p>}
+          {closed.length > 0 && <p className="mt-3 text-mute">{t('Band kunlar', 'Занятые дни', 'Days taken')}: {closed.slice(0, 8).map((d) => dayMonth(lang, new Date(`${d}T12:00`))).join(', ')}{closed.length > 8 && '…'}</p>}
         </div>
-        <aside className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-gold bg-sand-soft p-4 *:col-span-2 lg:sticky lg:top-24 lg:row-span-2 lg:gap-y-5 lg:p-6 [&>.half]:col-span-1 lg:[&>.half]:col-span-2">
+        <aside id="ask" className="scroll-mt-20 grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-gold bg-sand-soft p-4 *:col-span-2 lg:sticky lg:top-24 lg:row-span-2 lg:gap-y-5 lg:p-6 [&>.half]:col-span-1 lg:[&>.half]:col-span-2">
           <Price listing={l} big />
           <DateField className="max-lg:col-span-2" label={t('Sana', 'Дата', 'Date')} value={when} onChange={setDate} />
           {countable(l) && <div className="half field"><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={qty} onChange={setN} max={21} text={l.unit === 'night' ? nights(lang, qty) : days(lang, qty)} label={tx(UNIT[l.unit])} /></div>}
           <div className={`${countable(l) ? 'half ' : ''}field`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={ppl} onChange={setP} text={people(lang, ppl)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
           {total !== null && <p className="flex items-baseline justify-between border-t border-line pt-4"><span>{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-3xl font-normal">{price(total)}</strong></p>}
-          <button type="button" className="btn btn-gold max-md:hidden" onClick={add}>{t('Safarimga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button>
+          {shut && <Notice bad>{t('Tanlangan kunlardan biri band. Boshqa sana tanlang.', 'Один из выбранных дней занят. Выберите другую дату.', 'One of the chosen days is taken. Pick another date.')}</Notice>}
+          {code ? <Sent code={code} /> : ask ? <RequestForm items={[{ listing_id: l.id, qty, people: ppl, start_date: when || null }]} done={setCode} />
+            : <><button type="button" className="btn btn-gold max-md:hidden" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить сейчас', 'Request now')}</button><button type="button" className="btn btn-line bg-white" disabled={shut} onClick={add}><Icon name="bag" />{t('Safarimga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button></>}
           {trip.length > 0 && <A to="/trip/" className="btn btn-line">{t('Safarimni ochish', 'Открыть поездку', 'Open my trip')} ({trip.length})</A>}
           <p className="text-[0.95rem] text-mute">{t('Bu bron so‘rovi. Bo‘sh joy va narx tasdiqlangach kuchga kiradi, hozir pul olinmaydi.', 'Это заявка. Бронь действует только после подтверждения мест и цены, сейчас ничего не списывается.', 'This is a request. A booking only counts once space and price are confirmed, and nothing is charged now.')}</p>
         </aside>
@@ -158,7 +171,7 @@ export function ListingPage() {
           </section>
       </div>
       {more.length > 0 && <section className="mt-10 md:mt-16"><h2 className="mb-4 md:mb-6">{t('Shu shaharda yana', 'Ещё в этом городе', 'More in this city')}</h2><Grid items={more} /></section>}
-      <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-2xl font-normal">{price(total)}</strong></span>}<button type="button" className="btn btn-gold" onClick={add}>{t('Safarimga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
+      {!ask && <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-2xl font-normal">{price(total)}</strong></span>}<button type="button" className="btn btn-gold" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить', 'Request now')}</button></ThumbBar>}
     </div>
   );
 }

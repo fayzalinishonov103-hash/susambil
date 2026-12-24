@@ -1,4 +1,5 @@
 import { DEMO_LISTINGS } from '../../content/listings.ts';
+import { isClosed } from '../dates.ts';
 import { estimate } from '../price.ts';
 import {
   AppError, DEFAULT_SETTINGS,
@@ -10,7 +11,7 @@ interface Db {
   accounts: Account[]; session: string | null; listings: Listing[]; bookings: Booking[]; favorites: Record<string, string[]>;
   itineraries: (Itinerary & { user_id: string })[]; partners: Partner[]; reviews: Review[]; messages: Message[]; settings: Settings;
 }
-const KEY = 'susambil.demo.2';
+const KEY = 'susambil.demo.3';
 export const DEMO_ACCOUNTS: { login: string; password: string; role: Role }[] = [
   { login: 'mehmon', password: 'mehmon123', role: 'traveller' },
   { login: 'hamkor', password: 'hamkor123', role: 'partner' },
@@ -33,6 +34,9 @@ const write = (text: string) => { try { localStorage.setItem(KEY, text); memory 
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+
+const digits = (s: string) => s.replace(/\D/g, '');
+const samePhone = (a: string, b: string) => digits(b).length >= 7 && digits(a).slice(-9) === digits(b).slice(-9);
 
 /** Demo mode: the whole platform works, but every record stays in this browser. */
 export function demoApi(): Api {
@@ -78,6 +82,8 @@ export function demoApi(): Api {
       });
     },
     async signOut() { change((db) => { db.session = null; }); },
+    async resetPassword() { throw new AppError('failed'); },
+    async setPassword() { throw new AppError('failed'); },
     async updateProfile(input) { return change((db) => open(Object.assign(me(db), input))); },
 
     async listings(scope) {
@@ -92,7 +98,7 @@ export function demoApi(): Api {
           if (user.role !== 'admin' && old.partner_id !== user.id) throw new AppError('forbidden');
           Object.assign(old, input, user.role === 'admin' ? {} : { status: 'pending' });
         } else {
-          db.listings.push({ ...input, id: id(), rating: null, reviews: 0, photo: null, featured: false, status: user.role === 'admin' ? 'published' : 'pending', demo: false, partner_id: user.id });
+          db.listings.push({ ...input, id: id(), rating: null, reviews: 0, photo: null, closed: [], featured: false, status: user.role === 'admin' ? 'published' : 'pending', demo: false, partner_id: user.id });
         }
       });
     },
@@ -106,20 +112,37 @@ export function demoApi(): Api {
     },
     async moderateListing(listing, patch) { change((db) => { need(db, 'admin'); Object.assign(db.listings.find((l) => l.id === listing)!, patch); }); },
 
+    async setClosed(listing, days) {
+      change((db) => {
+        const user = need(db, 'partner', 'admin');
+        const l = db.listings.find((x) => x.id === listing && (user.role === 'admin' || x.partner_id === user.id));
+        if (!l) throw new AppError('forbidden');
+        l.closed = days;
+      });
+    },
+
     async requestBookings(items, contact) {
       return change((db) => {
-        const user = me(db);
+        const user = db.accounts.find((a) => a.id === db.session);
+        const chosen = items.flatMap((item) => { const l = db.listings.find((x) => x.id === item.listing_id && x.status === 'published'); return l ? [{ item, l }] : []; });
+        if (chosen.some(({ item, l }) => isClosed(l, item.start_date, item.qty))) throw new AppError('closed');
         const code = newCode();
-        for (const item of items) {
-          const l = db.listings.find((x) => x.id === item.listing_id && x.status === 'published');
-          if (!l) continue;
+        for (const { item, l } of chosen) {
           db.bookings.push({
-            id: id(), code, user_id: user.id, listing_id: l.id, partner_id: l.partner_id, title: l.name, kind: l.kind,
+            id: id(), code, user_id: user?.id ?? null, listing_id: l.id, partner_id: l.partner_id, title: l.name, kind: l.kind,
             start_date: item.start_date, qty: item.qty, people: item.people, estimate: estimate(l.price, l.unit, item.qty, item.people),
             final_price: null, commission_rate: db.settings.commission[l.kind], status: 'pending', ...contact, created_at: now(),
           });
         }
         return code;
+      });
+    },
+    async requestStatus(code, phone) { return load().bookings.filter((b) => b.code === code.trim().toUpperCase() && samePhone(b.phone, phone)); },
+    async cancelRequest(code, phone, booking) {
+      change((db) => {
+        const b = db.bookings.find((x) => x.id === booking && x.code === code.trim().toUpperCase() && samePhone(x.phone, phone));
+        if (!b || !['pending', 'confirmed'].includes(b.status)) throw new AppError('forbidden');
+        b.status = 'cancelled';
       });
     },
     async bookings(scope) { const db = load(); return newest(visible(db, db.bookings, scope, (b, u) => b.user_id === u.id)); },

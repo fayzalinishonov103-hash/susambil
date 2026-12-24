@@ -6,7 +6,7 @@ const USED = {
   home: 'house', bag: 'suitcase-rolling', user: 'user-circle', wallet: 'wallet', sliders: 'sliders-horizontal', search: 'magnifying-glass', sun: 'sun', moon: 'moon', food: 'bowl-food', menu: 'list', close: 'x',
   arrow: 'arrow-right', swap: 'arrows-left-right', scales: 'scales', tip: 'lightbulb', calendar: 'calendar-dots', party: 'calendar-star', signpost: 'signpost', share: 'share-network', plus: 'plus', minus: 'minus',
   star: 'star', mosque: 'mosque', mountains: 'mountains', craft: 'palette', camel: 'tent', compass: 'compass', cold: 'snowflake', mild: 'cloud-sun', hot: 'thermometer-hot', people: 'users', chat: 'chats-circle',
-  partner: 'handshake', info: 'info', ticket: 'ticket', images: 'images', edit: 'pencil-simple', clock: 'clock', globe: 'globe-hemisphere-east',
+  partner: 'handshake', info: 'info', ticket: 'ticket', images: 'images', edit: 'pencil-simple', clock: 'clock', wifi: 'wifi-high', breakfast: 'coffee', ac: 'fan', parking: 'letter-circle-p', kitchen: 'cooking-pot', laundry: 'washing-machine', family: 'baby', pickup: 'van', meal: 'fork-knife', phone: 'phone', telegram: 'telegram-logo', whatsapp: 'whatsapp-logo', sms: 'chat-text', shield: 'shield-check', send: 'paper-plane-tilt', bell: 'bell', key: 'key', globe: 'globe-hemisphere-east',
 };
 const FILLED = ['home', 'search', 'route', 'bag', 'user', 'heart', 'star']; // chosen tabs, saved hearts, ratings
 const body = (weight, name) => readFileSync(new URL(`../node_modules/@phosphor-icons/core/assets/${weight}/${name}${weight === 'regular' ? '' : `-${weight}`}.svg`, import.meta.url), 'utf8').replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
