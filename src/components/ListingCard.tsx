@@ -8,7 +8,7 @@ import { A, DemoTag, Icon, Picture, useCityName } from './ui.tsx';
 export function Price({ listing, big }: { listing: Listing; big?: boolean }) {
   const { price, tx, t } = useStore();
   if (listing.price === null) return <span className="font-semibold text-gold-ink">{t('Narx so‘rov bo‘yicha', 'Цена по запросу', 'Price on request')}</span>;
-  return <span className="whitespace-nowrap"><strong className={`font-display font-normal ${big ? 'text-4xl' : 'text-lg sm:text-2xl'}`}>{price(listing.price)}</strong> <span className="text-mute max-sm:text-[0.85rem]">/ {tx(UNIT[listing.unit])}</span></span>;
+  return <span className="whitespace-nowrap"><strong className={`font-display font-semibold tracking-tight ${big ? 'text-4xl' : 'text-lg sm:text-2xl'}`}>{price(listing.price)}</strong> <span className="text-mute max-sm:text-[0.85rem]">/ {tx(UNIT[listing.unit])}</span></span>;
 }
 export function Rating({ listing }: { listing: Listing }) {
   const { t } = useStore();
@@ -76,9 +76,9 @@ export function CompareBar({ kind }: { kind: Listing['kind'] }) {
     ...(items.some((l) => l.languages.length) ? [[t('Tillar', 'Языки', 'Languages'), (l: Listing) => l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')] as [string, (l: Listing) => React.ReactNode]] : []),
   ];
   return (
-    <section className="mb-6 overflow-x-auto rounded-xl border border-gold bg-sand-soft p-3 md:p-6" aria-label={t('Solishtirish', 'Сравнение', 'Comparison')} tabIndex={0}>
+    <section className="mb-6 overflow-x-auto rounded-2xl border border-line bg-sand-soft p-3 md:p-6" aria-label={t('Solishtirish', 'Сравнение', 'Comparison')} tabIndex={0}>
       <table className="w-full text-left max-sm:text-[0.9rem] sm:min-w-[34rem]">
-        <thead><tr><td className="w-20 sm:w-32" />{items.map((l) => <th key={l.id} scope="col" className="p-2 align-top font-display text-xl font-normal"><A to={`/listing/?id=${l.id}`} className="link">{tx(l.name)}</A><button type="button" className="ml-2 inline-grid size-9 place-items-center align-middle" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => toggleCompare(l.id)}><Icon name="close" className="size-4!" /></button></th>)}</tr></thead>
+        <thead><tr><td className="w-20 sm:w-32" />{items.map((l) => <th key={l.id} scope="col" className="p-2 align-top font-display text-lg font-semibold"><A to={`/listing/?id=${l.id}`} className="link">{tx(l.name)}</A><button type="button" className="ml-2 inline-grid size-9 place-items-center align-middle" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => toggleCompare(l.id)}><Icon name="close" className="size-4!" /></button></th>)}</tr></thead>
         <tbody>{rows.map(([label, cell]) => <tr key={label} className="border-t border-line"><th scope="row" className="py-2.5 pr-3 font-medium text-mute">{label}</th>{items.map((l) => <td key={l.id} className="p-2">{cell(l)}</td>)}</tr>)}</tbody>
       </table>
       {items.length < 2 && <p className="mt-3 text-mute">{t('Yana bittasini belgilang, yonma-yon ko‘rsatamiz.', 'Отметьте ещё один вариант, и мы покажем их рядом.', 'Tick one more to see them side by side.')}</p>}

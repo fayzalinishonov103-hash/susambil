@@ -24,22 +24,22 @@ export function Picture({ photo, className = '', eager, alt = true, sizes = '(ma
 /** Places without a free photo get a quiet drawing of the gate instead of somebody else's picture. */
 const NoPhoto = ({ className }: { className: string }) => (
   <svg className={`size-full bg-pine ${className}`} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path d="M0 200v-52l46-40 34 26 52-64 44 52 30-28 94 66v40z" fill="#0b3327" />
+    <path d="M0 200v-52l46-40 34 26 52-64 44 52 30-28 94 66v40z" fill="#0a3d2e" />
     <path d="M110 200v-62c3-15 20-20 40-32 20 12 37 17 40 32v62z" fill="none" stroke="#c8a66a" strokeWidth="3" />
     <path d="M125 200v-54c2-10 12-14 25-23 13 9 23 13 25 23v54z" fill="#c8a66a" opacity=".25" />
-    <circle cx="232" cy="46" r="15" fill="#e9dcc5" />
+    <circle cx="232" cy="46" r="15" fill="#e6f2ed" />
   </svg>
 );
 export const CityPicture = ({ city, ...rest }: { city: CityId } & Omit<ComponentProps<typeof Picture>, 'photo'>) => <Picture photo={COVER[city] ?? null} {...rest} />;
 
-export const DemoTag = () => { const { t } = useStore(); return <span className="tag bg-sand text-pine-deep">{t('Namuna', 'Пример', 'Sample')}</span>; };
+export const DemoTag = () => { const { t } = useStore(); return <span className="tag bg-sand text-ink">{t('Namuna', 'Пример', 'Sample')}</span>; };
 
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
   return (
-    <div className="bg-pine-deep text-white">
-      <div className="wrap py-5 md:pt-16 md:pb-14">
+    <div className="border-b border-line">
+      <div className="wrap pt-6 pb-5 md:pt-16 md:pb-12">
         <h1 className="max-w-[18ch]">{title}</h1>
-        {lead && <p className="mt-2 max-w-[58ch] text-white/85 md:mt-4 md:text-lg">{lead}</p>}
+        {lead && <p className="mt-2 max-w-[58ch] text-mute md:mt-4 md:text-xl">{lead}</p>}
         {children}
       </div>
     </div>
@@ -61,7 +61,7 @@ export const useCityName = () => { const { tx } = useStore(); return (id: string
 
 export function Stepper({ value, onChange, min = 1, max = 20, text, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; text: string; label: string }) {
   const { t } = useStore();
-  const b = 'grid size-11 flex-none sm:size-12 place-items-center rounded-lg border border-[#8d9a92] bg-white text-xl leading-none disabled:opacity-35';
+  const b = 'grid size-11 flex-none sm:size-12 place-items-center rounded-xl border border-[#8b979a] bg-white text-xl leading-none disabled:opacity-35';
   return (
     <span className="inline-flex items-center sm:gap-1" role="group" aria-label={label}>
       <button type="button" className={b} disabled={value <= min} aria-label={t('Kamaytirish', 'Меньше', 'Fewer')} onClick={() => onChange(value - 1)}><Icon name="minus" /></button>
@@ -82,15 +82,15 @@ export function Field({ label, hint, ...rest }: { label: string; hint?: string }
   return <label className="field">{label}<input aria-describedby={hint && id} {...rest} />{hint && <span id={id} className="font-normal text-mute">{hint}</span>}</label>;
 }
 export const Notice = ({ children, bad }: { children: ReactNode; bad?: boolean }) =>
-  <p role={bad ? 'alert' : 'status'} className={`rounded-lg px-4 py-3 ${bad ? 'bg-[#f8e4e0] text-bad' : 'bg-pine-soft text-pine-deep'}`}>{children}</p>;
-export const Empty = ({ children }: { children: ReactNode }) => <div className="grid justify-items-start gap-4 rounded-xl bg-sand-soft p-6 md:p-10">{children}</div>;
+  <p role={bad ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 ${bad ? 'bg-[#f8e4e0] text-bad' : 'bg-pine-soft text-pine-deep'}`}>{children}</p>;
+export const Empty = ({ children }: { children: ReactNode }) => <div className="grid justify-items-start gap-4 rounded-2xl bg-sand-soft p-6 md:p-10">{children}</div>;
 /** A date input that says what it is for while empty: iPhones show an empty one as a blank box. */
 export function DateField({ label, value, onChange, className = '', bare }: { label: string; value: string; onChange: (v: string) => void; className?: string; bare?: boolean }) {
   const { t } = useStore();
-  const input = <span className="relative block"><input type="date" min={today()} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="peer min-h-12 w-full min-w-0 appearance-none rounded-lg border border-[#8d9a92] px-3 py-2 text-left font-normal" />
-    {!value && <span aria-hidden="true" className="pointer-events-none absolute inset-y-px left-px flex w-3/4 items-center rounded-l-lg bg-white pl-3 font-normal text-mute peer-focus:hidden">{t('Kun tanlang', 'Выберите', 'Pick a date')}</span>}</span>;
+  const input = <span className="relative block"><input type="date" min={today()} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="peer min-h-12 w-full min-w-0 appearance-none rounded-xl border border-[#8b979a] px-3 py-2 text-left font-normal" />
+    {!value && <span aria-hidden="true" className="pointer-events-none absolute inset-y-px left-px flex w-[calc(100%-2px)] items-center rounded-xl sm:w-3/4 bg-white pl-3 font-normal text-mute peer-focus:hidden">{t('Kun tanlang', 'Выберите', 'Pick a date')}</span>}</span>;
   return bare ? <div className={className}>{input}</div> : <div className={`field ${className}`}><span aria-hidden="true">{label}</span>{input}</div>;
 }
 /** The main action of a page, kept within thumb's reach on a phone. */
-export const ThumbBar = ({ children }: { children: ReactNode }) => <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 border-t border-gold bg-sand-soft px-4 py-2.5 md:hidden">{children}</div>;
+export const ThumbBar = ({ children }: { children: ReactNode }) => <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 border-t border-line bg-sand-soft px-4 py-2.5 md:hidden">{children}</div>;
 export const today = () => new Date().toLocaleDateString('en-CA');

@@ -12,14 +12,14 @@ export function RouteCard({ route: r, className = '' }: { route: Tour; className
   const city = useCityName();
   const plan = tourPlan(r);
   return (
-    <li className={`group relative flex min-h-80 flex-col justify-end overflow-hidden rounded-xl bg-pine-deep text-white md:min-h-[27rem] ${className}`}>
+    <li className={`group relative flex min-h-80 flex-col justify-end overflow-hidden rounded-2xl bg-pine-deep text-white md:min-h-[27rem] ${className}`}>
       <div className="absolute inset-0"><Picture photo={r.photo} alt={false} sizes="(max-width: 48rem) 17rem, 26rem" className="transition-transform duration-700 group-hover:scale-105" /></div>
-      <span className="tag absolute top-3 left-3 bg-gold px-2.5 py-1 text-pine-deep">{days(lang, plan.days.length)}</span>
+      <span className="tag absolute top-3 left-3 bg-white px-2.5 py-1 text-ink">{days(lang, plan.days.length)}</span>
       <FavButton id={`route:${r.slug}`} label={tx(r.name)} className="absolute top-2 right-2 z-10" />
-      <div className="relative bg-linear-to-t from-pine-deep via-pine-deep/90 to-transparent p-4 pt-20 md:p-5 md:pt-24">
-        <h3 className="text-2xl! md:text-3xl!"><A to={`/routes/${r.slug}/`} className="after:absolute after:inset-0">{tx(r.name)}</A></h3>
+      <div className="relative bg-linear-to-t from-[#0a141c] via-[#0a141c]/75 to-transparent p-4 pt-20 md:p-5 md:pt-24">
+        <h3 className="text-xl! md:text-2xl!"><A to={`/routes/${r.slug}/`} className="after:absolute after:inset-0">{tx(r.name)}</A></h3>
         <p className="mt-1 text-[0.95rem] text-white/90">{r.stops.map(([c]) => city(c)).join(' – ')}</p>
-        <p className="mt-2.5 border-t border-white/25 pt-2.5"><span className="text-white/90">{t('Bir kishiga', 'На одного', 'Per person')}</span> <strong className="text-sand">~{price(plan.costs.total / 2)}</strong></p>
+        <p className="mt-2.5 border-t border-white/25 pt-2.5"><span className="text-white/85">{t('Bir kishiga', 'На одного', 'Per person')}</span> <strong className="text-white">~{price(plan.costs.total / 2)}</strong></p>
       </div>
     </li>
   );

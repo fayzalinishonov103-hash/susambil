@@ -24,7 +24,7 @@ export function When() {
         <MonthStrip current={m} />
         <section className="grid gap-4 md:grid-cols-[1fr_1fr] md:gap-12" aria-live="polite">
           <div><span className={`tag gap-1.5 px-2.5 py-1 ${SEASON_COLOR[season]}`}><Icon name={SEASON_ICON[season]} className="size-5!" />{tx(SEASON_NAME[season])}</span><h2 className="mt-2 md:text-6xl!">{tx(MONTHS[m])}</h2><p className="mt-3 max-w-[48ch] md:text-lg">{tx(SEASON_NOTE[season])}</p>
-            <A to={awake ? `/planner/?start=${nextStart(m)}` : '/planner/'} className="btn btn-gold mt-5"><Icon name="route" />{t('Shu oyga reja tuzish', 'План на этот месяц', 'Plan for this month')}</A></div>
+            <A to={awake ? `/planner/?start=${nextStart(m)}` : '/planner/'} className="btn btn-pine mt-5"><Icon name="route" />{t('Shu oyga reja tuzish', 'План на этот месяц', 'Plan for this month')}</A></div>
           <div><h3>{t('O‘rtacha harorat', 'Средняя температура', 'Average temperature')}</h3>
             <table className="mt-2 w-full text-left"><thead className="text-[0.9rem] text-mute"><tr><th scope="col" className="py-1 font-normal">{t('Shahar', 'Город', 'City')}</th><th scope="col" className="font-normal">{t('Kunduzi', 'Днём', 'Day')}</th><th scope="col" className="font-normal">{t('Kechasi', 'Ночью', 'Night')}</th></tr></thead>
               <tbody>{CITIES.filter((c) => CLIMATE[c.id]).map((c) => <tr key={c.id} className="border-t border-line"><th scope="row" className="py-2 font-medium"><A to={`/destinations/${c.id}/`} className="hover:text-pine hover:underline">{tx(c.name)}</A></th><td className="font-display text-2xl">{deg(CLIMATE[c.id]!.high[m])}</td><td className="text-mute">{deg(CLIMATE[c.id]!.low[m])}</td></tr>)}</tbody></table>

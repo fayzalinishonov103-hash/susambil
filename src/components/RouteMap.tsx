@@ -14,14 +14,14 @@ export function RouteMap({ days = [], pick, chosen, className = '' }: { days?: P
     <svg viewBox="0 0 800 385" className={`h-auto w-full ${className}`} role="img" aria-label={`${t('Marshrut', 'Маршрут', 'Route')}: ${chosen.map((id) => tx(CITIES.find((c) => c.id === id)!.name)).join(', ')}`}>
       {legs.map((l, i) => {
         const [x1, y1] = xy(l.from), [x2, y2] = xy(l.to), bend = i % 2 ? 26 : -26;
-        return <path key={i} d={`M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + bend} ${x2} ${y2}`} fill="none" stroke="#c8a66a" strokeWidth="3" strokeDasharray={l.mode === 'car' ? '3 8' : undefined} strokeLinecap="round" />;
+        return <path key={i} d={`M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + bend} ${x2} ${y2}`} fill="none" stroke="var(--color-pine)" strokeWidth="3" strokeDasharray={l.mode === 'car' ? '3 8' : undefined} strokeLinecap="round" />;
       })}
       {CITIES.map((c) => {
         const [x, y] = xy(c.id), on = chosen.includes(c.id), [dx, dy, anchor] = LABEL[c.id]!;
         return (
           <g key={c.id} transform={`translate(${x} ${y})`} onClick={pick && (() => pick(c.id))} className={pick && 'cursor-pointer'}>
-            <circle r="24" fill="transparent" /><circle r={on ? 9 : 6} fill={on ? '#c8a66a' : '#0b3327'} stroke={on ? '#fff' : '#e9dcc5'} strokeWidth="2.5" />
-            <text x={dx} y={dy} textAnchor={anchor} fill="#fff" fontWeight={on ? 600 : 400} className={on ? 'text-[29px] sm:text-[21px]' : 'text-[21px] opacity-80 max-sm:hidden'}>{tx(c.name)}</text>
+            <circle r="24" fill="transparent" /><circle r={on ? 9 : 6} fill={on ? 'var(--color-pine)' : '#fff'} stroke={on ? '#fff' : '#8b979a'} strokeWidth="2.5" />
+            <text x={dx} y={dy} textAnchor={anchor} fill="currentColor" fontWeight={on ? 600 : 400} className={on ? 'text-[29px] sm:text-[21px]' : 'text-[21px] opacity-80 max-sm:hidden'}>{tx(c.name)}</text>
           </g>
         );
       })}

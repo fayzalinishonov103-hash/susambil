@@ -86,7 +86,7 @@ export function Planner() {
     <>
       <Head title={t('Aqlli sayohat rejasi', 'Умный план поездки', 'Smart travel planner')} lead={t('Qiziqish, muddat va byudjetni kiriting. Kunma-kun marshrut, xarajat va mos xizmatlar shu zahoti chiqadi.', 'Укажите интересы, срок и бюджет. Маршрут по дням, расходы и подходящие услуги появятся сразу.', 'Enter your interests, dates and budget. A day-by-day route, its cost and matching services appear at once.')} />
       <div className="wrap grid gap-4 pt-4 pb-24 md:gap-8 md:py-12 lg:grid-cols-[21rem_1fr] lg:items-start lg:gap-12">
-        <form className="no-print grid gap-4 rounded-xl bg-sand-soft p-3.5 md:gap-6 md:p-5 lg:sticky lg:top-24" onSubmit={(e) => e.preventDefault()}>
+        <form className="no-print grid gap-4 rounded-2xl bg-sand-soft p-3.5 md:gap-6 md:p-5 lg:sticky lg:top-24" onSubmit={(e) => e.preventDefault()}>
           <div className="field"><span>{t('Nimani yoqtirasiz', 'Что вам интересно', 'What do you enjoy')}</span><Chips wrap label={t('Qiziqishlar', 'Интересы', 'Interests')} options={INTERESTS.map((i) => [i, tx(INTEREST[i]), INTEREST_ICON[i]])} value={wants} onChange={wish((i: Interest) => setWants((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i])))} /></div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-5">
             <div className="field"><span>{t('Necha kun', 'Сколько дней', 'How many days')}</span><Stepper value={own ? plan.days.length : length} onChange={wish(setLength)} min={2} max={21} text={daysText(lang, own ? plan.days.length : length)} label={t('Necha kun', 'Сколько дней', 'How many days')} /></div>
@@ -100,9 +100,9 @@ export function Planner() {
         </form>
 
         <div className="grid min-w-0 gap-5 md:gap-10">
-          <section className="overflow-hidden rounded-xl bg-pine text-white" aria-live="polite">
+          <section className="overflow-hidden rounded-2xl bg-sand-soft" aria-live="polite">
             <div className="px-4 pt-4 md:px-8 md:pt-6"><h2>{title || t('Shahar tanlang', 'Выберите город', 'Choose a city')}</h2>
-              <p className="mt-1 md:mt-2 md:text-lg">{daysText(lang, plan.days.length)}, {people(lang, ppl)}. {t('Taxminan', 'Примерно', 'About')} <strong className="text-sand">{price(plan.costs.low)} – {price(plan.costs.high)}</strong></p></div>
+              <p className="mt-1 md:mt-2 md:text-lg">{daysText(lang, plan.days.length)}, {people(lang, ppl)}. {t('Taxminan', 'Примерно', 'About')} <strong className="font-semibold">{price(plan.costs.low)} – {price(plan.costs.high)}</strong></p></div>
             <RouteMap days={plan.days} chosen={plan.stops.map((x) => x.city)} pick={(id) => change(id, plan.stops.some((x) => x.city === id) ? 0 : cityById(id)!.nights)} />
           </section>
           {!s.fits && <Notice bad>{t('Bu shartlar byudjetga sig‘madi. Eng tejamkor hisob', 'В бюджет не уложиться. Самый экономный вариант', 'This does not fit your budget. The lowest estimate is')} {price(plan.costs.total)}. {t('Kunlarni qisqartirib ko‘ring.', 'Попробуйте сократить число дней.', 'Try fewer days.')}</Notice>}
@@ -119,7 +119,7 @@ export function Planner() {
           <section className={on('days')}><h2 className="max-lg:sr-only">{t('Kunma-kun', 'По дням', 'Day by day')}</h2>
             <ol className="lg:mt-6">
               {plan.days.map((d) => (
-                <li key={d.n} className="relative grid grid-cols-[2.5rem_1fr] gap-3 pb-5 before:absolute before:top-3 before:bottom-0 before:left-[1.2rem] before:w-px before:bg-gold last:before:hidden md:grid-cols-[3.5rem_1fr_11rem] md:gap-6 md:pb-9 md:before:left-[1.7rem]">
+                <li key={d.n} className="relative grid grid-cols-[2.5rem_1fr] gap-3 pb-5 before:absolute before:top-3 before:bottom-0 before:left-[1.2rem] before:w-px before:bg-line last:before:hidden md:grid-cols-[3.5rem_1fr_11rem] md:gap-6 md:pb-9 md:before:left-[1.7rem]">
                   <span className="relative grid size-10 place-items-center rounded-full bg-pine font-display text-xl md:size-14 md:text-2xl text-white">{d.n}</span>
                   <div>
                     <p className="text-mute">{city(d.city)}{start && `, ${dayMonth(lang, dayDate(start, d.n))}`}</p>
@@ -127,31 +127,31 @@ export function Planner() {
                     <h3>{d.kind === 'return' ? t('Toshkentga qaytish', 'Возвращение в Ташкент', 'Back to Tashkent') : d.plan ? tx(d.plan.title) : t('Erkin kun', 'Свободный день', 'A free day')}</h3>
                     <p className="mt-1 max-w-[60ch] max-md:text-[0.95rem] max-md:leading-snug">{d.kind === 'return' ? t('Uchish yoki poyezd vaqtiga yarim kun zaxira qoldiring.', 'Оставьте полдня запаса до вылета или поезда.', 'Leave half a day in hand before your flight or train.') : d.plan ? tx(d.plan.text) : t('Dam olish, bozor yoki quyidagi tajribalardan biri uchun.', 'Для отдыха, базара или одного из впечатлений ниже.', 'For rest, the bazaar or one of the experiences below.')}</p>
                   </div>
-                  {d.kind === 'stay' && (d.n === 1 || plan.days[d.n - 2]?.city !== d.city) && <div className="hidden aspect-[4/3] self-start overflow-hidden rounded-lg md:block"><CityPicture city={d.city} alt={false} sizes="12rem" /></div>}
+                  {d.kind === 'stay' && (d.n === 1 || plan.days[d.n - 2]?.city !== d.city) && <div className="hidden aspect-[4/3] self-start overflow-hidden rounded-xl md:block"><CityPicture city={d.city} alt={false} sizes="12rem" /></div>}
                 </li>
               ))}
             </ol>
           </section>
 
-          <section className={`grid gap-4 rounded-xl bg-sand-soft p-4 md:gap-6 md:p-8 ${on('cost')}`}><h2 className="text-3xl! max-lg:sr-only">{t('Taxminiy xarajat', 'Примерные расходы', 'Estimated cost')}</h2><CostList costs={plan.costs} />
-            <p className="flex items-baseline justify-between border-t border-line pt-4 text-lg"><span>{t('Jami', 'Итого', 'Total')}</span><strong className="font-display text-3xl font-normal">{price(plan.costs.total)}</strong></p>
+          <section className={`grid gap-4 rounded-2xl bg-sand-soft p-4 md:gap-6 md:p-8 ${on('cost')}`}><h2 className="text-3xl! max-lg:sr-only">{t('Taxminiy xarajat', 'Примерные расходы', 'Estimated cost')}</h2><CostList costs={plan.costs} />
+            <p className="flex items-baseline justify-between border-t border-line pt-4 text-lg"><span>{t('Jami', 'Итого', 'Total')}</span><strong className="font-display text-3xl font-semibold tracking-tight">{price(plan.costs.total)}</strong></p>
             <p className="text-[0.95rem] text-mute">{t('O‘rtacha narxlar bo‘yicha hisob, xalqaro aviachipta kirmaydi.', 'Расчёт по средним ценам, без международных перелётов.', 'Based on average prices. International flights are not included.')}</p>
-            <div className="border-t border-line pt-4"><h3>{t('Boshqa darajada qancha', 'Сколько на другом уровне', 'At another level')}</h3><div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={t('Qulaylik darajasi', 'Уровень комфорта', 'Comfort level')}>{levels.map((x) => <button key={x.level} type="button" aria-pressed={x.level === s.level} onClick={() => setLevel(x.level)} className="grid min-h-18 content-center gap-0.5 rounded-lg border border-line bg-white px-1.5 py-2 text-center aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-white"><span className="text-[0.9rem]">{tx(LEVEL[x.level])}</span><strong className="font-semibold tabular-nums max-sm:text-[0.95rem]">{price(x.total)}</strong>{budget !== null && x.total <= budget && <span className="text-[0.8rem]">{t('sig‘adi', 'в бюджете', 'fits')}</span>}</button>)}</div>
+            <div className="border-t border-line pt-4"><h3>{t('Boshqa darajada qancha', 'Сколько на другом уровне', 'At another level')}</h3><div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={t('Qulaylik darajasi', 'Уровень комфорта', 'Comfort level')}>{levels.map((x) => <button key={x.level} type="button" aria-pressed={x.level === s.level} onClick={() => setLevel(x.level)} className="grid min-h-18 content-center gap-0.5 rounded-xl border border-line bg-white px-1.5 py-2 text-center aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-white"><span className="text-[0.9rem]">{tx(LEVEL[x.level])}</span><strong className="font-semibold tabular-nums max-sm:text-[0.95rem]">{price(x.total)}</strong>{budget !== null && x.total <= budget && <span className="text-[0.8rem]">{t('sig‘adi', 'в бюджете', 'fits')}</span>}</button>)}</div>
               {budget === null && <button type="button" className="link mt-3 min-h-11 lg:hidden" onClick={() => { setMore(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('Byudjetimni kiritish', 'Указать мой бюджет', 'Enter my budget')}</button>}</div></section>
 
           {picks.length > 0 && <section className={`no-print ${on('services')}`}><h2 className="max-lg:sr-only">{t('Rejaga mos xizmatlar', 'Услуги для этого плана', 'Services for this plan')}</h2>
             <ul className="lg:mt-5">{picks.map((x, i) => { const sum = estimate(x.listing.price, x.listing.unit, x.qty, ppl); return <li key={i} className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-line py-3"><span><strong className="font-semibold">{tx(x.listing.name)}</strong> <span className="text-mute">{x.listing.to ? `${city(x.listing.city)} – ${city(x.listing.to)}` : `${tx(SUB[x.listing.sub])}, ${city(x.listing.city)}`}</span></span><span className="font-semibold">{sum === null ? t('so‘rov bo‘yicha', 'по запросу', 'on request') : price(sum)}</span></li>; })}</ul>
-            <div className="mt-6 flex flex-wrap gap-3 max-md:hidden"><button type="button" className="btn btn-gold" onClick={take}><Icon name="bag" />{t('Hammasini safarga qo‘shish', 'Добавить всё в поездку', 'Add everything to my trip')}</button></div></section>}
+            <div className="mt-6 flex flex-wrap gap-3 max-md:hidden"><button type="button" className="btn btn-pine" onClick={take}><Icon name="bag" />{t('Hammasini safarga qo‘shish', 'Добавить всё в поездку', 'Add everything to my trip')}</button></div></section>}
 
           <div className="no-print flex flex-wrap gap-2 border-t border-line pt-4 md:gap-3 md:pt-6">
             <button type="button" className="btn btn-pine" onClick={() => void save()}>{t('Rejani saqlash', 'Сохранить план', 'Save this plan')}</button>
             <button type="button" className="btn btn-line" onClick={() => void share(link, title)}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button>
             <button type="button" className="btn btn-line max-md:hidden" onClick={() => window.print()}>{t('Chop etish', 'Печать', 'Print')}</button>
           </div>
-          <section className="no-print rounded-xl border border-gold p-4 md:p-8"><h2 className="text-2xl! md:text-3xl!">{t('Mutaxassis tuzgan premium reja', 'Премиум-план от специалиста', 'A premium plan built by an expert')}</h2><p className="mt-2 max-w-[56ch]">{t('Oila, guruh yoki alohida xohishlar uchun marshrutni mutaxassis siz bilan birga tuzadi.', 'Для семьи, группы или особых пожеланий маршрут составит специалист вместе с вами.', 'For families, groups or special wishes, an expert builds the route together with you.')}</p><A to="/contact/?topic=premium" className="btn btn-line mt-4">{t('Premium reja so‘rash', 'Запросить премиум-план', 'Ask for a premium plan')}</A></section>
+          <section className="no-print rounded-2xl border border-line p-4 md:p-8"><h2 className="text-2xl! md:text-3xl!">{t('Mutaxassis tuzgan premium reja', 'Премиум-план от специалиста', 'A premium plan built by an expert')}</h2><p className="mt-2 max-w-[56ch]">{t('Oila, guruh yoki alohida xohishlar uchun marshrutni mutaxassis siz bilan birga tuzadi.', 'Для семьи, группы или особых пожеланий маршрут составит специалист вместе с вами.', 'For families, groups or special wishes, an expert builds the route together with you.')}</p><A to="/contact/?topic=premium" className="btn btn-line mt-4">{t('Premium reja so‘rash', 'Запросить премиум-план', 'Ask for a premium plan')}</A></section>
         </div>
       </div>
-      {picks.length > 0 && <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminan', 'Примерно', 'About')}</span><strong className="font-display text-2xl font-normal">{price(plan.costs.total)}</strong></span><button type="button" className="btn btn-gold" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>}
+      {picks.length > 0 && <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminan', 'Примерно', 'About')}</span><strong className="font-display text-xl font-semibold tracking-tight">{price(plan.costs.total)}</strong></span><button type="button" className="btn btn-pine" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>}
     </>
   );
 }

@@ -1,23 +1,22 @@
 @import 'tailwindcss';
-@import '@fontsource/forum/index.css';
-@import '@fontsource-variable/golos-text/index.css';
+@import '@fontsource-variable/geologica/index.css';
 
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-pine: #124c3a;
-  --color-pine-deep: #0b3327;
-  --color-pine-soft: #e4eee9;
-  --color-sand: #e9dcc5;
-  --color-sand-soft: #f7f2e8;
+  --color-pine: #0f6b4f;
+  --color-pine-deep: #0a3d2e;
+  --color-pine-soft: #e6f2ed;
+  --color-sand: #e9edec;
+  --color-sand-soft: #f4f6f5;
   --color-gold: #c8a66a;
   --color-gold-ink: #7a5a1e;
-  --color-ink: #16241e;
-  --color-mute: #55655d;
-  --color-line: #d9d2c2;
+  --color-ink: #14181b;
+  --color-mute: #5a6468;
+  --color-line: #e1e6e5;
   --color-bad: #a13325;
-  --font-display: 'Forum', Georgia, serif;
-  --font-sans: 'Golos Text Variable', system-ui, sans-serif;
+  --font-display: 'Geologica Variable', system-ui, sans-serif;
+  --font-sans: 'Geologica Variable', system-ui, sans-serif;
   --breakpoint-xs: 26rem;
 }
 
@@ -29,11 +28,12 @@
 
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { @apply bg-white text-ink font-sans leading-relaxed; overflow-wrap: break-word; }
-  h1, h2, h3 { @apply font-display; line-height: 1.08; text-wrap: balance; }
-  h1 { font-size: clamp(2.1rem, 6.4vw, 4.75rem); }
-  h2 { font-size: clamp(1.6rem, 4vw, 3rem); }
-  h3 { font-size: clamp(1.25rem, 2.6vw, 1.5rem); line-height: 1.15; }
+  body { @apply bg-white text-ink font-sans leading-relaxed; overflow-wrap: break-word; font-weight: 350; }
+  h1, h2, h3 { @apply font-display; font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+  .font-display { font-weight: 600; letter-spacing: -0.025em; }
+  h1 { font-size: clamp(2.1rem, 5.6vw, 4.25rem); }
+  h2 { font-size: clamp(1.55rem, 3.5vw, 2.6rem); }
+  h3 { font-size: clamp(1.1rem, 2.2vw, 1.3rem); line-height: 1.2; letter-spacing: -0.02em; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
   summary::-webkit-details-marker { display: none; }
@@ -42,30 +42,38 @@
 
 @layer components {
   .wrap { width: min(100% - 2rem, 78rem); margin-inline: auto; }
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold leading-tight transition-colors; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-semibold leading-tight transition-colors; }
+  /* the whole date box opens the calendar, so its small icon is not needed on a narrow phone */
+  input[type='date'] { position: relative; }
+  @media (max-width: 40rem) { input[type='date']::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; } }
   .btn:disabled { @apply cursor-not-allowed opacity-50; }
-  .btn-gold { @apply bg-gold text-pine-deep hover:bg-[#d8b981]; }
+  .btn-white { @apply bg-white text-ink hover:bg-sand; }
   .btn-pine { @apply bg-pine text-white hover:bg-pine-deep; }
   .btn-line { @apply border border-pine/40 text-pine hover:border-pine hover:bg-pine-soft; }
   .btn-glass { @apply border border-white/50 text-white hover:bg-white/10; }
   .btn-sm { @apply min-h-11 px-3.5 py-1.5 text-[0.95rem]; }
   .field { @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 text-[0.95rem] font-medium; }
-  .field > :is(input, select, textarea) { @apply min-h-12 w-full min-w-0 rounded-lg border border-[#8d9a92] px-3 py-2 text-base font-normal; }
-  .card { @apply flex flex-col overflow-hidden rounded-xl border border-line bg-white; }
-  .chip { @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-[0.95rem] whitespace-nowrap transition-colors hover:border-pine; }
+  .field > :is(input, select, textarea) { @apply min-h-12 w-full min-w-0 rounded-xl border border-[#8b979a] px-3 py-2 text-base font-normal; }
+  .card { @apply flex flex-col overflow-hidden rounded-2xl border border-line bg-white; }
+  .chip { @apply inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-3.5 text-[0.95rem] whitespace-nowrap transition-colors hover:border-pine; }
   .chip[aria-pressed='true'], .chip[aria-current='page'] { @apply border-pine bg-pine text-white; }
   .tag { @apply inline-flex items-center rounded-md px-2 py-0.5 text-[0.82rem] font-medium; }
   .icon { width: 1.45rem; height: 1.45rem; flex: none; fill: currentColor; }
-  .link { @apply underline decoration-gold decoration-2 underline-offset-4 hover:text-pine; }
+  .link { @apply underline decoration-1 underline-offset-4 hover:text-pine; }
 
   /* the pointed gate of a madrasa, used as the frame for the main photographs */
   .gate { --gate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V46C3 24 27 17 50 0C73 17 97 24 100 46V140Z'/%3E%3C/svg%3E"); mask: var(--gate) center / 100% 100% no-repeat; -webkit-mask: var(--gate) center / 100% 100% no-repeat; }
   /* search and filter panels: two columns on a phone, one line on a desktop */
-  .panel { @apply grid grid-cols-2 items-end gap-x-3 gap-y-3.5 rounded-xl bg-sand-soft p-3.5 sm:gap-4 sm:p-5; }
+  .panel { @apply grid grid-cols-2 items-end gap-x-3 gap-y-3.5 rounded-2xl bg-sand-soft p-3.5 sm:gap-4 sm:p-5; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .settle { animation: settle 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes settle { from { transform: scale(1.12); } }
+  /* cards come up as they enter the screen, without a script and without hiding anything from older browsers */
+  @supports (animation-timeline: view()) { main ul > li:is(.card, .group) { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; } }
+  @keyframes enter { from { translate: 0 3rem; } }
   @keyframes rise { from { opacity: 0; transform: translateY(2.5rem); } }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

@@ -79,8 +79,8 @@ export function Transport() {
   const row = (l: Listing, route: boolean) => {
     const total = sum(l), official = OFFICIAL[l.sub];
     return (
-      <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-xl border border-line p-3.5 md:grid-cols-[1fr_auto_auto] md:gap-8 md:p-5">
-        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-lg bg-pine-soft text-pine md:size-12"><Icon name={SUB_ICON[l.sub]!} look="duo" className="size-8!" /></span>
+      <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-line p-3.5 md:grid-cols-[1fr_auto_auto] md:gap-8 md:p-5">
+        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-xl bg-pine-soft text-pine md:size-12"><Icon name={SUB_ICON[l.sub]!} look="duo" className="size-8!" /></span>
           <div><h3>{tx(l.name)} {l.demo && <DemoTag />}</h3><p className="text-mute">{route ? `${city(from)} – ${city(to)}` : city(l.city)}{l.hours ? `, ${hours(lang, l.hours)}` : ''}</p><p className="mt-1 max-md:hidden">{tx(l.about)}</p>{official && <a className="link text-[0.95rem] max-md:hidden" href={official} target="_blank" rel="noopener">{t('Jadvalni rasmiy saytda ko‘rish', 'Расписание на официальном сайте', 'Timetable on the official site')}</a>}</div></div>
         <div className="md:text-right"><Price listing={l} />{total !== null && l.unit !== 'day' && p > 1 && <p className="text-mute max-md:text-[0.9rem]">{people(lang, p)}: {price(total)}</p>}{official && <a className="link block w-fit py-1 text-[0.9rem] md:hidden" href={official} target="_blank" rel="noopener">{t('Jadval', 'Расписание', 'Timetable')}</a>}</div>
         <button type="button" className="btn btn-pine btn-sm" onClick={() => addToTrip([{ listing_id: l.id, qty: 1, people: p, start_date: date || null }])}>{t('Qo‘shish', 'Добавить', 'Add')}</button>
@@ -141,8 +141,8 @@ export function ListingPage() {
       <div className="mt-3 grid gap-6 md:mt-5 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-12">
         <div>
           {l.photos.length > 1
-            ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><button type="button" className="block size-full" onClick={() => view(i)}><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></button></li>)}</ul>
-            : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
+            ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-2xl"><button type="button" className="block size-full" onClick={() => view(i)}><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></button></li>)}</ul>
+            : <div className="aspect-[3/2] overflow-hidden rounded-2xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
           {viewer}
           {!l.photos.length && l.photo && l.kind !== 'guide' && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
           <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
@@ -153,15 +153,15 @@ export function ListingPage() {
           {l.cancel && <p className="mt-4 flex items-center gap-2.5 font-medium text-pine"><Icon name="shield" look="duo" className="size-7!" />{tx(CANCEL_TEXT[l.cancel])}</p>}
           {closed.length > 0 && <p className="mt-3 text-mute">{t('Band kunlar', 'Занятые дни', 'Days taken')}: {closed.slice(0, 8).map((d) => dayMonth(lang, new Date(`${d}T12:00`))).join(', ')}{closed.length > 8 && '…'}</p>}
         </div>
-        <aside id="ask" className="scroll-mt-20 grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-gold bg-sand-soft p-4 *:col-span-2 lg:sticky lg:top-24 lg:row-span-2 lg:gap-y-5 lg:p-6 [&>.half]:col-span-1 lg:[&>.half]:col-span-2">
+        <aside id="ask" className="scroll-mt-20 grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl border border-line bg-sand-soft p-4 *:col-span-2 lg:sticky lg:top-24 lg:row-span-2 lg:gap-y-5 lg:p-6 [&>.half]:col-span-1 lg:[&>.half]:col-span-2">
           <Price listing={l} big />
           <DateField className="max-lg:col-span-2" label={t('Sana', 'Дата', 'Date')} value={when} onChange={setDate} />
           {countable(l) && <div className="half field"><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={qty} onChange={setN} max={21} text={l.unit === 'night' ? nights(lang, qty) : days(lang, qty)} label={tx(UNIT[l.unit])} /></div>}
           <div className={`${countable(l) ? 'half ' : ''}field`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={ppl} onChange={setP} text={people(lang, ppl)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
-          {total !== null && <p className="flex items-baseline justify-between border-t border-line pt-4"><span>{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-3xl font-normal">{price(total)}</strong></p>}
+          {total !== null && <p className="flex items-baseline justify-between border-t border-line pt-4"><span>{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-3xl font-semibold tracking-tight">{price(total)}</strong></p>}
           {shut && <Notice bad>{t('Tanlangan kunlardan biri band. Boshqa sana tanlang.', 'Один из выбранных дней занят. Выберите другую дату.', 'One of the chosen days is taken. Pick another date.')}</Notice>}
           {code ? <Sent code={code} /> : ask ? <RequestForm items={[{ listing_id: l.id, qty, people: ppl, start_date: when || null }]} done={setCode} />
-            : <><button type="button" className="btn btn-gold max-md:hidden" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить сейчас', 'Request now')}</button><button type="button" className="btn btn-line bg-white" disabled={shut} onClick={add}><Icon name="bag" />{t('Safarimga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button></>}
+            : <><button type="button" className="btn btn-pine max-md:hidden" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить сейчас', 'Request now')}</button><button type="button" className="btn btn-line bg-white" disabled={shut} onClick={add}><Icon name="bag" />{t('Safarimga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button></>}
           {trip.length > 0 && <A to="/trip/" className="btn btn-line">{t('Safarimni ochish', 'Открыть поездку', 'Open my trip')} ({trip.length})</A>}
           <p className="text-[0.95rem] text-mute">{t('Bu bron so‘rovi. Bo‘sh joy va narx tasdiqlangach kuchga kiradi, hozir pul olinmaydi.', 'Это заявка. Бронь действует только после подтверждения мест и цены, сейчас ничего не списывается.', 'This is a request. A booking only counts once space and price are confirmed, and nothing is charged now.')}</p>
         </aside>
@@ -171,7 +171,7 @@ export function ListingPage() {
           </section>
       </div>
       {more.length > 0 && <section className="mt-10 md:mt-16"><h2 className="mb-4 md:mb-6">{t('Shu shaharda yana', 'Ещё в этом городе', 'More in this city')}</h2><Grid items={more} /></section>}
-      {!ask && <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-2xl font-normal">{price(total)}</strong></span>}<button type="button" className="btn btn-gold" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить', 'Request now')}</button></ThumbBar>}
+      {!ask && <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-xl font-semibold tracking-tight">{price(total)}</strong></span>}<button type="button" className="btn btn-pine" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить', 'Request now')}</button></ThumbBar>}
     </div>
   );
 }

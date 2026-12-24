@@ -28,7 +28,7 @@ export function Moods() {
         <h2 className="max-w-[16ch] md:text-6xl!">{t('Sizga qaysi O‘zbekiston yaqin?', 'Какой Узбекистан ваш?', 'Which Uzbekistan is yours?')}</h2>
         <p className="mt-2 min-h-13 max-w-[44ch] md:mt-4 md:min-h-0 md:text-xl" aria-live="polite">{tx(mood.text)}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-7" role="group" aria-label={t('Qiziqishlar', 'Интересы', 'Interests')}>
-          {MOODS.map((m) => <button key={m.id} type="button" aria-pressed={m.id === on} onClick={() => { setOn(m.id); setSeen((s) => (s.includes(m.id) ? s : [...s, m.id])); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/60 bg-pine-deep/50 px-3.5 font-medium aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-pine-deep"><Icon name={INTEREST_ICON[m.id]} look={m.id === on ? 'duo' : 'line'} />{tx(INTEREST[m.id])}</button>)}
+          {MOODS.map((m) => <button key={m.id} type="button" aria-pressed={m.id === on} onClick={() => { setOn(m.id); setSeen((s) => (s.includes(m.id) ? s : [...s, m.id])); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/60 bg-pine-deep/50 px-3.5 font-medium aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-pine-deep"><Icon name={INTEREST_ICON[m.id]} look={m.id === on ? 'duo' : 'line'} />{tx(INTEREST[m.id])}</button>)}
         </div>
         <A to={`/planner/?i=${on}`} className="btn mt-4 bg-white text-pine-deep hover:bg-sand md:mt-6"><Icon name="route" />{t('Shu mavzuda reja tuzish', 'План на эту тему', 'Plan a trip like this')}</A>
       </div>

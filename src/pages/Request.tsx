@@ -41,12 +41,12 @@ export function RequestStatus() {
           {groups.map((g) => <section key={g.code} className="mb-8"><div className="flex items-center justify-between gap-4"><h2 className="text-2xl! md:text-3xl!">{g.code}</h2><button type="button" className="link min-h-11 text-[0.95rem]" onClick={() => { forget(g.code); void load(); }}>{t('Bu yerdan olib tashlash', 'Убрать отсюда', 'Remove from here')}</button></div>
             <ul>{g.rows.map((b) => <BookingRow key={b.id} b={b} actions={(b.status === 'pending' || b.status === 'confirmed') && <button type="button" className="btn btn-line btn-sm" onClick={() => void cancel(g, b.id)}>{t('Bekor qilish', 'Отменить', 'Cancel')}</button>} />)}</ul></section>)}
         </div>
-        <form key={String(awake)} className="grid gap-4 rounded-xl bg-sand-soft p-4 md:p-6" onSubmit={(e) => void find(e)}>
+        <form key={String(awake)} className="grid gap-4 rounded-2xl bg-sand-soft p-4 md:p-6" onSubmit={(e) => void find(e)}>
           <h2 className="text-2xl! md:text-3xl!">{t('So‘rovni topish', 'Найти заявку', 'Find a request')}</h2>
           <Field label={t('So‘rov raqami', 'Номер заявки', 'Request number')} name="code" required minLength={6} maxLength={6} autoCapitalize="characters" autoComplete="off" defaultValue={q.get('code') ?? ''} />
           <Field label={t('Telefon', 'Телефон', 'Phone')} name="phone" type="tel" required minLength={7} maxLength={30} autoComplete="tel" placeholder="+998" />
           {error && <Notice bad>{error}</Notice>}
-          <button className="btn btn-gold">{t('Ko‘rsatish', 'Показать', 'Show')}</button>
+          <button className="btn btn-pine">{t('Ko‘rsatish', 'Показать', 'Show')}</button>
           <p className="text-[0.95rem]">{t('Hisobingiz bormi?', 'Есть аккаунт?', 'Have an account?')} <A to="/login/" className="link">{t('Kiring', 'Войдите', 'Sign in')}</A></p>
         </form>
       </div>

@@ -26,7 +26,7 @@ export function RouteList() {
       <div className="wrap py-5 md:py-14">
         <h2 className="sr-only">{t('Marshrutlar', 'Маршруты', 'Routes')}</h2>
         <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">{TOURS.map((r) => <RouteCard key={r.slug} route={r} />)}
-          <li className="grid content-center justify-items-start gap-4 rounded-xl bg-sand-soft p-6 md:p-8"><h2 className="text-3xl!">{t('O‘zingizniki kerakmi?', 'Нужен свой маршрут?', 'Want your own?')}</h2><p>{t('Qiziqish, kun va byudjetni ayting, aqlli reja marshrutni tuzib beradi.', 'Укажите интересы, дни и бюджет, и умный план составит маршрут.', 'Give your interests, days and budget and the planner will build a route.')}</p><A to="/planner/" className="btn btn-gold"><Icon name="route" />{t('Reja tuzish', 'Составить план', 'Build a plan')}</A></li></ul>
+          <li className="grid content-center justify-items-start gap-4 rounded-2xl bg-sand-soft p-6 md:p-8"><h2 className="text-3xl!">{t('O‘zingizniki kerakmi?', 'Нужен свой маршрут?', 'Want your own?')}</h2><p>{t('Qiziqish, kun va byudjetni ayting, aqlli reja marshrutni tuzib beradi.', 'Укажите интересы, дни и бюджет, и умный план составит маршрут.', 'Give your interests, days and budget and the planner will build a route.')}</p><A to="/planner/" className="btn btn-pine"><Icon name="route" />{t('Reja tuzish', 'Составить план', 'Build a plan')}</A></li></ul>
       </div>
     </>
   );
@@ -77,14 +77,14 @@ function Route({ r }: { r: Tour }) {
 
   return (
     <>
-      <div className="bg-pine-deep text-white">
-        <div className="wrap pt-4 pb-5 md:pt-10 md:pb-12">
-          <A to="/routes/" className="link text-white/85 hover:text-gold!">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A>
+      <div>
+        <div className="wrap pt-5 pb-5 md:pt-10 md:pb-12">
+          <A to="/routes/" className="link hover:text-pine!">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A>
           <div className="mt-3 flex items-start justify-between gap-4"><h1>{tx(r.name)}</h1><FavButton id={`route:${r.slug}`} label={tx(r.name)} className="flex-none md:mt-2" /></div>
-          <p className="mt-2 max-w-[58ch] text-white/90 md:mt-4 md:text-lg">{tx(r.about)}</p>
+          <p className="mt-2 max-w-[58ch] text-mute md:mt-4 md:text-xl">{tx(r.about)}</p>
           <ul className="max-md:scroll-x mt-5 snap-x max-md:-mx-4 max-md:px-4 md:mt-8 md:grid md:h-[27rem] md:grid-cols-4 md:grid-rows-2 md:gap-3" tabIndex={0} aria-label={t('Marshrut suratlari', 'Фотографии маршрута', 'Photographs of the route')}>
-            {photos.map((p, i) => <li key={p.file} className={`flex-none snap-center overflow-hidden rounded-xl max-md:h-60 max-md:w-[82%] ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''} ${i > 4 ? 'md:hidden' : ''}`}><button type="button" className="group relative block size-full" aria-label={`${t('Kattalashtirish', 'Увеличить', 'Enlarge')}: ${tx(p.alt)}`} onClick={() => view(i)}><Picture photo={p} alt={false} eager={i < 2} sizes={i ? '(max-width: 48rem) 82vw, 20rem' : '(max-width: 48rem) 82vw, 40rem'} className="transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-pine-deep/90 to-transparent px-3 pt-8 pb-2 text-left text-[0.9rem]"><span className={i ? 'md:hidden' : ''}>{tx(p.alt)}</span><span className="flex-none tabular-nums md:hidden">{i + 1}/{photos.length}</span>{i === 4 && <span className="ml-auto flex items-center gap-1.5 max-md:hidden"><Icon name="images" />{t('Barcha suratlar', 'Все фото', 'All photos')} ({photos.length})</span>}</span></button></li>)}
+            {photos.map((p, i) => <li key={p.file} className={`flex-none snap-center overflow-hidden rounded-2xl max-md:h-60 max-md:w-[82%] ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''} ${i > 4 ? 'md:hidden' : ''}`}><button type="button" className="group relative block size-full" aria-label={`${t('Kattalashtirish', 'Увеличить', 'Enlarge')}: ${tx(p.alt)}`} onClick={() => view(i)}><Picture photo={p} alt={false} eager={i < 2} sizes={i ? '(max-width: 48rem) 82vw, 20rem' : '(max-width: 48rem) 82vw, 40rem'} className="transition-transform duration-500 group-hover:scale-105" />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-pine-deep/90 to-transparent px-3 pt-8 pb-2 text-left text-white text-[0.9rem]"><span className={i ? 'md:hidden' : ''}>{tx(p.alt)}</span><span className="flex-none tabular-nums md:hidden">{i + 1}/{photos.length}</span>{i === 4 && <span className="ml-auto flex items-center gap-1.5 max-md:hidden"><Icon name="images" />{t('Barcha suratlar', 'Все фото', 'All photos')} ({photos.length})</span>}</span></button></li>)}
           </ul>
           {viewer}
         </div>
@@ -100,7 +100,7 @@ function Route({ r }: { r: Tour }) {
         <div className="grid min-w-0 gap-10 md:gap-16">
           <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([icon, k, v]) => <div key={k} className="grid grid-cols-[auto_1fr] content-start items-start gap-x-3"><Icon name={icon} look="duo" className="row-span-2 size-9! text-pine" /><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
           <Part id="days" title={t('Kunma-kun', 'По дням', 'Day by day')}>
-            <div className="mb-5 overflow-hidden rounded-xl bg-pine"><RouteMap days={plan.days} chosen={ids} /></div>
+            <div className="mb-5 overflow-hidden rounded-2xl bg-sand-soft"><RouteMap days={plan.days} chosen={ids} /></div>
             <p className="text-right"><button type="button" className="link min-h-11" onClick={() => setAll(!all)}>{all ? t('Hammasini yopish', 'Свернуть все', 'Close all days') : t('Hamma kunni ochish', 'Открыть все дни', 'Open all days')}</button></p>
             <ol key={String(all)}>{plan.days.map((d) => (
               <li key={d.n} className="border-b border-line">
@@ -127,7 +127,7 @@ function Route({ r }: { r: Tour }) {
                 t('Xalqaro aviachipta', 'Международный перелёт', 'International flights'), t('Viza va sug‘urta', 'Виза и страховка', 'Visa and insurance'),
                 ...(guide ? [] : [t('Gid (narx yonida yoqiladi)', 'Гид (включается рядом с ценой)', 'A guide (switch it on beside the price)')]), t('Sovg‘a va shaxsiy xarajat', 'Сувениры и личные расходы', 'Gifts and personal spending')], 'close')}</div>
             </div>
-            <div className="mt-6 rounded-xl bg-sand-soft p-4 md:p-7"><CostList costs={plan.costs} /><p className="mt-4 text-[0.95rem] text-mute">{t('Bu o‘rtacha narxlar bo‘yicha taxminiy hisob. Aniq narx so‘rovingiz tasdiqlanganda aytiladi.', 'Это примерный расчёт по средним ценам. Точную цену сообщим при подтверждении заявки.', 'This is an estimate from average prices. The exact price comes when your request is confirmed.')}</p></div>
+            <div className="mt-6 rounded-2xl bg-sand-soft p-4 md:p-7"><CostList costs={plan.costs} /><p className="mt-4 text-[0.95rem] text-mute">{t('Bu o‘rtacha narxlar bo‘yicha taxminiy hisob. Aniq narx so‘rovingiz tasdiqlanganda aytiladi.', 'Это примерный расчёт по средним ценам. Точную цену сообщим при подтверждении заявки.', 'This is an estimate from average prices. The exact price comes when your request is confirmed.')}</p></div>
           </Part>
           <Part id="stays" title={t('Qayerda turasiz', 'Где вы остановитесь', 'Where you stay')}>
             {stays.length ? <Grid items={stays} query={`&p=${ppl}`} /> : <p>{t('Turar joyni so‘rovingizdan keyin birga tanlaymiz.', 'Жильё подберём вместе после заявки.', 'We will choose stays with you after your request.')}</p>}
@@ -135,18 +135,18 @@ function Route({ r }: { r: Tour }) {
           <Part id="when" title={t('Qachon borish', 'Когда ехать', 'When to go')}><MonthStrip /></Part>
         </div>
 
-        <aside className="grid gap-4 rounded-xl border border-gold bg-sand-soft p-4 max-lg:order-first md:p-6 lg:sticky lg:top-36">
+        <aside className="grid gap-4 rounded-2xl border border-line bg-sand-soft p-4 max-lg:order-first md:p-6 lg:sticky lg:top-36">
           <p><span className="font-display text-4xl">~{perPerson}</span> <span className="text-mute">{t('bir kishiga', 'на одного', 'per person')}</span><br /><span className="text-mute">{t('Jami', 'Всего', 'Total')} ~{price(plan.costs.total)}</span></p>
           <div className="field"><span>{t('Necha kishi', 'Сколько человек', 'How many people')}</span><Stepper value={ppl} onChange={setPpl} text={people(lang, ppl)} label={t('Necha kishi', 'Сколько человек', 'How many people')} /></div>
           <div className="field"><span>{t('Qulaylik', 'Уровень комфорта', 'Comfort')}</span><Chips wrap label={t('Qulaylik', 'Уровень комфорта', 'Comfort')} options={LEVELS.map((x) => [x, tx(LEVEL[x])])} value={level} onChange={setLevel} /></div>
           <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} className="size-5 accent-pine" />{t('Mahalliy gid bilan', 'С местным гидом', 'With a local guide')}</label>
-          <button type="button" className="btn btn-gold max-md:hidden" onClick={take}><Icon name="bag" />{t('Safarga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button>
+          <button type="button" className="btn btn-pine max-md:hidden" onClick={take}><Icon name="bag" />{t('Safarga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button>
           <div className="grid grid-cols-2 gap-2"><A to={own} className="btn btn-line btn-sm bg-white"><Icon name="edit" />{t('O‘zgartirish', 'Изменить', 'Customise')}</A><button type="button" className="btn btn-line btn-sm bg-white" onClick={() => void share(`/routes/${r.slug}/`, tx(r.name))}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button></div>
         </aside>
       </div>
 
       <section className="bg-sand-soft py-9 max-md:pb-28 md:py-20"><Rail title={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')} label={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')}>{TOURS.filter((x) => x !== r).map((x) => <RouteCard key={x.slug} route={x} className="w-64 flex-none snap-start md:w-72" />)}</Rail></section>
-      <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Bir kishiga', 'На одного', 'Per person')}</span><strong className="font-display text-2xl font-normal">~{perPerson}</strong></span><button type="button" className="btn btn-gold" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
+      <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Bir kishiga', 'На одного', 'Per person')}</span><strong className="font-display text-xl font-semibold tracking-tight">~{perPerson}</strong></span><button type="button" className="btn btn-pine" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
     </>
   );
 }

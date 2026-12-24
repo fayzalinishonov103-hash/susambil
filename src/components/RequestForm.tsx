@@ -27,7 +27,7 @@ export function RequestForm({ items, done }: { items: BookingItem[]; done: (code
       <Field label={t('Telefon', 'Телефон', 'Phone')} name="phone" type="tel" required minLength={7} maxLength={30} pattern="[+\d\s\(\)\-]*(\d[\s\(\)\-]*){7,}" autoComplete="tel" defaultValue={user?.phone} placeholder="+998 90 123 45 67" />
       <label className="field">{t('Izoh', 'Комментарий', 'Note')}<textarea name="note" rows={2} maxLength={1000} placeholder={t('Ixtiyoriy', 'Необязательно', 'Optional')} /></label>
       {error && <Notice bad>{error}</Notice>}
-      <button className="btn btn-gold" disabled={busy}><Icon name="send" />{t('So‘rovni yuborish', 'Отправить заявку', 'Send request')}</button>
+      <button className="btn btn-pine" disabled={busy}><Icon name="send" />{t('So‘rovni yuborish', 'Отправить заявку', 'Send request')}</button>
       {!user && <p className="text-[0.95rem] text-mute">{t('Hisob ochish shart emas.', 'Аккаунт не нужен.', 'You do not need an account.')}</p>}
     </form>
   );
@@ -39,7 +39,7 @@ export function Sent({ code }: { code: string }) {
     <div>
       <Icon name="check" look="duo" className="size-12! text-pine" />
       <h2 className="mt-3">{t('So‘rov qabul qilindi', 'Заявка принята', 'Request received')}</h2>
-      <p className="mt-3 text-lg">{t('So‘rov raqami', 'Номер заявки', 'Request number')}: <strong className="font-display text-2xl font-normal text-pine">{code}</strong></p>
+      <p className="mt-3 text-lg">{t('So‘rov raqami', 'Номер заявки', 'Request number')}: <strong className="font-display text-xl font-semibold tracking-tight text-pine">{code}</strong></p>
       <p className="mt-2">{isDemo ? t('Bu demo: so‘rov faqat shu brauzerda turadi va hech kimga yuborilmadi. Uni hamkor yoki admin hisobiga kirib tasdiqlab ko‘rishingiz mumkin.', 'Это демо: заявка хранится только в этом браузере и никому не отправлена. Её можно подтвердить, войдя как партнёр или администратор.', 'This is a demo: the request stays in this browser and was sent to nobody. You can confirm it by signing in as the partner or the admin.')
         : t('Bu hali tasdiqlangan bron emas. Javob holat sahifasida ko‘rinadi, raqamni saqlab qo‘ying.', 'Это ещё не подтверждённая бронь. Ответ появится на странице заявки, сохраните номер.', 'This is not a confirmed booking yet. The reply appears on the status page, so keep the number.')}</p>
       <div className="mt-6 flex flex-wrap gap-3"><A to={user ? '/dashboard/' : '/request/'} className="btn btn-pine">{t('Holatini ko‘rish', 'Посмотреть статус', 'See its status')}</A></div>
