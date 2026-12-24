@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Calendar } from '../components/Calendar.tsx';
+import { Popover } from '../components/Popover.tsx';
 import { CompareBar, FavButton, Grid, ListingPicture, Price, Rating } from '../components/ListingCard.tsx';
 import { useViewer } from '../components/Gallery.tsx';
-import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, today, useCityName, type IconName } from '../components/ui.tsx';
+import { A, Chips, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, today, useCityName, type IconName } from '../components/ui.tsx';
 import { RequestForm, Sent } from '../components/RequestForm.tsx';
 import { AMENITY, CANCEL_TEXT, SPOKEN, SUB, UNIT } from '../content/labels.ts';
 import { isClosed } from '../lib/dates.ts';
@@ -12,9 +14,20 @@ import { countable, estimate } from '../lib/price.ts';
 import { visited } from '../lib/local.ts';
 import { useShare } from '../lib/share.ts';
 import { useData, useQuery, useStore } from '../lib/store.tsx';
-import type { CityId } from '../content/cities.ts';
+import { CITIES, type CityId } from '../content/cities.ts';
 
 const num = (v: string | null, fallback: number, max = 21) => Math.min(max, Math.max(1, Number(v) || fallback));
+
+const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="flex items-center justify-between gap-4"><span>{label}</span>{children}</div>;
+function CitySeg({ label, all, value, onChange, className = '' }: { label: string; all?: string; value: string; onChange: (v: string) => void; className?: string }) {
+  const { tx } = useStore();
+  return <label className={`seg-select ${className}`}><span>{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{all && <option value="">{all}</option>}{CITIES.map((c) => <option key={c.id} value={c.id}>{tx(c.name)}</option>)}</select></label>;
+}
+function DateSeg({ value, onChange, className = '' }: { value: string; onChange: (v: string) => void; className?: string }) {
+  const { t, lang } = useStore();
+  const text = value ? dayMonth(lang, new Date(`${value}T12:00`)) : t('Istalgan kun', 'Любой день', 'Any day'), label = t('Sana', 'Дата', 'Date');
+  return <div className={className}><Popover className="seg" label={`${label}: ${text}`} trigger={<><small>{label}</small><span className="truncate">{text}</span></>}>{(close) => <Calendar value={value} onChange={(v) => { onChange(v); close(); }} />}</Popover></div>;
+}
 
 export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
   const { t, tx, lang, listings, ready } = useStore();
@@ -31,29 +44,37 @@ export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
     guide: [t('Mahalliy gidlar', 'Местные гиды', 'Local guides'), t('O‘z tilingizda gapiradigan, shaharni ichidan biladigan odamlar.', 'Люди, которые говорят на вашем языке и знают город изнутри.', 'People who speak your language and know the city from the inside.')],
   }[kind];
   const { price } = useStore();
-  const [more, setMore] = useState(false);
-  const active = [date, text, max, sort, speak, has].filter(Boolean).length;
-  const extra = more ? '' : 'max-sm:hidden';
+  const active = [text, max, speak, has].filter(Boolean).length;
   const caps = kind === 'stay' ? [20, 40, 60] : kind === 'guide' ? [40, 45, 50] : [20, 30, 40];
+  const party = [people(lang, p), kind === 'stay' ? nights(lang, n) : kind === 'guide' && days(lang, n)].filter(Boolean).join(', ');
+  const steppers = <>
+    <Row label={t('Mehmonlar', 'Гости', 'Guests')}><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Mehmonlar', 'Гости', 'Guests')} /></Row>
+    {kind !== 'experience' && <Row label={t('Muddat', 'Срок', 'Length')}><Stepper value={n} onChange={(v) => set({ n: String(v) })} max={21} text={kind === 'stay' ? nights(lang, n) : days(lang, n)} label={t('Muddat', 'Срок', 'Length')} /></Row>}
+  </>;
   const query = `${date && `&date=${date}`}&n=${n}&p=${p}`;
   return (
     <>
-      <Head title={head[0]} lead={head[1]} />
-      <div className="wrap py-4 md:py-10">
-        <form className="panel lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} role="search">
-          <CitySelect label={t('Shahar', 'Город', 'City')} all={t('Hamma shaharlar', 'Все города', 'All cities')} value={city} onChange={(v) => set({ city: v })} />
-          <button type="button" className="btn btn-line bg-white sm:hidden" aria-expanded={more} onClick={() => setMore(!more)}><Icon name={more ? 'close' : 'sliders'} />{t('Filtrlar', 'Фильтры', 'Filters')}{active > 0 && ` (${active})`}</button>
-          <label className={`field ${extra}`}>{t('Qidiruv', 'Поиск', 'Search')}<input type="search" value={text} onChange={(e) => set({ q: e.target.value })} placeholder={t('Nomi yoki tavsifi', 'Название или описание', 'Name or description')} /></label>
-          <DateField className={extra} label={t('Sana', 'Дата', 'Date')} value={date} onChange={(v) => set({ date: v })} />
-          <label className={`field ${extra}`}>{t('Narx', 'Цена', 'Price')}<select value={max} onChange={(e) => set({ max: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любая', 'Any')}</option>{caps.map((c) => <option key={c} value={c}>{t(`${price(c)} gacha`, `до ${price(c)}`, `up to ${price(c)}`)}</option>)}</select></label>
-          <label className={`field ${extra}`}>{t('Tartib', 'Порядок', 'Sort by')}<select value={sort} onChange={(e) => set({ sort: e.target.value })}><option value="">{t('Tavsiya etilgan', 'Рекомендуемые', 'Recommended')}</option><option value="low">{t('Avval arzon', 'Сначала дешевле', 'Lowest price')}</option><option value="high">{t('Avval qimmat', 'Сначала дороже', 'Highest price')}</option><option value="rating">{t('Bahosi baland', 'По оценке', 'Best rated')}</option></select></label>
-          {kind === 'guide' && <label className={`field ${extra}`}>{t('Gid tili', 'Язык гида', 'Guide speaks')}<select value={speak} onChange={(e) => set({ speak: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любой', 'Any')}</option>{[...new Set(all.flatMap((l) => l.languages))].map((x) => <option key={x} value={x}>{SPOKEN[x]?.[lang] ?? x}</option>)}</select></label>}
-          {kind === 'stay' && <label className={`field ${extra}`}>{t('Qulaylik', 'Удобства', 'Amenity')}<select value={has} onChange={(e) => set({ has: e.target.value })}><option value="">{t('Farqi yo‘q', 'Любые', 'Any')}</option>{AMENITIES.stay.map((a) => <option key={a} value={a}>{tx(AMENITY[a])}</option>)}</select></label>}
-          {kind !== 'experience' && <div className={`field ${extra}`}><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={n} onChange={(v) => set({ n: String(v) })} max={21} text={kind === 'stay' ? nights(lang, n) : days(lang, n)} label={t('Muddat', 'Срок', 'Length')} /></div>}
-          <div className={`field ${extra}`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
-        </form>
-        {SUBS[kind].length > 1 && <div className="mt-3 md:mt-6"><Chips label={t('Turi', 'Тип', 'Type')} value={sub} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...SUBS[kind].map((s): [string, string, IconName?] => [s, tx(SUB[s]), SUB_ICON[s]])]} /></div>}
-        <h2 className="mt-3 mb-3 font-sans md:mt-6 md:mb-5 text-base! text-mute" aria-live="polite">{results(lang, found.length)}</h2>
+      <Head title={head[0]} lead={head[1]} side={
+        <form className="bar xl:w-[42rem]" onSubmit={(e) => e.preventDefault()} role="search">
+          <CitySeg className="flex-[1.15]" label={t('Shahar', 'Город', 'City')} all={t('Hammasi', 'Все', 'All')} value={city} onChange={(v) => set({ city: v })} />
+          <DateSeg className="flex-1" value={date} onChange={(v) => set({ date: v })} />
+          <div className="flex-1 max-sm:hidden"><Popover className="seg" label={`${t('Mehmonlar', 'Гости', 'Guests')}: ${party}`} trigger={<><small>{t('Mehmonlar', 'Гости', 'Guests')}</small><span className="truncate">{party}</span></>}>{() => <div className="grid w-64 gap-2">{steppers}</div>}</Popover></div>
+          <div className="bar-end"><Popover label={`${t('Filtrlar', 'Фильтры', 'Filters')}${active ? `: ${active}` : ''}`} className="btn btn-pine h-full px-4!" trigger={<><Icon name="sliders" className="size-5!" /><span className="max-sm:hidden">{t('Filtrlar', 'Фильтры', 'Filters')}</span>{active > 0 && <span className="grid size-5 place-items-center rounded-full bg-white text-xs text-pine">{active}</span>}</>}>{(close) => (
+            <div className="grid gap-5 sm:w-[22rem]">
+              <div className="grid gap-2 sm:hidden">{steppers}</div>
+              <label className="field">{t('Nomi bo‘yicha', 'По названию', 'By name')}<input type="search" value={text} onChange={(e) => set({ q: e.target.value })} placeholder={t('Nomi yoki tavsifi', 'Название или описание', 'Name or description')} /></label>
+              <div className="field"><span>{t('Narx', 'Цена', 'Price')}</span><Chips wrap label={t('Narx', 'Цена', 'Price')} value={max} onChange={(v) => set({ max: v })} options={[['', t('Farqi yo‘q', 'Любая', 'Any')], ...caps.map((c): [string, string] => [String(c), t(`${price(c)} gacha`, `до ${price(c)}`, `up to ${price(c)}`)])]} /></div>
+              {kind === 'guide' && <div className="field"><span>{t('Gid tili', 'Язык гида', 'Guide speaks')}</span><Chips wrap label={t('Gid tili', 'Язык гида', 'Guide speaks')} value={speak} onChange={(v) => set({ speak: v === speak ? '' : v })} options={[...new Set(all.flatMap((l) => l.languages))].map((x): [string, string] => [x, SPOKEN[x]?.[lang] ?? x])} /></div>}
+              {kind === 'stay' && <div className="field"><span>{t('Qulaylik', 'Удобства', 'Amenity')}</span><Chips wrap label={t('Qulaylik', 'Удобства', 'Amenity')} value={has} onChange={(v) => set({ has: v === has ? '' : v })} options={AMENITIES.stay.map((a): [string, string] => [a, tx(AMENITY[a])])} /></div>}
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-4"><button type="button" className="min-h-11 text-mute hover:text-ink disabled:opacity-40" disabled={!active} onClick={() => set({ q: '', max: '', speak: '', has: '' })}>{t('Tozalash', 'Сбросить', 'Clear')}</button><button type="button" className="btn btn-pine" onClick={close}>{results(lang, found.length)}</button></div>
+            </div>)}</Popover></div>
+        </form>} />
+      <div className="wrap pt-5 pb-12 md:pt-7 md:pb-20">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 md:mb-6">
+          {SUBS[kind].length > 1 ? <Chips label={t('Turi', 'Тип', 'Type')} value={sub} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...SUBS[kind].map((s): [string, string] => [s, tx(SUB[s])])]} /> : null}
+          <div className="flex items-center gap-4 text-[0.92rem] text-mute max-sm:w-full max-sm:justify-between sm:only:w-full sm:only:justify-between"><h2 className="font-sans text-[0.92rem]! font-normal! tracking-normal!" aria-live="polite">{results(lang, found.length)}</h2>
+            <select aria-label={t('Tartib', 'Порядок', 'Sort by')} value={sort} onChange={(e) => set({ sort: e.target.value })} className="min-h-10 cursor-pointer text-[0.92rem] max-sm:min-h-11"><option value="">{t('Tavsiya etilgan', 'Рекомендуемые', 'Recommended')}</option><option value="low">{t('Avval arzon', 'Сначала дешевле', 'Lowest price')}</option><option value="high">{t('Avval qimmat', 'Сначала дороже', 'Highest price')}</option><option value="rating">{t('Bahosi baland', 'По оценке', 'Best rated')}</option></select></div>
+        </div>
         <CompareBar kind={kind} />
         {found.length ? <Grid items={found} query={query} /> : ready && <Empty><p>{t('Bu shartlarga mos taklif yo‘q. Filtrlarni kamaytirib ko‘ring.', 'Под эти условия ничего не подошло. Уберите часть фильтров.', 'Nothing fits these filters. Try removing a few.')}</p><button type="button" className="btn btn-pine btn-sm" onClick={() => set({ city: '', sub: '', q: '', max: '', speak: '', has: '', date: '' })}>{t('Filtrlarni tozalash', 'Сбросить фильтры', 'Clear filters')}</button></Empty>}
       </div>
@@ -80,35 +101,37 @@ export function Transport() {
   const row = (l: Listing, route: boolean) => {
     const total = sum(l), official = OFFICIAL[l.sub];
     return (
-      <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-line p-3.5 md:grid-cols-[1fr_auto_auto] md:gap-8 md:p-5">
-        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-xl bg-pine-soft text-pine md:size-12"><Icon name={SUB_ICON[l.sub]!} look="duo" className="size-8!" /></span>
+      <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line py-4 last:border-0 md:grid-cols-[1fr_auto_auto] md:gap-8 md:py-5">
+        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-full bg-sand-soft"><Icon name={SUB_ICON[l.sub]!} /></span>
           <div><h3>{tx(l.name)} {l.demo && <DemoTag />}</h3><p className="text-mute">{route ? `${city(from)} – ${city(to)}` : city(l.city)}{l.hours ? `, ${hours(lang, l.hours)}` : ''}</p><p className="mt-1 max-md:hidden">{tx(l.about)}</p>{official && <a className="link text-[0.95rem] max-md:hidden" href={official} target="_blank" rel="noopener">{t('Jadvalni rasmiy saytda ko‘rish', 'Расписание на официальном сайте', 'Timetable on the official site')}</a>}</div></div>
         <div className="md:text-right"><Price listing={l} />{total !== null && l.unit !== 'day' && p > 1 && <p className="text-mute max-md:text-[0.9rem]">{people(lang, p)}: {price(total)}</p>}{official && <a className="link block w-fit py-1 text-[0.9rem] md:hidden" href={official} target="_blank" rel="noopener">{t('Jadval', 'Расписание', 'Timetable')}</a>}</div>
-        <button type="button" className="btn btn-pine btn-sm" onClick={() => addToTrip([{ listing_id: l.id, qty: 1, people: p, start_date: date || null }])}>{t('Qo‘shish', 'Добавить', 'Add')}</button>
+        <button type="button" className="btn btn-line btn-sm" onClick={() => addToTrip([{ listing_id: l.id, qty: 1, people: p, start_date: date || null }])}>{t('Qo‘shish', 'Добавить', 'Add')}</button>
       </li>
     );
   };
   return (
     <>
-      <Head title={t('Transport', 'Транспорт', 'Transport')} lead={t('Poyezd, samolyot, avtobus, taksi va transferni bir joyda solishtiring.', 'Сравните поезд, самолёт, автобус, такси и трансфер в одном месте.', 'Compare train, plane, bus, taxi and transfer in one place.')} />
-      <div className="wrap py-4 md:py-10">
-        <form className="panel grid-cols-[1fr_auto_1fr]! gap-x-2! lg:grid-cols-[1fr_auto_1fr_1fr_auto]! lg:gap-x-4!" onSubmit={(e) => e.preventDefault()} role="search">
-          <CitySelect label={t('Qayerdan', 'Откуда', 'From')} value={from} onChange={(v) => set({ from: v })} />
-          <button type="button" className="btn btn-line px-2.5! bg-white" aria-label={t('Yo‘nalishni almashtirish', 'Поменять направление', 'Swap direction')} onClick={() => set({ from: to, to: from })}><Icon name="swap" /></button>
-          <CitySelect label={t('Qayerga', 'Куда', 'To')} value={to} onChange={(v) => set({ to: v })} />
-          <div className="col-span-3 grid grid-cols-2 items-end gap-3 lg:contents"><DateField label={t('Sana', 'Дата', 'Date')} value={date} onChange={(v) => set({ date: v })} />
-          <div className="field"><span>{t('Yo‘lovchilar', 'Пассажиры', 'Passengers')}</span><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Yo‘lovchilar', 'Пассажиры', 'Passengers')} /></div></div>
-        </form>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-stretch md:mt-6 md:gap-4">
-          <Chips label={t('Transport turi', 'Вид транспорта', 'Mode')} value={mode} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...(['train', 'flight', 'bus', 'taxi', 'transfer'] as Sub[]).map((s): [string, string, IconName?] => [s, tx(SUB[s]), SUB_ICON[s]])]} />
-          <Chips label={t('Tartib', 'Порядок', 'Sort by')} value={sort} onChange={(v) => set({ sort: v })} options={[['price', t('Arzon', 'Дешевле', 'Cheapest')], ['time', t('Tez', 'Быстрее', 'Fastest')]]} />
+      <Head title={t('Transport', 'Транспорт', 'Transport')} lead={t('Poyezd, samolyot, avtobus, taksi va transferni bir joyda solishtiring.', 'Сравните поезд, самолёт, автобус, такси и трансфер в одном месте.', 'Compare train, plane, bus, taxi and transfer in one place.')} side={
+        <form className="bar max-sm:flex-wrap xl:w-[44rem]" onSubmit={(e) => e.preventDefault()} role="search">
+          <CitySeg className="flex-1" label={t('Qayerdan', 'Откуда', 'From')} value={from} onChange={(v) => set({ from: v })} />
+          <div className="bar-end grid place-items-center"><button type="button" className="relative grid size-9 place-items-center rounded-full border border-line bg-white transition-transform duration-300 before:absolute before:-inset-1 hover:rotate-180 hover:border-ink [&>.icon]:size-4.5!" aria-label={t('Yo‘nalishni almashtirish', 'Поменять направление', 'Swap direction')} onClick={() => set({ from: to, to: from })}><Icon name="swap" /></button></div>
+          <CitySeg className="bar-end flex-1" label={t('Qayerga', 'Куда', 'To')} value={to} onChange={(v) => set({ to: v })} />
+          <div className="flex flex-[2] max-sm:mt-1.5 max-sm:w-full max-sm:flex-none max-sm:border-t max-sm:border-line max-sm:pt-1.5 max-sm:before:hidden">
+            <DateSeg className="flex-1" value={date} onChange={(v) => set({ date: v })} />
+            <div className="flex-1 border-l border-line"><Popover className="seg" label={`${t('Yo‘lovchilar', 'Пассажиры', 'Passengers')}: ${people(lang, p)}`} trigger={<><small>{t('Yo‘lovchilar', 'Пассажиры', 'Passengers')}</small>{people(lang, p)}</>}>{() => <div className="sm:w-72"><Row label={t('Yo‘lovchilar', 'Пассажиры', 'Passengers')}><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Yo‘lovchilar', 'Пассажиры', 'Passengers')} /></Row></div>}</Popover></div>
+          </div>
+        </form>} />
+      <div className="wrap pt-5 pb-12 md:pt-7 md:pb-20">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Chips label={t('Transport turi', 'Вид транспорта', 'Mode')} value={mode} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...(['train', 'flight', 'bus', 'taxi', 'transfer'] as Sub[]).map((s): [string, string] => [s, tx(SUB[s])])]} />
+          <select aria-label={t('Tartib', 'Порядок', 'Sort by')} value={sort} onChange={(e) => set({ sort: e.target.value })} className="min-h-10 cursor-pointer text-[0.92rem] text-mute max-sm:min-h-11"><option value="price">{t('Avval arzon', 'Сначала дешевле', 'Cheapest first')}</option><option value="time">{t('Avval tez', 'Сначала быстрее', 'Fastest first')}</option></select>
         </div>
-        <div className="my-4 max-md:text-[0.9rem] max-md:leading-snug md:my-6"><Notice>{t('Jonli jadval va bo‘sh joylar hali ulanmagan. Narx va yo‘l vaqti taxminiy (2026-yil oktyabr), aniq chiptani so‘rovingizdan keyin tasdiqlaymiz.', 'Живое расписание и наличие мест пока не подключены. Цена и время в пути ориентировочные (октябрь 2026), точный билет подтверждаем после заявки.', 'Live timetables and seat availability are not connected yet. Fares and times are a guide (October 2026); the exact ticket is confirmed after your request.')}</Notice></div>
-        <h2 className="mb-3 text-2xl! md:mb-5 md:text-3xl!" aria-live="polite">{city(from)} – {city(to)}</h2>
+        <h2 className="mt-6 md:mt-9" aria-live="polite">{city(from)} – {city(to)}</h2>
+        <p className="mt-1.5 mb-2 max-w-[80ch] text-[0.92rem] leading-snug text-mute">{t('Jonli jadval va bo‘sh joylar hali ulanmagan. Narx va yo‘l vaqti taxminiy (2026-yil oktyabr), aniq chiptani so‘rovingizdan keyin tasdiqlaymiz.', 'Живое расписание и наличие мест пока не подключены. Цена и время в пути ориентировочные (октябрь 2026), точный билет подтверждаем после заявки.', 'Live timetables and seat availability are not connected yet. Fares and times are a guide (October 2026); the exact ticket is confirmed after your request.')}</p>
         {from === to ? <Empty><p>{t('Ikki xil shahar tanlang.', 'Выберите два разных города.', 'Choose two different cities.')}</p></Empty>
-          : shown.length ? <ul className="grid gap-3 md:gap-4">{shown.map((o) => row(o.listing, true))}</ul>
+          : shown.length ? <ul>{shown.map((o) => row(o.listing, true))}</ul>
           : awake && <Empty><p>{t('Bu yo‘nalishda to‘g‘ridan-to‘g‘ri variant yo‘q. Aqlli reja aralash yo‘lni topib beradi.', 'Прямого варианта здесь нет. Умный план подберёт путь с пересадкой.', 'There is no direct option here. The smart planner will find a route with a change.')}</p><A to={`/planner/?s=${[from, to].filter((x) => x !== 'tashkent').map((x) => `${x}-1`).join(',')}`} className="btn btn-pine btn-sm">{t('Rejada ko‘rish', 'Открыть в плане', 'Open in the planner')}</A></Empty>}
-        <section className="mt-9 md:mt-14"><h2 className="mb-4">{t('Avtomobil ijarasi', 'Аренда автомобиля', 'Car rental')}</h2><ul className="grid gap-3 md:gap-4">{rentals.map((l) => row(l, false))}</ul></section>
+        <section className="mt-9 md:mt-14"><h2 className="mb-4">{t('Avtomobil ijarasi', 'Аренда автомобиля', 'Car rental')}</h2><ul>{rentals.map((l) => row(l, false))}</ul></section>
       </div>
     </>
   );
@@ -128,7 +151,7 @@ export function ListingPage() {
   const reviews = useData((api) => (l ? api.reviews(l.id) : Promise.resolve([])), [l?.id]);
   const [view, viewer] = useViewer((l?.photos ?? []).map((src, i) => ({ src, text: `${tx(l!.name)}, ${i + 1}` })));
   useEffect(() => { if (l) visited(l.id); }, [l?.id]);
-  if (!l) return <div className="wrap py-20">{awake && ready ? <Empty><h1 className="text-4xl!">{t('Bu taklif endi yo‘q', 'Этого предложения больше нет', 'This offer is no longer here')}</h1><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></Empty> : <p role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>}</div>;
+  if (!l) return <div className="wrap py-20">{awake && ready ? <Empty><h1 className="text-3xl!">{t('Bu taklif endi yo‘q', 'Этого предложения больше нет', 'This offer is no longer here')}</h1><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></Empty> : <p role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>}</div>;
   const when = date ?? q.get('date') ?? '', qty = n ?? (countable(l) ? num(q.get('n'), 1) : 1), ppl = p ?? num(q.get('p'), 2, 20);
   const total = estimate(l.price, l.unit, qty, ppl);
   const shut = isClosed(l, when || null, qty);
@@ -160,20 +183,20 @@ export function ListingPage() {
           <DateField className="max-lg:col-span-2" label={t('Sana', 'Дата', 'Date')} value={when} onChange={setDate} />
           {countable(l) && <div className="half field"><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={qty} onChange={setN} max={21} text={l.unit === 'night' ? nights(lang, qty) : days(lang, qty)} label={tx(UNIT[l.unit])} /></div>}
           <div className={`${countable(l) ? 'half ' : ''}field`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={ppl} onChange={setP} text={people(lang, ppl)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
-          {total !== null && <p className="flex items-baseline justify-between border-t border-line pt-4"><span>{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-3xl font-semibold tracking-tight">{price(total)}</strong></p>}
+          {total !== null && <p className="flex items-baseline justify-between border-t border-line pt-4"><span>{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-3xl font-medium tracking-tight">{price(total)}</strong></p>}
           {shut && <Notice bad>{t('Tanlangan kunlardan biri band. Boshqa sana tanlang.', 'Один из выбранных дней занят. Выберите другую дату.', 'One of the chosen days is taken. Pick another date.')}</Notice>}
           {code ? <Sent code={code} /> : ask ? <RequestForm items={[{ listing_id: l.id, qty, people: ppl, start_date: when || null }]} done={setCode} />
             : <><button type="button" className="btn btn-pine max-md:hidden" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить сейчас', 'Request now')}</button><button type="button" className="btn btn-line bg-white" disabled={shut} onClick={add}><Icon name="bag" />{t('Safarimga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button></>}
           {trip.length > 0 && <A to="/trip/" className="btn btn-line">{t('Safarimni ochish', 'Открыть поездку', 'Open my trip')} ({trip.length})</A>}
           <p className="text-[0.95rem] text-mute">{t('Bu bron so‘rovi. Bo‘sh joy va narx tasdiqlangach kuchga kiradi, hozir pul olinmaydi.', 'Это заявка. Бронь действует только после подтверждения мест и цены, сейчас ничего не списывается.', 'This is a request. A booking only counts once space and price are confirmed, and nothing is charged now.')}</p>
         </aside>
-        <section className="lg:-mt-2"><h2 className="text-3xl!">{t('Sharhlar', 'Отзывы', 'Reviews')}</h2>
-            {reviews.data?.length ? <ul className="mt-4 grid gap-4">{reviews.data.map((r) => <li key={r.id} className="border-t border-line pt-4"><p className="flex items-center gap-1.5 font-semibold"><Icon name="star" look="fill" className="size-5! text-gold" />{r.rating} {r.author}</p>{r.text && <p className="mt-1">{r.text}</p>}</li>)}</ul>
+        <section className="lg:-mt-2"><h2 className="text-2xl!">{t('Sharhlar', 'Отзывы', 'Reviews')}</h2>
+            {reviews.data?.length ? <ul className="mt-4 grid gap-4">{reviews.data.map((r) => <li key={r.id} className="border-t border-line pt-4"><p className="flex items-center gap-1.5 font-medium"><Icon name="star" look="fill" className="size-5! text-gold" />{r.rating} {r.author}</p>{r.text && <p className="mt-1">{r.text}</p>}</li>)}</ul>
               : <p className="mt-3 text-mute">{t('Hali sharh yo‘q. Sharhni faqat bronini yakunlagan mehmon yoza oladi.', 'Отзывов пока нет. Их могут оставить только гости с завершённой бронью.', 'No reviews yet. Only guests with a completed booking can write one.')}</p>}
           </section>
       </div>
       {more.length > 0 && <section className="mt-10 md:mt-16"><h2 className="mb-4 md:mb-6">{t('Shu shaharda yana', 'Ещё в этом городе', 'More in this city')}</h2><Grid items={more} /></section>}
-      {!ask && <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-xl font-semibold tracking-tight">{price(total)}</strong></span>}<button type="button" className="btn btn-pine" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить', 'Request now')}</button></ThumbBar>}
+      {!ask && <ThumbBar>{total === null ? <Price listing={l} /> : <span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-xl font-medium tracking-tight">{price(total)}</strong></span>}<button type="button" className="btn btn-pine" disabled={shut} onClick={start}>{t('Hoziroq so‘rash', 'Запросить', 'Request now')}</button></ThumbBar>}
     </div>
   );
 }

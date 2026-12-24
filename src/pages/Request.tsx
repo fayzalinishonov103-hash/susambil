@@ -38,11 +38,11 @@ export function RequestStatus() {
       <div className="wrap grid gap-8 py-5 md:py-12 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-14">
         <div>
           {!groups.length && <p className="text-lg">{t('Bu brauzerda so‘rov yo‘q. Raqamini kiritib toping.', 'В этом браузере заявок нет. Найдите её по номеру.', 'There are no requests in this browser. Find yours by its number.')}</p>}
-          {groups.map((g) => <section key={g.code} className="mb-8"><div className="flex items-center justify-between gap-4"><h2 className="text-2xl! md:text-3xl!">{g.code}</h2><button type="button" className="link min-h-11 text-[0.95rem]" onClick={() => { forget(g.code); void load(); }}>{t('Bu yerdan olib tashlash', 'Убрать отсюда', 'Remove from here')}</button></div>
+          {groups.map((g) => <section key={g.code} className="mb-8"><div className="flex items-center justify-between gap-4"><h2 className="text-xl! md:text-2xl!">{g.code}</h2><button type="button" className="link min-h-11 text-[0.95rem]" onClick={() => { forget(g.code); void load(); }}>{t('Bu yerdan olib tashlash', 'Убрать отсюда', 'Remove from here')}</button></div>
             <ul>{g.rows.map((b) => <BookingRow key={b.id} b={b} actions={(b.status === 'pending' || b.status === 'confirmed') && <button type="button" className="btn btn-line btn-sm" onClick={() => void cancel(g, b.id)}>{t('Bekor qilish', 'Отменить', 'Cancel')}</button>} />)}</ul></section>)}
         </div>
         <form key={String(awake)} className="grid gap-4 rounded-2xl bg-sand-soft p-4 md:p-6" onSubmit={(e) => void find(e)}>
-          <h2 className="text-2xl! md:text-3xl!">{t('So‘rovni topish', 'Найти заявку', 'Find a request')}</h2>
+          <h2 className="text-xl! md:text-2xl!">{t('So‘rovni topish', 'Найти заявку', 'Find a request')}</h2>
           <Field label={t('So‘rov raqami', 'Номер заявки', 'Request number')} name="code" required minLength={6} maxLength={6} autoCapitalize="characters" autoComplete="off" defaultValue={q.get('code') ?? ''} />
           <Field label={t('Telefon', 'Телефон', 'Phone')} name="phone" type="tel" required minLength={7} maxLength={30} autoComplete="tel" placeholder="+998" />
           {error && <Notice bad>{error}</Notice>}

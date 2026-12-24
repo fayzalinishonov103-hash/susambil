@@ -19,7 +19,7 @@ export function Dash<T extends string>({ role, title, tabs }: { role: Role; titl
   const [q, set] = useQuery();
   if (!ready) return <p className="wrap py-24" role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>;
   if (!user || (user.role !== role && user.role !== 'admin' && role !== 'traveller')) return (
-    <div className="wrap py-16 md:py-24"><Empty><h1 className="text-4xl!">{user ? t('Bu kabinet siz uchun ochiq emas', 'Этот кабинет вам недоступен', 'This dashboard is not open to you') : t('Avval kiring', 'Сначала войдите', 'Sign in first')}</h1><A to={user ? '/dashboard/' : `/login/?next=/${{ traveller: 'dashboard', partner: 'partner', admin: 'admin' }[role]}/`} className="btn btn-pine">{user ? t('Mening kabinetim', 'Мой кабинет', 'My dashboard') : t('Kirish', 'Войти', 'Sign in')}</A></Empty></div>
+    <div className="wrap py-16 md:py-24"><Empty><h1 className="text-3xl!">{user ? t('Bu kabinet siz uchun ochiq emas', 'Этот кабинет вам недоступен', 'This dashboard is not open to you') : t('Avval kiring', 'Сначала войдите', 'Sign in first')}</h1><A to={user ? '/dashboard/' : `/login/?next=/${{ traveller: 'dashboard', partner: 'partner', admin: 'admin' }[role]}/`} className="btn btn-pine">{user ? t('Mening kabinetim', 'Мой кабинет', 'My dashboard') : t('Kirish', 'Войти', 'Sign in')}</A></Empty></div>
   );
   const tab = tabs.find(([id]) => id === q.get('tab')) ?? tabs[0];
   const out = async () => { await (await getApi()).signOut(); setUser(null); void reloadListings(); void go(to('/')); };
@@ -51,7 +51,7 @@ export function BookingRow({ b, actions, contact }: { b: OpenBooking & Partial<B
         {contact && b.phone && <p className="mt-1">{b.contact_name}, <a className="link" href={`tel:${b.phone.replace(/[^+\d]/g, '')}`}>{b.phone}</a></p>}
         {b.note && <p className="mt-1 text-mute">{b.note}</p>}
       </div>
-      <div className="grid content-start gap-3 md:justify-items-end"><p><strong className="font-display text-xl font-semibold tracking-tight">{sum === null ? t('So‘rov bo‘yicha', 'По запросу', 'On request') : price(sum)}</strong> <span className="text-mute">{b.final_price !== null ? t('yakuniy', 'итого', 'final') : sum !== null ? t('taxminiy', 'примерно', 'estimate') : ''}</span></p><div className="flex flex-wrap gap-2">{actions}</div></div>
+      <div className="grid content-start gap-3 md:justify-items-end"><p><strong className="font-display text-xl font-medium tracking-tight">{sum === null ? t('So‘rov bo‘yicha', 'По запросу', 'On request') : price(sum)}</strong> <span className="text-mute">{b.final_price !== null ? t('yakuniy', 'итого', 'final') : sum !== null ? t('taxminiy', 'примерно', 'estimate') : ''}</span></p><div className="flex flex-wrap gap-2">{actions}</div></div>
     </li>
   );
 }
@@ -99,4 +99,4 @@ export function useMore(step = 12) {
   const [n, setN] = useState(step);
   return [n, (total: number) => total > n && <button type="button" className="btn btn-line mt-5" onClick={() => setN(n + step)}>{t('Yana ko‘rsatish', 'Показать ещё', 'Show more')} ({total - n})</button>] as const;
 }
-export const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="border-t border-line pt-3"><dd className="font-display text-2xl md:text-4xl">{value}</dd><dt className="text-mute">{label}</dt></div>;
+export const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="border-t border-line pt-3"><dd className="font-display text-2xl md:text-3xl">{value}</dd><dt className="text-mute">{label}</dt></div>;

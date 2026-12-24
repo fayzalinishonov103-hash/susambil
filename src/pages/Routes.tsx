@@ -26,7 +26,7 @@ export function RouteList() {
       <div className="wrap py-5 md:py-14">
         <h2 className="sr-only">{t('Marshrutlar', 'Маршруты', 'Routes')}</h2>
         <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">{TOURS.map((r) => <RouteCard key={r.slug} route={r} />)}
-          <li className="grid content-center justify-items-start gap-4 rounded-2xl bg-sand-soft p-6 md:p-8"><h2 className="text-3xl!">{t('O‘zingizniki kerakmi?', 'Нужен свой маршрут?', 'Want your own?')}</h2><p>{t('Qiziqish, kun va byudjetni ayting, aqlli reja marshrutni tuzib beradi.', 'Укажите интересы, дни и бюджет, и умный план составит маршрут.', 'Give your interests, days and budget and the planner will build a route.')}</p><A to="/planner/" className="btn btn-pine"><Icon name="route" />{t('Reja tuzish', 'Составить план', 'Build a plan')}</A></li></ul>
+          <li className="grid content-center justify-items-start gap-4 rounded-2xl bg-sand-soft p-6 md:p-8"><h2 className="text-2xl!">{t('O‘zingizniki kerakmi?', 'Нужен свой маршрут?', 'Want your own?')}</h2><p>{t('Qiziqish, kun va byudjetni ayting, aqlli reja marshrutni tuzib beradi.', 'Укажите интересы, дни и бюджет, и умный план составит маршрут.', 'Give your interests, days and budget and the planner will build a route.')}</p><A to="/planner/" className="btn btn-pine"><Icon name="route" />{t('Reja tuzish', 'Составить план', 'Build a plan')}</A></li></ul>
       </div>
     </>
   );
@@ -98,7 +98,7 @@ function Route({ r }: { r: Tour }) {
 
       <div className="wrap grid gap-8 pt-5 pb-28 md:py-14 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-14">
         <div className="grid min-w-0 gap-10 md:gap-16">
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([icon, k, v]) => <div key={k} className="grid grid-cols-[auto_1fr] content-start items-start gap-x-3"><Icon name={icon} look="duo" className="row-span-2 size-9! text-pine" /><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([icon, k, v]) => <div key={k} className="grid grid-cols-[auto_1fr] content-start items-start gap-x-3"><Icon name={icon} look="duo" className="row-span-2 size-9! text-pine" /><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
           <Part id="days" title={t('Kunma-kun', 'По дням', 'Day by day')}>
             <div className="mb-5 overflow-hidden rounded-2xl bg-sand-soft"><RouteMap days={plan.days} chosen={ids} /></div>
             <p className="text-right"><button type="button" className="link min-h-11" onClick={() => setAll(!all)}>{all ? t('Hammasini yopish', 'Свернуть все', 'Close all days') : t('Hamma kunni ochish', 'Открыть все дни', 'Open all days')}</button></p>
@@ -136,7 +136,7 @@ function Route({ r }: { r: Tour }) {
         </div>
 
         <aside className="grid gap-4 rounded-2xl border border-line bg-sand-soft p-4 max-lg:order-first md:p-6 lg:sticky lg:top-36">
-          <p><span className="font-display text-4xl">~{perPerson}</span> <span className="text-mute">{t('bir kishiga', 'на одного', 'per person')}</span><br /><span className="text-mute">{t('Jami', 'Всего', 'Total')} ~{price(plan.costs.total)}</span></p>
+          <p><span className="font-display text-3xl">~{perPerson}</span> <span className="text-mute">{t('bir kishiga', 'на одного', 'per person')}</span><br /><span className="text-mute">{t('Jami', 'Всего', 'Total')} ~{price(plan.costs.total)}</span></p>
           <div className="field"><span>{t('Necha kishi', 'Сколько человек', 'How many people')}</span><Stepper value={ppl} onChange={setPpl} text={people(lang, ppl)} label={t('Necha kishi', 'Сколько человек', 'How many people')} /></div>
           <div className="field"><span>{t('Qulaylik', 'Уровень комфорта', 'Comfort')}</span><Chips wrap label={t('Qulaylik', 'Уровень комфорта', 'Comfort')} options={LEVELS.map((x) => [x, tx(LEVEL[x])])} value={level} onChange={setLevel} /></div>
           <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} className="size-5 accent-pine" />{t('Mahalliy gid bilan', 'С местным гидом', 'With a local guide')}</label>
@@ -146,7 +146,7 @@ function Route({ r }: { r: Tour }) {
       </div>
 
       <section className="bg-sand-soft py-9 max-md:pb-28 md:py-20"><Rail title={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')} label={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')}>{TOURS.filter((x) => x !== r).map((x) => <RouteCard key={x.slug} route={x} className="w-64 flex-none snap-start md:w-72" />)}</Rail></section>
-      <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Bir kishiga', 'На одного', 'Per person')}</span><strong className="font-display text-xl font-semibold tracking-tight">~{perPerson}</strong></span><button type="button" className="btn btn-pine" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
+      <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Bir kishiga', 'На одного', 'Per person')}</span><strong className="font-display text-xl font-medium tracking-tight">~{perPerson}</strong></span><button type="button" className="btn btn-pine" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
     </>
   );
 }

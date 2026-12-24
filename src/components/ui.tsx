@@ -2,8 +2,11 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CITIES, cityById, type CityId } from '../content/cities.ts';
 import { COVER, PHOTOS, photoUrl, type Photo, type PhotoKey } from '../content/photos.ts';
+import { dayMonth } from '../lib/i18n.ts';
 import { useStore } from '../lib/store.tsx';
+import { Calendar } from './Calendar.tsx';
 import { DUO, FILL, LINE } from './icons.ts';
+import { Popover } from './Popover.tsx';
 
 export type IconName = keyof typeof LINE;
 /** `duo` has a soft second tone and suits large icons; `fill` marks something chosen. */
@@ -34,14 +37,16 @@ export const CityPicture = ({ city, ...rest }: { city: CityId } & Omit<Component
 
 export const DemoTag = () => { const { t } = useStore(); return <span className="tag bg-sand text-ink">{t('Namuna', 'Пример', 'Sample')}</span>; };
 
-export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
+/** The name of a page. `side` stands beside it on a wide screen, so the page itself starts higher. */
+export function Head({ title, lead, side, children }: { title: string; lead?: string; side?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="border-b border-line">
-      <div className="wrap pt-6 pb-5 md:pt-16 md:pb-12">
-        <h1 className="max-w-[18ch]">{title}</h1>
-        {lead && <p className="mt-2 max-w-[58ch] text-mute md:mt-4 md:text-xl">{lead}</p>}
+    <div className={`wrap grid gap-x-12 gap-y-5 pt-6 md:pt-10 ${side ? 'xl:grid-cols-[minmax(16rem,1fr)_auto] xl:items-end' : ''}`}>
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        {lead && <p className="mt-2 max-w-[52ch] text-mute">{lead}</p>}
         {children}
       </div>
+      {side}
     </div>
   );
 }
@@ -61,11 +66,11 @@ export const useCityName = () => { const { tx } = useStore(); return (id: string
 
 export function Stepper({ value, onChange, min = 1, max = 20, text, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; text: string; label: string }) {
   const { t } = useStore();
-  const b = 'grid size-11 flex-none sm:size-12 place-items-center rounded-xl border border-[#8b979a] bg-white text-xl leading-none disabled:opacity-35';
+  const b = 'relative grid size-9 flex-none place-items-center rounded-full border border-[#c3cccb] bg-white transition-colors before:absolute before:-inset-1 hover:border-ink disabled:opacity-35 disabled:hover:border-[#c3cccb] [&>.icon]:size-4!';
   return (
-    <span className="inline-flex items-center sm:gap-1" role="group" aria-label={label}>
+    <span className="flex min-h-11 items-center gap-1" role="group" aria-label={label}>
       <button type="button" className={b} disabled={value <= min} aria-label={t('Kamaytirish', 'Меньше', 'Fewer')} onClick={() => onChange(value - 1)}><Icon name="minus" /></button>
-      <output className="min-w-13 flex-1 text-center leading-tight font-semibold max-sm:text-[0.95rem] sm:min-w-20">{text}</output>
+      <output className="min-w-16 text-center text-[0.95rem] leading-tight font-medium tabular-nums">{text}</output>
       <button type="button" className={b} disabled={value >= max} aria-label={t('Ko‘paytirish', 'Больше', 'More')} onClick={() => onChange(value + 1)}><Icon name="plus" /></button>
     </span>
   );
@@ -84,12 +89,15 @@ export function Field({ label, hint, ...rest }: { label: string; hint?: string }
 export const Notice = ({ children, bad }: { children: ReactNode; bad?: boolean }) =>
   <p role={bad ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 ${bad ? 'bg-[#f8e4e0] text-bad' : 'bg-pine-soft text-pine-deep'}`}>{children}</p>;
 export const Empty = ({ children }: { children: ReactNode }) => <div className="grid justify-items-start gap-4 rounded-2xl bg-sand-soft p-6 md:p-10">{children}</div>;
-/** A date input that says what it is for while empty: iPhones show an empty one as a blank box. */
-export function DateField({ label, value, onChange, className = '', bare }: { label: string; value: string; onChange: (v: string) => void; className?: string; bare?: boolean }) {
-  const { t } = useStore();
-  const input = <span className="relative block"><input type="date" min={today()} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="peer min-h-12 w-full min-w-0 appearance-none rounded-xl border border-[#8b979a] px-3 py-2 text-left font-normal" />
-    {!value && <span aria-hidden="true" className="pointer-events-none absolute inset-y-px left-px flex w-[calc(100%-2px)] items-center rounded-xl sm:w-3/4 bg-white pl-3 font-normal text-mute peer-focus:hidden">{t('Kun tanlang', 'Выберите', 'Pick a date')}</span>}</span>;
-  return bare ? <div className={className}>{input}</div> : <div className={`field ${className}`}><span aria-hidden="true">{label}</span>{input}</div>;
+/** A date in words, chosen from our own calendar: browsers draw theirs each in its own way and order the numbers differently. */
+export function DateField({ label, value, onChange, className = '' }: { label: string; value: string; onChange: (v: string) => void; className?: string }) {
+  const { t, lang } = useStore();
+  const text = value ? dayMonth(lang, new Date(`${value}T12:00`)) : t('Kun tanlang', 'Выбрать', 'Pick a day');
+  return (
+    <div className={`field ${className}`}><span aria-hidden="true">{label}</span>
+      <Popover label={`${label}: ${text}`} className="box" trigger={<><span className={`truncate ${value ? '' : 'text-mute'}`}>{text}</span><Icon name="calendar" className="size-5! text-mute" /></>}>{(close) => <Calendar value={value} onChange={(v) => { onChange(v); close(); }} />}</Popover>
+    </div>
+  );
 }
 /** The main action of a page, kept within thumb's reach on a phone. */
 export const ThumbBar = ({ children }: { children: ReactNode }) => <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 border-t border-line bg-sand-soft px-4 py-2.5 md:hidden">{children}</div>;

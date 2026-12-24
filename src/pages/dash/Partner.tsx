@@ -52,7 +52,7 @@ function Photos({ list, setList, busy, setBusy }: { list: string[]; busy: boolea
             <button type="button" className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1" aria-label={t(`${i + 1}-suratni olib tashlash`, `Убрать фото ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => setList((now) => now.filter((x) => x !== src))}><span className="grid size-7 place-items-center rounded-full bg-white text-pine shadow-sm"><Icon name="close" className="size-4!" /></span></button>
           </li>
         ))}
-        {list.length < MAX_PHOTOS && <li className="aspect-square"><label className="grid size-full cursor-pointer place-content-center rounded-xl border-2 border-dashed border-[#8d9a92] bg-white p-2 text-center text-[0.95rem] font-medium text-pine focus-within:outline-2 focus-within:outline-pine">{busy ? t('Yuklanmoqda…', 'Загрузка…', 'Uploading…') : t('Surat qo‘shish', 'Добавить фото', 'Add photos')}<input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => void add(e)} /></label></li>}
+        {list.length < MAX_PHOTOS && <li className="aspect-square"><label className="grid size-full cursor-pointer place-content-center rounded-xl border-2 border-dashed border-[#b4bfbd] bg-white p-2 text-center text-[0.95rem] font-medium text-pine focus-within:outline-2 focus-within:outline-pine">{busy ? t('Yuklanmoqda…', 'Загрузка…', 'Uploading…') : t('Surat qo‘shish', 'Добавить фото', 'Add photos')}<input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => void add(e)} /></label></li>}
       </ul>
       <p className="mt-2 text-mute">{t('Faqat o‘z suratlaringizni qo‘ying. Muqova qilish uchun suratni bosing.', 'Только свои фотографии. Нажмите на фото, чтобы сделать его обложкой.', 'Use only your own photographs. Tap one to make it the cover.')}</p>
       {failed && <p role="alert" className="mt-1 font-medium text-bad">{t('Ba’zi suratlar yuklanmadi. JPG yoki PNG bilan yana urinib ko‘ring.', 'Не все фото загрузились. Попробуйте JPG или PNG.', 'Some photos did not upload. Try again with JPG or PNG.')}</p>}
@@ -75,11 +75,11 @@ function ClosedDays({ listing: l, done }: { listing: Listing; done: () => void }
   const arrow = 'grid size-11 place-items-center rounded-xl border border-line bg-white disabled:opacity-35';
   return (
     <section className="grid max-w-md gap-4 rounded-2xl bg-sand-soft p-4 md:p-8">
-      <h2 className="text-3xl!">{tx(l.name)}</h2>
+      <h2 className="text-2xl!">{tx(l.name)}</h2>
       <p>{t('Mehmon ololmaydigan kunlarni bosing. Bu kunlarga so‘rov yuborib bo‘lmaydi.', 'Нажмите дни, когда не можете принять гостей. На них нельзя будет отправить заявку.', 'Tap the days you cannot take guests. No request can be sent for them.')}</p>
       <div className="flex items-center justify-between">
         <button type="button" className={`${arrow} rotate-180`} disabled={ahead === 0} aria-label={t('Oldingi oy', 'Предыдущий месяц', 'Previous month')} onClick={() => setAhead(ahead - 1)}><Icon name="arrow" /></button>
-        <strong className="font-display text-xl font-semibold tracking-tight" aria-live="polite">{tx(MONTHS[first.getMonth()])} {first.getFullYear()}</strong>
+        <strong className="font-display text-xl font-medium tracking-tight" aria-live="polite">{tx(MONTHS[first.getMonth()])} {first.getFullYear()}</strong>
         <button type="button" className={arrow} disabled={ahead === 11} aria-label={t('Keyingi oy', 'Следующий месяц', 'Next month')} onClick={() => setAhead(ahead + 1)}><Icon name="arrow" /></button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
@@ -114,7 +114,7 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
   </>;
   return (
     <form className="grid max-w-3xl gap-4 rounded-2xl bg-sand-soft p-4 sm:grid-cols-2 md:p-8" onSubmit={(e) => void send(e)}>
-      <h2 className="text-3xl! sm:col-span-2">{old ? t('Taklifni tahrirlash', 'Изменить предложение', 'Edit listing') : t('Yangi taklif', 'Новое предложение', 'New listing')}</h2>
+      <h2 className="text-2xl! sm:col-span-2">{old ? t('Taklifni tahrirlash', 'Изменить предложение', 'Edit listing') : t('Yangi taklif', 'Новое предложение', 'New listing')}</h2>
       <label className="field">{t('Xizmat', 'Услуга', 'Service')}<select value={kind} disabled={Boolean(old)} onChange={(e) => setKind(e.target.value as Kind)}>{(Object.keys(SUBS) as Kind[]).map((k) => <option key={k} value={k}>{tx(KIND[k])}</option>)}</select></label>
       <label key={kind} className="field">{t('Turi', 'Тип', 'Type')}<select name="sub" defaultValue={old?.sub}>{SUBS[kind].map((s) => <option key={s} value={s}>{tx(SUB[s])}</option>)}</select></label>
       <CitySelect label={t('Shahar', 'Город', 'City')} value={city} onChange={setCity} />
@@ -149,7 +149,7 @@ function Offers() {
   if (edit) return <ListingForm old={edit === 'new' ? undefined : edit} done={() => { setEdit(null); list.reload(); }} />;
   const rows = [...(list.data ?? [])].reverse().sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')); // newest and unchecked first
   return <><div className="flex flex-wrap items-center gap-5"><button type="button" className="btn btn-pine" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить предложение', 'Add a listing')}</button><p className="max-w-[50ch] text-mute">{t('Har bir o‘zgarish administrator tekshiruvidan keyin saytda chiqadi.', 'Каждое изменение появляется на сайте после проверки.', 'Every change goes live after an administrator checks it.')}</p></div>
-    <ul className="mt-6">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 grid-cols-[1fr_auto] items-center border-b border-line py-3 [&>:first-child]:max-sm:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><div className="flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => setDays(l)}><Icon name="calendar" />{t('Band kunlar', 'Занятые дни', 'Taken days')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></div></li>)}</ul>{more(rows.length)}</>;
+    <ul className="mt-6">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 grid-cols-[1fr_auto] items-center border-b border-line py-3 [&>:first-child]:max-sm:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-medium">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><div className="flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => setDays(l)}><Icon name="calendar" />{t('Band kunlar', 'Занятые дни', 'Taken days')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></div></li>)}</ul>{more(rows.length)}</>;
 }
 
 export function Partner() {

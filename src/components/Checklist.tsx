@@ -34,7 +34,7 @@ export function Checklist({ start }: { start?: string }) {
           <li key={p.id} className="flex break-inside-avoid gap-1 border-b border-line py-2.5">
             <label className="flex min-w-0 flex-1 cursor-pointer gap-3.5 py-1">
               <input type="checkbox" checked={on} onChange={() => change({ date: own, done: on ? done.filter((x) => x !== p.id) : [...done, p.id] })} className="mt-0.5 size-6 flex-none accent-pine" />
-              <span><span className={`font-semibold transition-colors ${on ? 'text-mute line-through' : ''}`}>{tx(p.name)}</span><span className="block text-[0.95rem] leading-snug text-mute">{tx(p.note)}</span>
+              <span><span className={`font-medium transition-colors ${on ? 'text-mute line-through' : ''}`}>{tx(p.name)}</span><span className="block text-[0.95rem] leading-snug text-mute">{tx(p.note)}</span>
                 {!on && date && <span className={`mt-0.5 block text-[0.95rem] font-medium ${late ? 'text-bad' : 'text-pine'}`}>{late ? t('Hozir qiling', 'Пора сделать сейчас', 'Do it now') : t(`${dayMonth(lang, new Date(`${due(p.before)}T12:00`))}gacha`, `до ${dayMonth(lang, new Date(`${due(p.before)}T12:00`))}`, `by ${dayMonth(lang, new Date(`${due(p.before)}T12:00`))}`)}</span>}</span>
             </label>
             {p.to && <A to={p.to} className="grid size-11 flex-none place-items-center text-pine" aria-label={`${t('Ochish', 'Открыть', 'Open')}: ${tx(p.name)}`}><Icon name="arrow" /></A>}

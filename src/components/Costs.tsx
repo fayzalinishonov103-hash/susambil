@@ -12,7 +12,7 @@ export function CostList({ costs }: { costs: Costs }) {
     <dl className="grid gap-3">
       {parts.map((k) => (
         <div key={k} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-          <dt className="flex items-center gap-2.5"><Icon name={COST_ICON[k]} look="duo" className="text-pine" />{tx(COST[k])}</dt><dd className="font-semibold tabular-nums">{price(costs[k])}</dd>
+          <dt className="flex items-center gap-2.5"><Icon name={COST_ICON[k]} look="duo" className="text-pine" />{tx(COST[k])}</dt><dd className="font-medium tabular-nums">{price(costs[k])}</dd>
           <span className="col-span-2 h-2 rounded-full bg-sand" aria-hidden="true"><span className="block h-full rounded-full bg-pine" style={{ width: `${(costs[k] / top) * 100}%` }} /></span>
         </div>
       ))}

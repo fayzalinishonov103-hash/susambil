@@ -20,7 +20,7 @@ export function RouteCard({ route: r, className = '' }: { route: Tour; className
       <span className="tag absolute top-3 left-3 bg-white px-2.5 py-1 text-ink">{days(lang, plan.days.length)}</span>
       <FavButton id={`route:${r.slug}`} label={tx(r.name)} className="absolute top-2 right-2 z-10" />
       <div className="relative bg-linear-to-t from-[#0a141c] via-[#0a141c]/75 to-transparent p-4 pt-20 md:p-5 md:pt-24">
-        <h3 className="text-xl! md:text-2xl!"><A to={`/routes/${r.slug}/`} className="after:absolute after:inset-0">{tx(r.name)}</A></h3>
+        <h3 className="text-xl! md:text-xl!"><A to={`/routes/${r.slug}/`} className="after:absolute after:inset-0">{tx(r.name)}</A></h3>
         <p className="mt-1 text-[0.95rem] text-white/90">{r.stops.map(([c]) => city(c)).join(' – ')}</p>
         <p className="mt-2.5 border-t border-white/25 pt-2.5"><span className="text-white/85">{t('Bir kishiga', 'На одного', 'Per person')}</span> <strong className="text-white">~{price(plan.costs.total / 2)}</strong></p>
       </div>

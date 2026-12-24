@@ -25,7 +25,7 @@ export function Moods() {
       {MOODS.filter((m) => seen.includes(m.id)).map((m) => <div key={m.id} aria-hidden="true" className={`absolute inset-0 -z-10 transition-opacity duration-700 ${m.id === on ? '' : 'opacity-0'}`}><Picture photo={m.photo} alt={false} sizes="100vw" /></div>)}
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-pine-deep via-pine-deep/55 to-pine-deep/10" />
       <div className="wrap pt-40 pb-7 md:pb-14">
-        <h2 className="max-w-[16ch] md:text-6xl!">{t('Sizga qaysi O‘zbekiston yaqin?', 'Какой Узбекистан ваш?', 'Which Uzbekistan is yours?')}</h2>
+        <h2 className="max-w-[16ch] md:text-4xl!">{t('Sizga qaysi O‘zbekiston yaqin?', 'Какой Узбекистан ваш?', 'Which Uzbekistan is yours?')}</h2>
         <p className="mt-2 min-h-13 max-w-[44ch] md:mt-4 md:min-h-0 md:text-xl" aria-live="polite">{tx(mood.text)}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-7" role="group" aria-label={t('Qiziqishlar', 'Интересы', 'Interests')}>
           {MOODS.map((m) => <button key={m.id} type="button" aria-pressed={m.id === on} onClick={() => { setOn(m.id); setSeen((s) => (s.includes(m.id) ? s : [...s, m.id])); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/60 bg-pine-deep/50 px-3.5 font-medium aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-pine-deep"><Icon name={INTEREST_ICON[m.id]} look={m.id === on ? 'duo' : 'line'} />{tx(INTEREST[m.id])}</button>)}

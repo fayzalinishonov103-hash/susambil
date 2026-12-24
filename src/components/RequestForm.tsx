@@ -39,7 +39,7 @@ export function Sent({ code }: { code: string }) {
     <div>
       <Icon name="check" look="duo" className="size-12! text-pine" />
       <h2 className="mt-3">{t('So‘rov qabul qilindi', 'Заявка принята', 'Request received')}</h2>
-      <p className="mt-3 text-lg">{t('So‘rov raqami', 'Номер заявки', 'Request number')}: <strong className="font-display text-xl font-semibold tracking-tight text-pine">{code}</strong></p>
+      <p className="mt-3 text-lg">{t('So‘rov raqami', 'Номер заявки', 'Request number')}: <strong className="font-display text-xl font-medium tracking-tight text-pine">{code}</strong></p>
       <p className="mt-2">{isDemo ? t('Bu demo: so‘rov faqat shu brauzerda turadi va hech kimga yuborilmadi. Uni hamkor yoki admin hisobiga kirib tasdiqlab ko‘rishingiz mumkin.', 'Это демо: заявка хранится только в этом браузере и никому не отправлена. Её можно подтвердить, войдя как партнёр или администратор.', 'This is a demo: the request stays in this browser and was sent to nobody. You can confirm it by signing in as the partner or the admin.')
         : t('Bu hali tasdiqlangan bron emas. Javob holat sahifasida ko‘rinadi, raqamni saqlab qo‘ying.', 'Это ещё не подтверждённая бронь. Ответ появится на странице заявки, сохраните номер.', 'This is not a confirmed booking yet. The reply appears on the status page, so keep the number.')}</p>
       <div className="mt-6 flex flex-wrap gap-3"><A to={user ? '/dashboard/' : '/request/'} className="btn btn-pine">{t('Holatini ko‘rish', 'Посмотреть статус', 'See its status')}</A></div>

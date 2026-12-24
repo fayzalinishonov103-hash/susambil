@@ -95,3 +95,5 @@
   .home *, .home *::before, .home *::after { animation: none !important; }
   .hero { height: auto; }
 }
+@media (max-width: 40rem) { .hero .box > .icon { display: none; } }
+@media (max-width: 24rem) { .hero .field > :is(select, .box) { padding-inline: 0.7rem !important; background-image: none; font-size: 0.92rem; } }

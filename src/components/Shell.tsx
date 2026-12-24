@@ -36,25 +36,25 @@ export function Shell({ children }: { children: ReactNode }) {
   const accountName = user ? t('Kabinet', 'Кабинет', 'Dashboard') : guest ? t('So‘rovim', 'Заявка', 'My request') : t('Kirish', 'Войти', 'Sign in');
   const cur = (p: string) => (p !== '/' && path.startsWith(p) ? 'page' : path === p ? 'page' : undefined) as 'page' | undefined;
   const tabs: [IconName, string, string][] = [['home', '/', t('Asosiy', 'Главная', 'Home')], ['search', '/search/', t('Qidiruv', 'Поиск', 'Search')], ['route', '/planner/', t('Reja', 'План', 'Plan')], ['bag', '/trip/', t('Safarim', 'Поездка', 'My trip')], ['user', account, accountName]];
-  const langLinks = <div className="flex" role="group" aria-label={t('Til', 'Язык', 'Language')}>{LANGS.map((l) => <Link key={l} to={href(l, path) + search} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined} className="px-2 py-2.5 text-sm uppercase aria-[current]:font-bold ">{l}</Link>)}</div>;
-  const money = <div className="inline-flex overflow-hidden rounded-xl border border-current/35" role="group" aria-label={t('Valyuta', 'Валюта', 'Currency')}>{(['UZS', 'USD'] as const).map((c) => <button key={c} type="button" title={c} aria-pressed={currency === c} onClick={() => setCurrency(c)} className={`min-h-9 px-2.5 text-sm font-semibold ${clear ? 'aria-pressed:bg-white aria-pressed:text-ink' : 'aria-pressed:bg-ink aria-pressed:text-white'}`}>{c === 'USD' ? '$' : UZS_LABEL[lang]}</button>)}</div>;
+  const langLinks = <div className="flex" role="group" aria-label={t('Til', 'Язык', 'Language')}>{LANGS.map((l) => <Link key={l} to={href(l, path) + search} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined} className="px-2 py-2.5 text-sm uppercase opacity-70 aria-[current]:font-semibold aria-[current]:opacity-100 ">{l}</Link>)}</div>;
+  const money = <div className="flex" role="group" aria-label={t('Valyuta', 'Валюта', 'Currency')}>{(['UZS', 'USD'] as const).map((c) => <button key={c} type="button" title={c} aria-pressed={currency === c} onClick={() => setCurrency(c)} className="px-2 py-2.5 text-sm opacity-70 aria-pressed:font-semibold aria-pressed:opacity-100">{c === 'USD' ? '$' : UZS_LABEL[lang]}</button>)}</div>;
 
   return (
     <>
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')!.focus(); }} className="absolute -top-20 left-4 z-50 rounded-b-lg bg-pine px-4 py-3 text-white focus:top-0">{t('Asosiy qismga o‘tish', 'К содержанию', 'Skip to content')}</a>
-      {isDemo && !home && <aside aria-label="Demo" className="no-print bg-pine-soft py-1 text-center text-[0.85rem] md:py-2 md:text-[0.9rem] text-pine-deep"><span className="wrap block md:hidden">{t('Demo: so‘rovlar hech kimga yuborilmaydi', 'Демо: заявки никому не отправляются', 'Demo: requests are sent to nobody')}</span><span className="wrap block max-md:hidden">{t('Demo rejim: takliflar namunaviy, so‘rovlar faqat shu brauzerda saqlanadi.', 'Демо-режим: предложения примерные, заявки хранятся только в этом браузере.', 'Demo mode: offers are samples and requests stay in this browser.')}</span></aside>}
+      {isDemo && !home && <aside aria-label="Demo" className="no-print bg-sand-soft py-1 text-center text-[0.8rem] text-mute"><span className="wrap block md:hidden">{t('Demo: so‘rovlar hech kimga yuborilmaydi', 'Демо: заявки никому не отправляются', 'Demo: requests are sent to nobody')}</span><span className="wrap block max-md:hidden">{t('Demo rejim: takliflar namunaviy, so‘rovlar faqat shu brauzerda saqlanadi.', 'Демо-режим: предложения примерные, заявки хранятся только в этом браузере.', 'Demo mode: offers are samples and requests stay in this browser.')}</span></aside>}
       <header className={`${home ? 'fixed inset-x-0' : 'sticky'} top-0 z-30 border-b transition-colors duration-500 ${clear ? 'border-transparent text-white' : 'border-line bg-white text-ink'}`}>
         <div className="wrap flex min-h-14 items-center gap-3 md:min-h-17 md:gap-5">
-          <A to="/" className="font-display text-[1.45rem] font-semibold tracking-tight">SUSAMBIL</A>
+          <A to="/" className="font-display text-[1.35rem] font-semibold tracking-tight">SUSAMBIL</A>
           <nav className="ml-1 hidden gap-4 whitespace-nowrap xl:flex min-[88rem]:gap-5" aria-label={t('Asosiy menyu', 'Главное меню', 'Main menu')}>
             {main.map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="py-2 text-[0.93rem] decoration-current min-[88rem]:text-[0.97rem] decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{name}</A>)}
           </nav>
           <div className="ml-auto flex items-center gap-1 md:gap-3">
             <div className="md:hidden">{langLinks}</div>
             <A to="/search/" className="hidden size-11 place-items-center md:grid" aria-label={t('Qidiruv', 'Поиск', 'Search')}><Icon name="search" /></A>
-            <div className="hidden items-center gap-3 md:flex">{money}{langLinks}</div>
+            <div className="hidden items-center md:flex">{money}<span className="mx-1.5 h-4 w-px bg-current opacity-20" />{langLinks}</div>
             <A to="/trip/" className="relative hidden size-11 place-items-center md:grid" aria-label={`${t('Mening safarim', 'Моя поездка', 'My trip')}: ${trip.length}`}><Icon name="bag" />{trip.length > 0 && <span className="absolute top-0.5 right-0 grid size-5 place-items-center rounded-full bg-pine text-xs font-semibold text-white">{trip.length}</span>}</A>
-            <A to={account} className="btn btn-sm whitespace-nowrap border border-current/35 max-md:hidden"><Icon name="user" />{accountName}{replies > 0 && <Dot n={replies} />}</A>
+            <A to={account} className="btn btn-sm whitespace-nowrap border border-current/25 max-md:hidden"><Icon name="user" />{accountName}{replies > 0 && <Dot n={replies} />}</A>
             <button type="button" className="grid size-11 place-items-center" aria-expanded={open} aria-controls="menu" aria-label={t('Menyu', 'Меню', 'Menu')} onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} className="size-7!" /></button>
           </div>
         </div>
