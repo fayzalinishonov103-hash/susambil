@@ -1,5 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Photo from '../../components/Photo.astro';
+import Icon, { type IconName } from '../../components/Icon.astro';
+import { PHOTOS } from '../../content/photos.ts';
 import { UI } from '../../content/ui.ts';
 import { langParams, type L, type Lang } from '../../lib/i18n.ts';
 
@@ -10,8 +13,9 @@ const lead: L = {
   ru: 'Короткие правила для гостей из-за рубежа. Проверено в декабре 2026 года.',
   en: 'Short rules for visitors from abroad. Checked in December 2026.',
 };
-const items: { h: L; p: L[]; link?: [string, string] }[] = [
+const items: { icon: IconName; h: L; p: L[]; link?: [string, string] }[] = [
   {
+    icon: 'passport',
     h: { uz: 'Viza', ru: 'Виза', en: 'Visa' },
     p: [
       { uz: 'Yevropa Ittifoqining aksariyat davlatlari, Buyuk Britaniya, Yaponiya, Janubiy Koreya, Turkiya, Xitoy va boshqa ko‘plab davlatlar fuqarolari 30 kungacha vizasiz keladi. 2026-yil 1-yanvardan AQSH fuqarolari ham.', ru: 'Граждане большинства стран ЕС, Великобритании, Японии, Южной Кореи, Турции, Китая и многих других стран въезжают без визы на срок до 30 дней. С 1 января 2026 года и граждане США.', en: 'Citizens of most EU countries, the UK, Japan, South Korea, Turkey, China and many others can stay up to 30 days without a visa. Since 1 January 2026 this includes US citizens.' },
@@ -20,6 +24,7 @@ const items: { h: L; p: L[]; link?: [string, string] }[] = [
     link: ['https://e-visa.gov.uz', 'e-visa.gov.uz'],
   },
   {
+    icon: 'list',
     h: { uz: 'Ro‘yxatdan o‘tish', ru: 'Регистрация', en: 'Registration' },
     p: [
       { uz: 'Ko‘pchilik chet elliklar kelgandan keyin 3 ish kuni ichida ro‘yxatdan o‘tishi kerak. Mehmonxona buni o‘zi qiladi.', ru: 'Большинству иностранцев нужно зарегистрироваться в течение 3 рабочих дней. Отель делает это сам.', en: 'Most foreign visitors must be registered within 3 working days. Hotels do it for you.' },
@@ -27,6 +32,7 @@ const items: { h: L; p: L[]; link?: [string, string] }[] = [
     ],
   },
   {
+    icon: 'wallet',
     h: { uz: 'Pul', ru: 'Деньги', en: 'Money' },
     p: [
       { uz: 'Visa va Mastercard shaharlardagi bankomat, mehmonxona va ko‘p restoranlarda ishlaydi. Bozor va choyxona uchun naqd so‘m oling.', ru: 'Visa и Mastercard работают в банкоматах, отелях и многих ресторанах, но карты российских банков не принимают. Для базаров и чайхан держите наличные сумы.', en: 'Visa and Mastercard work at city ATMs, hotels and many restaurants. Keep cash som for bazaars and teahouses.' },
@@ -34,10 +40,12 @@ const items: { h: L; p: L[]; link?: [string, string] }[] = [
     ],
   },
   {
+    icon: 'phone',
     h: { uz: 'Aloqa va taksi', ru: 'Связь и такси', en: 'SIM cards and taxis' },
     p: [{ uz: 'SIM-karta pasport bilan sotiladi. Shaharlarda Yandex Go ilovasi qulay: narxni oldindan ko‘rasiz.', ru: 'SIM-карту продают по паспорту. В городах удобно ездить через Yandex Go: цена видна заранее.', en: 'You need your passport to buy a SIM card. Yandex Go is handy in cities because you see the fare first.' }],
   },
   {
+    icon: 'scarf',
     h: { uz: 'Kiyim va odob', ru: 'Одежда и этикет', en: 'Clothing and manners' },
     p: [{ uz: 'Masjid va ziyoratgohlarda yelka va tizza yopiq bo‘lsin, ayollarga ro‘mol kerak bo‘lishi mumkin. Gilamga chiqishdan oldin poyabzalni yeching.', ru: 'В мечетях и святых местах закройте плечи и колени, женщинам может понадобиться платок. Перед ковром снимайте обувь.', en: 'Cover shoulders and knees at mosques and shrines; women may need a headscarf. Take your shoes off before stepping on the carpets.' }],
   },
@@ -50,12 +58,15 @@ const emergency: [string, L][] = [
 ---
 <Layout lang={lang} path="/tips/" title={UI.tips[lang]} description={lead[lang]}>
   <div class="wrap">
-    <div class="page-head"><h1>{UI.tips[lang]}</h1><p class="lead">{lead[lang]}</p></div>
+    <div class="head">
+      <div class="page-head"><h1>{UI.tips[lang]}</h1><p class="lead">{lead[lang]}</p></div>
+      <div class="pic"><Photo photo={PHOTOS.spices} lang={lang} eager sizes="(max-width: 54rem) 92vw, 34rem" /></div>
+    </div>
     <ul class="tel">{emergency.map(([n, l]) => <li><a href={`tel:${n}`}>{n}</a><span>{l[lang]}</span></li>)}</ul>
     <div class="rules">
       {items.map((i) => (
         <section>
-          <h2>{i.h[lang]}</h2>
+          <h2><Icon name={i.icon} />{i.h[lang]}</h2>
           <div class="stack">
             {i.p.map((p) => <p>{p[lang]}</p>)}
             {i.link && <p><a href={i.link[0]} rel="noopener">{i.link[1]}</a></p>}
@@ -66,6 +77,11 @@ const emergency: [string, L][] = [
   </div>
 </Layout>
 <style>
+  .head { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 3rem; align-items: center; margin-bottom: 2rem; }
+  .pic { height: 19rem; margin-top: 2rem; border-radius: 8px; overflow: hidden; }
+  h2 { display: flex; align-items: flex-start; gap: 0.8rem; }
+  h2 :global(.icon) { width: 2rem; height: 2rem; color: var(--pom); }
+  @media (max-width: 54rem) { .head { grid-template-columns: 1fr; } .pic { height: 14rem; margin-top: 0; } .page-head { padding-bottom: 0.5rem; } }
   .tel { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 1rem 2rem; padding: 1.5rem 1.75rem; background: var(--clay); border-radius: 6px; }
   .tel li { display: grid; }
   .tel a { font: 900 2.2rem/1.1 var(--display); font-variant-numeric: lining-nums; text-decoration: none; }

@@ -1,37 +1,46 @@
 ---
+import Photo from './Photo.astro';
 import { TOURS } from '../content/tours.ts';
 import { cityById } from '../content/cities.ts';
+import { TOUR_PHOTO } from '../content/photos.ts';
 import { UI } from '../content/ui.ts';
 import { days, href, type Lang } from '../lib/i18n.ts';
-import { buildPlan } from '../lib/plan.ts';
+import { buildPlan, encodeStops } from '../lib/plan.ts';
 import { defaultCurrency, moneyHtml } from '../lib/money.ts';
 
-interface Props { lang: Lang; level?: 'h2' | 'h3' }
-const { lang, level: Heading = 'h3' } = Astro.props;
+interface Props { lang: Lang; level?: 'h2' | 'h3'; swipe?: boolean }
+const { lang, level: Heading = 'h3', swipe = false } = Astro.props;
 const rows = TOURS.map((tour) => ({ tour, plan: buildPlan(tour.stops.map(([city, nights]) => ({ city, nights })), { people: 2, level: 'mid', guide: false }) }));
 ---
-<ul class="list">
+<ul class:list={['cards', { swipe }]}>
   {rows.map(({ tour, plan }) => (
-    <li>
-      <div>
-        <Heading class="h"><a href={href(lang, `/tours/${tour.slug}/`)}>{tour.name[lang]}</a></Heading>
+    <li class="card">
+      <a class="pic" href={href(lang, `/tours/${tour.slug}/`)} tabindex="-1" aria-hidden="true">
+        <Photo photo={TOUR_PHOTO[tour.slug]} lang={lang} decorative sizes="(max-width: 48rem) 92vw, 36rem" />
+        <span class="tag">{days(lang, plan.days.length)}</span>
+      </a>
+      <div class="body">
+        <Heading>{tour.name[lang]}</Heading>
+        <p class="stops">{tour.stops.map(([c]) => <span>{cityById(c)!.name[lang]}</span>)}</p>
         <p>{tour.about[lang]}</p>
+        <p class="price"><span class="small">{UI.forTwo[lang]}, {UI.approx[lang]}</span><br /><strong set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} /></p>
+        <p class="row">
+          <a class="btn small-btn" href={href(lang, `/tours/${tour.slug}/`)} aria-label={`${UI.dayPlan[lang]}: ${tour.name[lang]}`}>{UI.dayPlan[lang]}</a>
+          <a class="btn plain small-btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`} aria-label={`${UI.adjust[lang]}: ${tour.name[lang]}`}>{UI.adjust[lang]}</a>
+        </p>
       </div>
-      <p class="line">{tour.stops.map(([c]) => <span>{cityById(c)!.name[lang]}</span>)}</p>
-      <p class="price"><strong>{days(lang, plan.days.length)}</strong><br />{UI.forTwo[lang]} {UI.approx[lang]}<br /><Fragment set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} /></p>
     </li>
   ))}
 </ul>
 
 <style>
-  .list { border-top: 3px solid var(--ink); }
-  li { position: relative; display: grid; grid-template-columns: 5fr 4fr 2.4fr; gap: 0.75rem 2.5rem; padding-block: 1.6rem; border-bottom: 1px solid var(--rule); }
-  .h { font-size: 1.55rem; margin-bottom: 0.4rem; }
-  .h a { text-decoration: none; }
-  .h a::after { content: ''; position: absolute; inset: 0; }
-  li:hover .h a { color: var(--pom); text-decoration: underline; text-decoration-thickness: 2px; }
-  .line { display: flex; flex-wrap: wrap; align-content: start; gap: 0.2rem 0; padding-top: 0.25rem; }
-  .line span:not(:last-child)::after { content: ''; display: inline-block; width: 1.6rem; height: 3px; margin: 0 0.5rem; vertical-align: middle; background: var(--clay); }
-  .price { text-align: right; line-height: 1.45; }
-  @media (max-width: 52rem) { li { grid-template-columns: 1fr; } .price { text-align: left; } .price br:first-of-type { display: none; } .price strong::after { content: ', '; } }
+  .cards { grid-template-columns: repeat(6, 1fr); }
+  .card { grid-column: span 2; }
+  .card:nth-child(-n + 2) { grid-column: span 3; }
+  .stops { display: flex; flex-wrap: wrap; font-weight: 600; color: var(--turq-ink); }
+  .stops span:not(:last-child)::after { content: ''; display: inline-block; width: 1rem; height: 3px; margin: 0 0.4rem; vertical-align: middle; background: var(--clay); }
+  .price { line-height: 1.35; margin-top: auto; }
+  .price strong { font: 800 1.3rem/1.2 var(--display); font-variant-numeric: lining-nums; }
+  @media (max-width: 64rem) { .cards { grid-template-columns: repeat(2, 1fr); } .card, .card:nth-child(-n + 2) { grid-column: auto; } }
+  @media (max-width: 44rem) { .cards { grid-template-columns: 1fr; } }
 </style>

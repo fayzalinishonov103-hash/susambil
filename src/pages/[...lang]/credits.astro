@@ -1,0 +1,38 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Photo from '../../components/Photo.astro';
+import { PHOTOS } from '../../content/photos.ts';
+import { UI } from '../../content/ui.ts';
+import { langParams, type L, type Lang } from '../../lib/i18n.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const lead: L = {
+  uz: 'Saytdagi fotosuratlar erkin litsenziya bilan tarqatilgan. O‘lchami va cheti moslashtirilgan. Chizmalar bizniki, fotosuratlar esa quyidagi mualliflarniki.',
+  ru: 'Фотографии на сайте распространяются по свободным лицензиям. Мы изменили размер и обрезали края. Рисунки наши, а снимки принадлежат этим авторам.',
+  en: 'The photographs on this site are freely licensed. They have been resized and cropped. The drawings are ours; the photographs belong to these authors.',
+};
+const source: L = { uz: 'Asl surat', ru: 'Оригинал', en: 'Original' };
+const deed = (licence: string) => {
+  const [, type, version] = licence.match(/^CC (\S+) (\S+)$/)!;
+  return `https://creativecommons.org/licenses/${type.toLowerCase()}/${version}/`;
+};
+---
+<Layout lang={lang} path="/credits/" title={UI.credits[lang]} description={lead[lang]}>
+  <div class="wrap">
+    <div class="page-head"><h1>{UI.credits[lang]}</h1><p class="lead">{lead[lang]}</p></div>
+    <ul>
+      {Object.values(PHOTOS).map((p) => (
+        <li>
+          <div class="pic"><Photo photo={p} lang={lang} decorative sizes="8rem" /></div>
+          <p><strong>{p.alt[lang]}</strong><br />{p.author}, <a href={deed(p.licence)} rel="noopener">{p.licence}</a><br /><a href={p.source} rel="noopener">{source[lang]}</a></p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>
+<style>
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1.5rem 2rem; padding-bottom: 5rem; }
+  li { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; font-size: 0.95rem; }
+  .pic { aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; }
+</style>

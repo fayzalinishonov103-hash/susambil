@@ -2,7 +2,11 @@
 import Layout from '../../layouts/Layout.astro';
 import RouteStrip from '../../components/RouteStrip.astro';
 import TourList from '../../components/TourList.astro';
+import CityCards from '../../components/CityCards.astro';
+import Photo from '../../components/Photo.astro';
+import Icon, { type IconName } from '../../components/Icon.astro';
 import { href, langParams, type L, type Lang } from '../../lib/i18n.ts';
+import { PHOTOS } from '../../content/photos.ts';
 import { UI } from '../../content/ui.ts';
 
 export const getStaticPaths = langParams;
@@ -10,81 +14,200 @@ const { lang } = Astro.props as { lang: Lang };
 const T = {
   title: { uz: 'Susambil: O‘zbekiston bo‘ylab sayohat rejasi', ru: 'Susambil: план поездки по Узбекистану', en: 'Susambil: plan a trip around Uzbekistan' },
   desc: { uz: 'Shaharlarni tanlang, kunma-kun reja va taxminiy narxni darhol ko‘ring, so‘rov yuboring.', ru: 'Выберите города, сразу увидите план по дням и примерную цену, отправьте заявку.', en: 'Choose the places, see a day-by-day plan and an estimate at once, then send a request.' },
-  h1: { uz: 'O‘zbekiston bo‘ylab o‘z yo‘lingizni tuzing', ru: 'Соберите свой путь по Узбекистану', en: 'Draw your own road through Uzbekistan' },
-  lead: { uz: 'Bormoqchi bo‘lgan joylaringizni yoqing. Kunlar va taxminiy narx shu zahoti hisoblanadi.', ru: 'Зажгите места, куда хотите поехать. Дни и примерная цена посчитаются сразу.', en: 'Light up the places you want to see. Days and an estimate are worked out as you go.' },
-  taleH: { uz: '«O‘tning bo‘lig‘i, suvning tinig‘i»', ru: '«Где трава гуще, а вода чище»', en: '“Where the grass is thickest and the water clearest”' },
+  h1: { uz: 'O‘zbekiston bo‘ylab sayohat rejasini tuzing', ru: 'Составьте план поездки по Узбекистану', en: 'Plan your trip around Uzbekistan' },
+  lead: { uz: 'Shaharlarni tanlaysiz, sayt kunma-kun reja va taxminiy narxni chiqaradi. Mehmonxona, chipta yoki gid kerak bo‘lsa, so‘rov yuborasiz.', ru: 'Вы выбираете города, сайт показывает план по дням и примерную цену. Нужен отель, билет или гид? Отправьте заявку.', en: 'You choose the places and the site gives you a day-by-day plan with an estimate. Need a hotel, a ticket or a guide? Send a request.' },
+  ready: { uz: 'Tayyor yo‘nalishlar', ru: 'Готовые маршруты', en: 'Ready-made routes' },
+  needH: { uz: 'Sizga nima kerak?', ru: 'Что вам нужно?', en: 'What do you need?' },
+  citiesH: { uz: 'Qayerga boramiz?', ru: 'Куда поедем?', en: 'Where to go' },
+  citiesLead: { uz: 'Yoqqan joyni rejaga qo‘shing yoki avval batafsil o‘qing.', ru: 'Добавьте место в план или сначала прочитайте о нём.', en: 'Add a place to your plan, or read about it first.' },
+  drawH: { uz: 'Yo‘lni shu yerda chizing', ru: 'Нарисуйте маршрут здесь', en: 'Draw your route here' },
+  drawLead: { uz: 'Shaharni bosing: rangli bo‘lsa, rejada bor. Yana bossangiz, olib tashlanadi. Kunlar va narx pastda yangilanadi.', ru: 'Нажмите на город: цветной входит в план. Нажмите ещё раз, чтобы убрать. Дни и цена обновятся внизу.', en: 'Tap a place: if it is in colour, it is in the plan. Tap again to remove it. Days and price update below.' },
+  taleH: { uz: 'Nega Susambil?', ru: 'Почему Сусамбиль?', en: 'Why Susambil?' },
   tale: {
     uz: 'O‘zbek xalq ertagida eshak, ho‘kiz, xo‘roz, kalamushlar va arilar og‘ir hayotdan charchab, Susambil degan yurtga yo‘l olishadi. U yerda o‘t mo‘l, suv tiniq, hech kim hech kimni xafa qilmaydi. Saytimiz nomini shu ertakdan olgan: yaxshi yo‘l yaxshi hamrohlar bilan boshlanadi.',
     ru: 'В узбекской народной сказке осёл, вол, петух, крысы и пчёлы устают от тяжёлой жизни и уходят в страну Сусамбиль. Там густая трава, чистая вода и никто никого не обижает. Отсюда и наше имя: хорошая дорога начинается с хороших попутчиков.',
     en: 'In an Uzbek folk tale a donkey, an ox, a rooster, some rats and a swarm of bees grow tired of a hard life and set out for a land called Susambil. The grass there is thick, the water is clear and nobody harms anybody. We took our name from it: a good road starts with good company.',
   },
-  toursH: { uz: 'Tayyor yo‘nalishlar', ru: 'Готовые маршруты', en: 'Ready-made routes' },
   toursLead: { uz: 'Birini oling va o‘zingizga moslang.', ru: 'Возьмите любой и подстройте под себя.', en: 'Take one and adjust it to suit you.' },
-  howH: { uz: 'So‘rovdan safargacha', ru: 'От заявки до поездки', en: 'From request to departure' },
+  howH: { uz: 'Hammasi uch qadamda', ru: 'Всего три шага', en: 'Three steps' },
   tipsH: { uz: 'Yo‘lga chiqishdan oldin', ru: 'Перед дорогой', en: 'Before you go' },
+  faqH: { uz: 'Ko‘p so‘raladigan savollar', ru: 'Частые вопросы', en: 'Common questions' },
+  endH: { uz: 'Tayyormisiz? Boshlaymiz', ru: 'Готовы? Начнём', en: 'Ready? Let’s start' },
+  endLead: { uz: 'Rejani o‘zingiz tuzing yoki istagingizni yozing, biz siz bilan bog‘lanamiz.', ru: 'Составьте план сами или напишите, чего хотите, и мы свяжемся с вами.', en: 'Put a plan together yourself, or tell us what you want and we will get in touch.' },
 } satisfies Record<string, L>;
-const steps: [L, L][] = [
-  [{ uz: 'Reja tuzasiz', ru: 'Составляете план', en: 'You make a plan' }, { uz: 'Joylar, kunlar, odam soni va qulaylik darajasini tanlaysiz.', ru: 'Выбираете места, дни, число людей и уровень комфорта.', en: 'Choose places, days, number of people and comfort level.' }],
-  [{ uz: 'So‘rov yuborasiz', ru: 'Отправляете заявку', en: 'You send a request' }, { uz: 'Telefon yoki messenjeringizni qoldirasiz va so‘rov kodini olasiz.', ru: 'Оставляете телефон или мессенджер и получаете код заявки.', en: 'Leave a phone number or messenger and get a request code.' }],
-  [{ uz: 'Narxni tasdiqlaymiz', ru: 'Подтверждаем цену', en: 'We confirm the price' }, { uz: 'Siz bilan bog‘lanib, bo‘sh joylar va aniq narxni aytamiz. Shungacha hech narsa to‘lamaysiz.', ru: 'Связываемся с вами и называем наличие мест и точную цену. До этого вы ничего не платите.', en: 'We contact you with availability and the exact price. You pay nothing before that.' }],
+const services: [string, IconName, L, L][] = [
+  ['/planner/', 'route', { uz: 'Sayohat rejasi', ru: 'План поездки', en: 'A trip plan' }, { uz: 'Shaharlar, kunlar va narx', ru: 'Города, дни и цена', en: 'Places, days and price' }],
+  ['/request/?kind=hotel', 'bed', { uz: 'Mehmonxona', ru: 'Отель', en: 'Hotel' }, { uz: 'Shahar va sanani yozing', ru: 'Укажите город и дату', en: 'Tell us where and when' }],
+  ['/request/?kind=train', 'train', { uz: 'Poyezd chiptasi', ru: 'Билет на поезд', en: 'Train ticket' }, { uz: 'Shaharlar orasida', ru: 'Между городами', en: 'Between cities' }],
+  ['/request/?kind=transfer', 'car', { uz: 'Transfer', ru: 'Трансфер', en: 'Transfer' }, { uz: 'Aeroport, vokzal, cho‘l', ru: 'Аэропорт, вокзал, пустыня', en: 'Airport, station, desert' }],
+  ['/request/?kind=guide', 'guide', { uz: 'Gid', ru: 'Гид', en: 'Guide' }, { uz: 'Shahar bo‘ylab hamroh', ru: 'Проводник по городу', en: 'Someone to show you round' }],
+  ['/request/?kind=other', 'chat', { uz: 'Savol berish', ru: 'Задать вопрос', en: 'Ask a question' }, { uz: 'Boshqa istak bo‘lsa', ru: 'Если нужно другое', en: 'For anything else' }],
 ];
-const tips: [string, L, L][] = [
-  ['/trains/', { uz: 'Poyezdlar va narxlar', ru: 'Поезда и цены', en: 'Trains and fares' }, { uz: 'Toshkentdan Samarqandga ikki soatdan sal ko‘proq.', ru: 'Из Ташкента в Самарканд чуть больше двух часов.', en: 'Tashkent to Samarkand takes a little over two hours.' }],
-  ['/tips/', { uz: 'Viza, ro‘yxat, pul va aloqa', ru: 'Виза, регистрация, деньги и связь', en: 'Visa, registration, money and SIM cards' }, { uz: 'Kelishdan oldin bilish kerak bo‘lgan qoidalar.', ru: 'Правила, которые стоит знать до приезда.', en: 'The rules worth knowing before you arrive.' }],
-  ['/cities/', { uz: 'Sakkizta manzil', ru: 'Восемь мест', en: 'Eight places' }, { uz: 'Nimani ko‘rish, nima yeyish, qachon borish.', ru: 'Что посмотреть, что попробовать и когда ехать.', en: 'What to see, what to eat and when to go.' }],
+const steps: [IconName, L, L][] = [
+  ['pin', { uz: 'Reja tuzasiz', ru: 'Составляете план', en: 'You make a plan' }, { uz: 'Joylar, kunlar, odam soni va qulaylik darajasini tanlaysiz.', ru: 'Выбираете места, дни, число людей и уровень комфорта.', en: 'Choose places, days, number of people and comfort level.' }],
+  ['send', { uz: 'So‘rov yuborasiz', ru: 'Отправляете заявку', en: 'You send a request' }, { uz: 'Telefon yoki messenjeringizni qoldirasiz va so‘rov kodini olasiz.', ru: 'Оставляете телефон или мессенджер и получаете код заявки.', en: 'Leave a phone number or messenger and get a request code.' }],
+  ['check', { uz: 'Narxni tasdiqlaymiz', ru: 'Подтверждаем цену', en: 'We confirm the price' }, { uz: 'Siz bilan bog‘lanib, bo‘sh joylar va aniq narxni aytamiz. Shungacha hech narsa to‘lamaysiz.', ru: 'Связываемся с вами и называем наличие мест и точную цену. До этого вы ничего не платите.', en: 'We contact you with availability and the exact price. You pay nothing before that.' }],
 ];
+const tips: [string, IconName, L, L][] = [
+  ['/trains/', 'train', { uz: 'Poyezdlar va narxlar', ru: 'Поезда и цены', en: 'Trains and fares' }, { uz: 'Toshkentdan Samarqandga ikki soatdan sal ko‘proq.', ru: 'Из Ташкента в Самарканд чуть больше двух часов.', en: 'Tashkent to Samarkand takes a little over two hours.' }],
+  ['/tips/', 'passport', { uz: 'Viza, ro‘yxat, pul va aloqa', ru: 'Виза, регистрация, деньги и связь', en: 'Visa, registration, money and SIM cards' }, { uz: 'Kelishdan oldin bilish kerak bo‘lgan qoidalar.', ru: 'Правила, которые стоит знать до приезда.', en: 'The rules worth knowing before you arrive.' }],
+  ['/request/#status', 'list', { uz: 'So‘rov holatini ko‘rish', ru: 'Узнать статус заявки', en: 'Check a request' }, { uz: 'So‘rov kodini kiriting va javob holatini biling.', ru: 'Введите код заявки и узнайте, что с ней.', en: 'Enter your request code to see where it stands.' }],
+];
+const faq: [L, L][] = [
+  [{ uz: 'Saytda pul to‘laymanmi?', ru: 'Нужно ли платить на сайте?', en: 'Do I pay on this site?' }, { uz: 'Yo‘q. Saytda to‘lov olinmaydi. Avval bo‘sh joy va aniq narx tasdiqlanadi.', ru: 'Нет. Сайт не принимает оплату. Сначала подтверждают наличие мест и точную цену.', en: 'No. The site takes no payment. Availability and the exact price are confirmed first.' }],
+  [{ uz: 'Ko‘rsatilgan narx aniqmi?', ru: 'Это точная цена?', en: 'Is the price exact?' }, { uz: 'Bu taxminiy hisob. Unga turar joy, yo‘l, ovqat va kirish chiptalari kiradi, xalqaro reys kirmaydi.', ru: 'Это ориентир. В него входят жильё, дорога, еда и входные билеты, международный перелёт не входит.', en: 'It is an estimate. It covers rooms, transport, food and entrance tickets, but not international flights.' }],
+  [{ uz: 'Tayyor yo‘nalishni o‘zgartirsam bo‘ladimi?', ru: 'Можно изменить готовый маршрут?', en: 'Can I change a ready-made route?' }, { uz: 'Ha. «O‘zimga moslash» tugmasini bosing: shahar qo‘shish, kunlar va odam sonini o‘zgartirish mumkin.', ru: 'Да. Нажмите «Изменить под себя»: можно добавить город, поменять дни и число людей.', en: 'Yes. Press “Adjust it” to add places or change the days and the number of people.' }],
+  [{ uz: 'So‘rovim qayerga yetganini qanday bilaman?', ru: 'Как узнать, что с моей заявкой?', en: 'How do I know where my request stands?' }, { uz: 'So‘rov yuborganda 8 belgili kod olasiz. Uni «So‘rov holati» bo‘limiga kiriting.', ru: 'При отправке вы получите код из 8 знаков. Введите его в разделе «Статус заявки».', en: 'You get an 8-character code when you send it. Enter it under “Request status”.' }],
+  [{ uz: 'Qaysi oyda kelgan yaxshi?', ru: 'Когда лучше приезжать?', en: 'When is the best time to come?' }, { uz: 'Aprel–may va sentyabr–oktyabr eng qulay, lekin poyezd chiptalari ham shu paytda tez tugaydi. Har bir shahar sahifasida o‘z vaqti yozilgan.', ru: 'Удобнее всего апрель–май и сентябрь–октябрь, но и билеты на поезда тогда раскупают быстрее. Лучшее время указано на странице каждого города.', en: 'April–May and September–October are the most comfortable, though train tickets also sell out faster then. Each place has its own best time on its page.' }],
+];
+const mosaic = [[PHOTOS.shahiZinda, 'samarkand'], [PHOTOS.khivaGate, 'khiva'], [PHOTOS.yurts, 'nurata']] as const;
 ---
 <Layout lang={lang} path="/" title={T.title[lang]} description={T.desc[lang]} night>
   <section class="hero on-night">
+    <div class="wrap top">
+      <div class="text">
+        <h1>{T.h1[lang]}</h1>
+        <p class="lead">{T.lead[lang]}</p>
+        <p class="row">
+          <a class="btn big" href={href(lang, '/planner/')}><Icon name="route" />{UI.planner[lang]}</a>
+          <a class="btn plain big" href="#routes">{T.ready[lang]}</a>
+        </p>
+      </div>
+      <ul class="mosaic">
+        {mosaic.map(([p, city], i) => (
+          <li><a href={href(lang, `/cities/${city}/`)}><Photo photo={p} lang={lang} decorative eager={i === 0} sizes={i ? '(max-width: 54rem) 46vw, 17rem' : '(max-width: 54rem) 92vw, 36rem'} /><span>{p.alt[lang]}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="services">
     <div class="wrap">
-      <h1>{T.h1[lang]}</h1>
-      <p class="lead">{T.lead[lang]}</p>
+      <h2>{T.needH[lang]}</h2>
+      <ul>
+        {services.map(([p, icon, h, d]) => <li><a href={href(lang, p)}><Icon name={icon} /><strong>{h[lang]}</strong><span>{d[lang]}</span></a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2>{T.citiesH[lang]}</h2>
+    <p class="lead">{T.citiesLead[lang]}</p>
+    <CityCards lang={lang} swipe />
+  </section>
+
+  <section class="draw on-night">
+    <div class="wrap">
+      <h2>{T.drawH[lang]}</h2>
+      <p class="lead">{T.drawLead[lang]}</p>
     </div>
     <RouteStrip lang={lang} />
   </section>
 
-  <section class="section wrap tale">
-    <h2>{T.taleH[lang]}</h2>
-    <p>{T.tale[lang]}</p>
-  </section>
-
-  <section class="wrap tours">
-    <h2>{T.toursH[lang]}</h2>
+  <section class="wrap block" id="routes">
+    <h2>{T.ready[lang]}</h2>
     <p class="lead">{T.toursLead[lang]}</p>
-    <TourList lang={lang} />
+    <TourList lang={lang} swipe />
   </section>
 
-  <section class="section wrap">
-    <h2>{T.howH[lang]}</h2>
-    <ol class="steps">
-      {steps.map(([h, p], i) => <li><span class="num" aria-hidden="true">{i + 1}</span><h3>{h[lang]}</h3><p>{p[lang]}</p></li>)}
-    </ol>
-    <a class="btn" href={href(lang, '/planner/')}>{UI.planner[lang]}</a>
-  </section>
-
-  <section class="tips section">
+  <section class="how">
     <div class="wrap">
-      <h2>{T.tipsH[lang]}</h2>
-      <ul>
-        {tips.map(([p, h, d]) => <li><h3><a href={href(lang, p)}>{h[lang]}</a></h3><p>{d[lang]}</p></li>)}
-      </ul>
+      <h2>{T.howH[lang]}</h2>
+      <ol>
+        {steps.map(([icon, h, p], i) => <li><Icon name={icon} /><h3>{i + 1}. {h[lang]}</h3><p>{p[lang]}</p></li>)}
+      </ol>
+      <a class="btn big" href={href(lang, '/planner/')}><Icon name="route" />{UI.planner[lang]}</a>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2>{T.tipsH[lang]}</h2>
+    <ul class="links">
+      {tips.map(([p, icon, h, d]) => <li><a href={href(lang, p)}><Icon name={icon} /><span><strong>{h[lang]}</strong><br />{d[lang]}</span></a></li>)}
+    </ul>
+  </section>
+
+  <section class="wrap duo">
+    <div class="faq">
+      <h2>{T.faqH[lang]}</h2>
+      {faq.map(([q, a]) => <details><summary>{q[lang]}</summary><p>{a[lang]}</p></details>)}
+    </div>
+    <div class="tale">
+      <div class="pic"><Photo photo={PHOTOS.ark} lang={lang} sizes="(max-width: 54rem) 92vw, 30rem" /></div>
+      <h2>{T.taleH[lang]}</h2>
+      <p>{T.tale[lang]}</p>
+    </div>
+  </section>
+
+  <section class="end on-night">
+    <div class="wrap">
+      <div>
+        <h2>{T.endH[lang]}</h2>
+        <p class="lead">{T.endLead[lang]}</p>
+      </div>
+      <p class="row">
+        <a class="btn big" href={href(lang, '/request/')}><Icon name="send" />{UI.request[lang]}</a>
+        <a class="btn plain big" href={href(lang, '/planner/')}>{UI.planner[lang]}</a>
+      </p>
     </div>
   </section>
 </Layout>
 
 <style>
-  .hero { padding-top: clamp(1.5rem, 4vw, 3rem); overflow: hidden; }
-  .hero h1 { max-width: 17ch; }
-  .hero .lead { margin-block: 1rem 0.5rem; max-width: 46ch; }
-  .tale { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 4rem; align-items: start; }
-  .tale h2 { color: var(--turq-ink); }
-  .tale p { font-size: 1.12rem; }
-  .tours .lead { margin: 0.6rem 0 1.5rem; }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-block: 2rem 2.5rem; }
-  .num { font: 900 3.2rem/1 var(--display); color: var(--turq); font-variant-numeric: lining-nums; }
-  .steps h3 { margin-block: 0.5rem 0.4rem; }
-  .tips { background: var(--clay); }
-  .tips ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 2rem; }
-  .tips h3 { margin-bottom: 0.4rem; }
-  @media (max-width: 48rem) { .tale, .steps, .tips ul { grid-template-columns: 1fr; } }
+  .big { min-height: 3.5rem; padding-inline: 1.6rem; font-size: 1.1rem; }
+  .top { display: grid; grid-template-columns: 1fr 1.15fr; gap: 3rem; align-items: center; padding-block: clamp(1.25rem, 3vw, 2.5rem) 3.5rem; }
+  .hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.6rem); }
+  .hero .lead { margin-block: 1.1rem 1.7rem; }
+  .mosaic { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .mosaic li { aspect-ratio: 3 / 2; }
+  .mosaic li:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+  .mosaic a { position: relative; display: block; height: 100%; border-radius: 8px; overflow: hidden; }
+  .mosaic span { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.8rem; background: var(--night); color: #fff; font-size: 0.9rem; border-radius: 0 8px 0 0; }
+  .mosaic a:hover span { text-decoration: underline; }
+
+  .services { background: var(--clay); padding-block: 2.5rem 2.75rem; }
+  .services h2 { font-size: 1.9rem; margin-bottom: 1.2rem; }
+  .services ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8rem; }
+  .services a { display: grid; align-content: start; gap: 0.15rem; height: 100%; padding: 1.1rem 1rem; background: #fff; border-radius: 8px; text-decoration: none; line-height: 1.35; transition: background 0.15s, color 0.15s; }
+  .services a:hover { background: var(--night); color: #fff; }
+  .services a:hover span { color: #cfdaf7; }
+  .services :global(.icon) { width: 2.4rem; height: 2.4rem; margin-bottom: 0.6rem; color: var(--pom); }
+  .services a:hover :global(.icon) { color: var(--clay); }
+  .services strong { font-size: 1.08rem; }
+  .services span { font-size: 0.9rem; color: var(--soft); }
+
+  .block { padding-block: clamp(3rem, 7vw, 5rem); scroll-margin-top: 1rem; }
+  .block > .lead { margin: 0.6rem 0 1.75rem; }
+  .draw { padding-top: clamp(2.5rem, 5vw, 4rem); overflow: hidden; }
+  .draw .lead { margin-block: 0.7rem 0.5rem; }
+
+  .how { background: #fff; padding-block: clamp(3rem, 6vw, 4.5rem); }
+  .how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-block: 2rem 2.25rem; }
+  .how li :global(.icon) { width: 3rem; height: 3rem; color: var(--turq-ink); stroke-width: 1.5; }
+  .how h3 { margin-block: 0.7rem 0.4rem; }
+
+  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 1.75rem; }
+  .links a { display: flex; gap: 1rem; height: 100%; padding: 1.25rem; background: #fff; border-radius: 8px; text-decoration: none; line-height: 1.45; }
+  .links a:hover strong { text-decoration: underline; }
+  .links :global(.icon) { width: 2.1rem; height: 2.1rem; color: var(--pom); }
+
+  .duo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem 4rem; align-items: start; padding-bottom: clamp(3rem, 7vw, 5rem); }
+  .faq h2 { margin-bottom: 1.2rem; }
+  .faq details { border-top: 1px solid var(--rule); }
+  .faq details:last-child { border-bottom: 1px solid var(--rule); }
+  .faq summary { padding: 1rem 0; font-weight: 600; font-size: 1.1rem; cursor: pointer; }
+  .faq details p { padding: 0 0 1.2rem 1.1rem; }
+  .tale h2 { font-size: 1.9rem; margin-block: 1.3rem 0.7rem; }
+  .tale .pic { aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; }
+
+  .end .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding-block: 3.5rem 1.5rem; }
+  .end .lead { margin-top: 0.7rem; }
+
+  @media (max-width: 64rem) { .services ul { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 54rem) { .top, .duo, .how ol, .links { grid-template-columns: 1fr; } .top { gap: 2rem; padding-bottom: 2.5rem; } .how ol { gap: 1.75rem; } }
+  @media (max-width: 34rem) {
+    .services ul { grid-template-columns: 1fr 1fr; }
+    .hero .btn, .end .btn { flex: 1 1 100%; }
+    .mosaic span { font-size: 0.78rem; line-height: 1.3; }
+  }
 </style>

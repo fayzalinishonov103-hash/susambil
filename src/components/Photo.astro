@@ -1,0 +1,12 @@
+---
+import { Image } from 'astro:assets';
+import { image, type Photo } from '../content/photos.ts';
+import type { Lang } from '../lib/i18n.ts';
+
+interface Props { photo: Photo; lang: Lang; sizes: string; eager?: boolean; decorative?: boolean }
+const { photo, lang, sizes, eager = false, decorative = false } = Astro.props;
+const src = image(photo);
+const widths = [360, 640, src.width].filter((w, i, all) => w <= src.width && all.indexOf(w) === i);
+---
+<Image class="photo" src={src} alt={decorative ? '' : photo.alt[lang]} widths={widths} sizes={sizes} quality={72}
+  loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} />

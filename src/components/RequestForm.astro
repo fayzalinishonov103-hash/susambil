@@ -1,4 +1,5 @@
 ---
+import Icon, { type IconName } from './Icon.astro';
 import { UI } from '../content/ui.ts';
 import { href, type L, type Lang } from '../lib/i18n.ts';
 
@@ -31,13 +32,13 @@ const T = {
   eBad: { uz: 'Ma’lumotlardan biri qabul qilinmadi. Sana va raqamlarni tekshiring.', ru: 'Одно из полей не принято. Проверьте дату и цифры.', en: 'One of the fields was not accepted. Check the date and the numbers.' },
   eNet: { uz: 'So‘rov yuborilmadi. Internetni tekshirib, qayta bosing. Yozganlaringiz saqlanib turibdi.', ru: 'Заявка не отправлена. Проверьте интернет и нажмите ещё раз. Всё, что вы написали, на месте.', en: 'The request was not sent. Check your connection and press the button again. What you wrote is still here.' },
 } satisfies Record<string, L>;
-const kinds: [string, L][] = [
-  ['trip', { uz: 'To‘liq sayohat', ru: 'Поездка целиком', en: 'A whole trip' }],
-  ['hotel', { uz: 'Mehmonxona', ru: 'Отель', en: 'Hotel' }],
-  ['train', { uz: 'Poyezd chiptasi', ru: 'Билет на поезд', en: 'Train ticket' }],
-  ['transfer', { uz: 'Transfer', ru: 'Трансфер', en: 'Transfer' }],
-  ['guide', { uz: 'Gid', ru: 'Гид', en: 'Guide' }],
-  ['other', { uz: 'Boshqa', ru: 'Другое', en: 'Something else' }],
+const kinds: [string, IconName, L][] = [
+  ['trip', 'route', { uz: 'To‘liq sayohat', ru: 'Поездка целиком', en: 'A whole trip' }],
+  ['hotel', 'bed', { uz: 'Mehmonxona', ru: 'Отель', en: 'Hotel' }],
+  ['train', 'train', { uz: 'Poyezd chiptasi', ru: 'Билет на поезд', en: 'Train ticket' }],
+  ['transfer', 'car', { uz: 'Transfer', ru: 'Трансфер', en: 'Transfer' }],
+  ['guide', 'guide', { uz: 'Gid', ru: 'Гид', en: 'Guide' }],
+  ['other', 'chat', { uz: 'Boshqa', ru: 'Другое', en: 'Something else' }],
 ];
 const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eContact', 'eMany', 'eBad', 'eNet', 'contact', 'email'] as const).map((k) => [k, T[k][lang]]));
 ---
@@ -46,8 +47,8 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
     {partner ? <input type="hidden" name="kind" value="partner" /> : (
       <fieldset>
         <legend>{T.kind[lang]}</legend>
-        <div class="seg">
-          {kinds.map(([v, l], i) => <label><input type="radio" name="kind" value={v} checked={i === 0} /><span>{l[lang]}</span></label>)}
+        <div class="seg kinds">
+          {kinds.map(([v, icon, l], i) => <label><input type="radio" name="kind" value={v} checked={i === 0} /><span><Icon name={icon} />{l[lang]}</span></label>)}
         </div>
       </fieldset>
     )}
@@ -194,6 +195,10 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
 </script>
 
 <style>
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  .kinds span { gap: 0.6rem; min-height: 3.5rem; height: 100%; line-height: 1.25; }
+  .kinds :global(.icon) { color: var(--pom); }
+  .kinds input:checked + span :global(.icon) { color: var(--clay); }
   form { display: grid; gap: 1.6rem; }
   .attached { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.1rem 1.3rem; background: #fff; border-left: 4px solid var(--turq); }
   summary { cursor: pointer; font-weight: 600; padding-block: 0.6rem; }

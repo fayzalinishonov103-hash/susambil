@@ -1,0 +1,13 @@
+---
+import Photo from './Photo.astro';
+import type { CityId } from '../content/cities.ts';
+import { COVER } from '../content/photos.ts';
+import { scene } from '../lib/scenes.ts';
+import type { Lang } from '../lib/i18n.ts';
+
+/** The photo of a place, or its drawing when there is no free photo of it. */
+interface Props { city: CityId; lang: Lang; sizes: string; eager?: boolean; decorative?: boolean }
+const { city, ...rest } = Astro.props;
+const photo = COVER[city];
+---
+{photo ? <Photo photo={photo} {...rest} /> : <div class="drawing" set:html={scene(city)} />}

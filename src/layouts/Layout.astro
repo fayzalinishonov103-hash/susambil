@@ -2,13 +2,15 @@
 import '../styles/global.css';
 import golos from '@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2?url';
 import { LANGS, LANG_NAMES, href, type Lang } from '../lib/i18n.ts';
+import Icon, { type IconName } from '../components/Icon.astro';
 import { UI } from '../content/ui.ts';
 import { CURRENCIES, CURRENCY_LABEL, defaultCurrency } from '../lib/money.ts';
 
-interface Props { lang: Lang; path: string; title: string; description: string; noindex?: boolean; night?: boolean }
-const { lang, path, title, description, noindex = false, night = false } = Astro.props;
+interface Props { lang: Lang; path: string; title: string; description: string; noindex?: boolean; night?: boolean; tabs?: boolean }
+const { lang, path, title, description, noindex = false, night = false, tabs = true } = Astro.props;
 const url = (l: Lang) => new URL(href(l, path), Astro.site).href;
 const nav = [['cities', '/cities/'], ['tours', '/tours/'], ['trains', '/trains/'], ['tips', '/tips/']] as const;
+const tabBar: [IconName, keyof typeof UI, string][] = [['home', 'home', '/'], ['pin', 'cities', '/cities/'], ['route', 'planner', '/planner/'], ['send', 'request', '/request/']];
 const current = (p: string) => (path.startsWith(p) ? 'page' : undefined);
 const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
 ---
@@ -70,7 +72,7 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
           <a class="logo" href={href(lang, '/')}>Susambil</a>
           <p>{UI.footer[lang]}</p>
         </div>
-        <nav aria-label="Susambil">
+        <nav aria-label={UI.footerNav[lang]}>
           {nav.map(([key, p]) => <a href={href(lang, p)}>{UI[key][lang]}</a>)}
         </nav>
         <nav aria-label={UI.request[lang]}>
@@ -78,9 +80,15 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
           <a href={`${href(lang, '/request/')}#status`}>{UI.status[lang]}</a>
           <a href={href(lang, '/partners/')}>{UI.partners[lang]}</a>
           <a href={href(lang, '/privacy/')}>{UI.privacy[lang]}</a>
+          <a href={href(lang, '/credits/')}>{UI.credits[lang]}</a>
         </nav>
       </div>
     </footer>
+    {tabs && (
+      <nav class="tabs no-print" aria-label={UI.mainNav[lang]}>
+        {tabBar.map(([icon, key, p]) => <a href={href(lang, p)} aria-current={path === p ? 'page' : undefined}><Icon name={icon} /><span>{(UI[key] as Record<Lang, string>)[lang]}</span></a>)}
+      </nav>
+    )}
   </body>
 </html>
 
@@ -124,7 +132,13 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
   .foot { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2.5rem; padding-block: 3.5rem; }
   .foot p { color: #cfdaf7; max-width: 36ch; }
   .foot nav a { display: block; padding: 0.35rem 0; }
+  /* phones and tablets: the four main places are always one tap away */
+  .tabs { display: none; }
   @media (max-width: 60rem) {
+    .tabs { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); background: #fff; color: var(--ink); border-top: 1px solid var(--rule); }
+    .tabs a { display: grid; justify-items: center; align-content: center; gap: 0.15rem; min-height: 3.9rem; padding: 0.35rem 0.2rem; font-size: 0.78rem; line-height: 1.15; text-align: center; text-decoration: none; }
+    .tabs a[aria-current] { color: var(--pom); font-weight: 600; text-decoration: none; }
+    .site-foot:has(+ .tabs) { padding-bottom: 4.5rem; }
     .wide, .plan { display: none; }
     .menu { display: block; }
     .bar { gap: 1.1rem; }

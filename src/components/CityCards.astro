@@ -1,0 +1,32 @@
+---
+import CityPicture from './CityPicture.astro';
+import { CITIES } from '../content/cities.ts';
+import { UI } from '../content/ui.ts';
+import { href, nights, type Lang } from '../lib/i18n.ts';
+
+interface Props { lang: Lang; level?: 'h2' | 'h3'; swipe?: boolean }
+const { lang, level: Heading = 'h3', swipe = false } = Astro.props;
+---
+<ul class:list={['cards', { swipe }]}>
+  {CITIES.map((c) => (
+    <li class="card">
+      <a class="pic" href={href(lang, `/cities/${c.id}/`)} tabindex="-1" aria-hidden="true"><CityPicture city={c.id} lang={lang} decorative sizes="(max-width: 40rem) 92vw, (max-width: 64rem) 46vw, 18rem" /></a>
+      <div class="body">
+        <Heading>{c.name[lang]}</Heading>
+        <p>{c.tagline[lang]}</p>
+        <p class="small">{UI.atLeast[lang]} {nights(lang, c.nights)}</p>
+        <p class="row">
+          <a class="btn small-btn" href={`${href(lang, '/planner/')}?add=${c.id}-${c.nights}`} aria-label={`${UI.add[lang]}: ${c.name[lang]}`}>{UI.add[lang]}</a>
+          <a class="btn plain small-btn" href={href(lang, `/cities/${c.id}/`)} aria-label={`${UI.details[lang]}: ${c.name[lang]}`}>{UI.details[lang]}</a>
+        </p>
+      </div>
+    </li>
+  ))}
+</ul>
+<style>
+  .row { flex-wrap: nowrap; gap: 0.5rem; }
+  .small-btn { padding-inline: 0.6rem; font-size: 0.9rem; flex: 1 1 auto; white-space: nowrap; }
+  .cards { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 64rem) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 40rem) { .cards { grid-template-columns: 1fr; } }
+</style>

@@ -1,5 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import { PHOTOS } from '../../content/photos.ts';
 import { cityById } from '../../content/cities.ts';
 import { href, langParams, type L, type Lang } from '../../lib/i18n.ts';
 import { EDGES, UZS_PER_USD } from '../../lib/plan.ts';
@@ -34,6 +37,7 @@ const n = (v: number) => v.toLocaleString('ru-RU').replaceAll(',', ' ');
 <Layout lang={lang} path="/trains/" title={T.title[lang]} description={T.lead[lang]}>
   <div class="wrap">
     <div class="page-head"><h1>{T.title[lang]}</h1><p class="lead">{T.lead[lang]}</p></div>
+    <figure><div><Photo photo={PHOTOS.station} lang={lang} eager decorative sizes="(max-width: 75rem) 92vw, 72rem" /></div><figcaption class="small">{PHOTOS.station.alt[lang]}</figcaption></figure>
     <table>
       <thead><tr><th scope="col">{T.from[lang]}</th><th scope="col">{T.time[lang]}</th><th scope="col">{T.fare[lang]}</th></tr></thead>
       <tbody>
@@ -47,7 +51,7 @@ const n = (v: number) => v.toLocaleString('ru-RU').replaceAll(',', ' ');
       </tbody>
     </table>
     <p class="small note">{T.checked[lang]}</p>
-    <p class="actions"><a class="btn" href={`${href(lang, '/request/')}?kind=train`}>{T.ask[lang]}</a> <a class="btn plain" href="https://eticket.uzrailpass.uz" rel="noopener">{T.official[lang]}</a></p>
+    <p class="actions"><a class="btn" href={`${href(lang, '/request/')}?kind=train`}><Icon name="train" />{T.ask[lang]}</a> <a class="btn plain" href="https://eticket.uzrailpass.uz" rel="noopener">{T.official[lang]}</a></p>
     <section class="section">
       <h2>{T.good[lang]}</h2>
       <ul>{facts.map(([h, p]) => <li><h3>{h[lang]}</h3><p>{p[lang]}</p></li>)}</ul>
@@ -55,6 +59,10 @@ const n = (v: number) => v.toLocaleString('ru-RU').replaceAll(',', ' ');
   </div>
 </Layout>
 <style>
+  figure { margin: 0 0 2.5rem; }
+  figure div { height: clamp(11rem, 26vw, 19rem); border-radius: 8px; overflow: hidden; }
+  figure :global(.photo) { object-position: 50% 12%; }
+  figcaption { margin-top: 0.5rem; }
   table { width: 100%; border-collapse: collapse; }
   thead th { font-size: 0.92rem; font-weight: 500; color: var(--soft); text-align: left; padding-bottom: 0.7rem; border-bottom: 3px solid var(--ink); }
   tbody :is(th, td) { padding: 1rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-variant-numeric: tabular-nums; }

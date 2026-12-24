@@ -1,5 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import CityPicture from '../../components/CityPicture.astro';
+import Icon from '../../components/Icon.astro';
 import { CITIES } from '../../content/cities.ts';
 import { UI } from '../../content/ui.ts';
 import { langParams, href, nights, people, type L, type Lang } from '../../lib/i18n.ts';
@@ -23,7 +25,7 @@ const T = {
   more: { uz: 'Ko‘paytirish', ru: 'Больше', en: 'More' },
 } satisfies Record<string, L>;
 ---
-<Layout lang={lang} path="/planner/" title={UI.planner[lang]} description={T.lead[lang]}>
+<Layout lang={lang} path="/planner/" tabs={false} title={UI.planner[lang]} description={T.lead[lang]}>
   <div class="wrap">
     <div class="page-head no-print"><h1>{UI.planner[lang]}</h1><p class="lead">{T.lead[lang]}</p></div>
     <div class="cols" id="planner" data-lang={lang} data-copied={T.copied[lang]} data-copyfail={T.copyFail[lang]}>
@@ -33,7 +35,7 @@ const T = {
           <ul>
             {CITIES.map((c) => (
               <li data-row={c.id}>
-                <label><input type="checkbox" name="city" value={c.id} /><span>{c.name[lang]}</span></label>
+                <label><input type="checkbox" name="city" value={c.id} /><span class="thumb"><CityPicture city={c.id} lang={lang} decorative sizes="5rem" /></span><span>{c.name[lang]}</span></label>
                 <div class="stepper" role="group" aria-label={c.name[lang]} data-default={c.nights} hidden>
                   <button type="button" data-step="-1" aria-label={T.less[lang]}>−</button>
                   <output>{nights(lang, c.nights)}</output>
@@ -69,7 +71,7 @@ const T = {
           <table class="costs"><tbody></tbody></table>
           <p class="small">{UI.priceNote[lang]}</p>
           <div class="actions no-print">
-            <a class="btn" id="send" href={href(lang, '/request/')}>{T.send[lang]}</a>
+            <a class="btn" id="send" href={href(lang, '/request/')}><Icon name="send" />{T.send[lang]}</a>
             <button type="button" class="btn plain" id="share">{T.share[lang]}</button>
             <button type="button" class="btn plain" id="print">{T.print[lang]}</button>
           </div>
@@ -91,7 +93,7 @@ const T = {
   import { buildPlan, decodeStops, encodeStops, type Level } from '../../lib/plan.ts';
   import { costsHtml, daysHtml } from '../../lib/days.ts';
   import { moneyHtml, savedCurrency } from '../../lib/money.ts';
-  import { saveDraft } from '../../lib/draft.ts';
+  import { loadDraft, saveDraft } from '../../lib/draft.ts';
 
   const root = document.querySelector<HTMLElement>('#planner')!;
   const lang = root.dataset.lang as Lang;
@@ -99,11 +101,15 @@ const T = {
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const query = new URLSearchParams(location.search);
 
-  const chosen = new Map(decodeStops(query.get('r')).map((s) => [s.city, s.nights]));
-  let count = Math.min(20, Math.max(1, Math.round(Number(query.get('p'))) || 2));
-  const level = query.get('l');
+  // "Add to plan" links use ?add= and keep what is already in this tab's plan; ?r= is a complete plan.
+  const added = decodeStops(query.get('add'));
+  const kept = added.length ? loadDraft() : null;
+  const stops = added.length ? [...(kept?.stops ?? []), ...added.filter((a) => !kept?.stops.some((s) => s.city === a.city))] : decodeStops(query.get('r'));
+  const chosen = new Map(stops.map((s) => [s.city, s.nights]));
+  let count = Math.min(20, Math.max(1, Math.round(Number(query.get('p') ?? kept?.people)) || 2));
+  const level = query.get('l') ?? kept?.level;
   if (level === 'budget' || level === 'high') form.querySelector<HTMLInputElement>(`[value=${level}]`)!.checked = true;
-  form.guide.checked = query.get('g') === '1';
+  form.guide.checked = query.get('g') === '1' || kept?.guide === true;
 
   const setStepper = (el: HTMLElement, value: number, max: number, text: string) => {
     el.querySelector('output')!.textContent = text;
@@ -182,6 +188,8 @@ const T = {
   form li { display: flex; align-items: center; justify-content: space-between; min-height: 3.6rem; border-bottom: 1px solid var(--rule); }
   form li label, .check { display: flex; align-items: center; gap: 0.8rem; flex: 1; min-height: 3.4rem; cursor: pointer; }
   [type='checkbox'] { width: 1.4rem; height: 1.4rem; accent-color: var(--pom); flex: none; }
+  .thumb { flex: none; width: 4.5rem; height: 3rem; border-radius: 5px; overflow: hidden; }
+  form li { padding-block: 0.3rem; }
   .stepper { margin-block: 0.35rem; }
   .out > h2 { margin-bottom: 1rem; }
   .empty { padding: 2rem; border: 2px dashed #8c9abf; border-radius: 6px; }
@@ -198,6 +206,11 @@ const T = {
     .dock p { line-height: 1.3; }
     .dock .count { display: block; }
     .dock .btn { flex: none; padding-inline: 1.1rem; }
+  }
+  @media (max-width: 34rem) {
+    form li { flex-wrap: wrap; }
+    form li label { flex-basis: 100%; }
+    form li .stepper { margin: 0 0 0.6rem 2.2rem; }
   }
   @media print { .cols { display: block; } }
 </style>
