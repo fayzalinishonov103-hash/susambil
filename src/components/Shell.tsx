@@ -22,12 +22,13 @@ export function Shell({ children }: { children: ReactNode }) {
     ['/planner/', t('Aqlli reja', 'Умный план', 'Smart planner')], ['/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['/about/', t('Biz haqimizda', 'О нас', 'About us')], ['/contact/', t('Aloqa', 'Контакты', 'Contact')],
     ['/partners/', t('Hamkorlik', 'Партнёрам', 'For partners')], ['/tips/', t('Foydali maslahatlar', 'Полезные советы', 'Travel tips')],
   ];
+  const icons: Record<string, IconName> = { '/destinations/': 'compass', '/transport/': 'train', '/hotels/': 'bed', '/tours/': 'spark', '/guides/': 'guide', '/hidden/': 'camel', '/routes/': 'signpost', '/when/': 'calendar', '/planner/': 'route', '/budget/': 'wallet', '/about/': 'info', '/contact/': 'chat', '/partners/': 'partner', '/tips/': 'tip' };
   const account = user ? { traveller: '/dashboard/', partner: '/partner/', admin: '/admin/' }[user.role] : '/login/';
   const accountName = user ? t('Kabinet', 'Кабинет', 'Dashboard') : t('Kirish', 'Войти', 'Sign in');
   const cur = (p: string) => (p !== '/' && path.startsWith(p) ? 'page' : path === p ? 'page' : undefined) as 'page' | undefined;
   const tabs: [IconName, string, string][] = [['home', '/', t('Asosiy', 'Главная', 'Home')], ['search', '/search/', t('Qidiruv', 'Поиск', 'Search')], ['route', '/planner/', t('Reja', 'План', 'Plan')], ['bag', '/trip/', t('Safarim', 'Поездка', 'My trip')], ['user', account, accountName]];
   const langLinks = <div className="flex" role="group" aria-label={t('Til', 'Язык', 'Language')}>{LANGS.map((l) => <Link key={l} to={href(l, path) + search} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined} className="px-2 py-2.5 text-sm uppercase aria-[current]:font-bold aria-[current]:text-gold">{l}</Link>)}</div>;
-  const money = <div className="flex overflow-hidden rounded-lg border border-white/40" role="group" aria-label={t('Valyuta', 'Валюта', 'Currency')}>{(['UZS', 'USD'] as const).map((c) => <button key={c} type="button" title={c} aria-pressed={currency === c} onClick={() => setCurrency(c)} className="min-h-9 px-2.5 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-pine-deep">{c === 'USD' ? '$' : UZS_LABEL[lang]}</button>)}</div>;
+  const money = <div className="inline-flex overflow-hidden rounded-lg border border-white/40" role="group" aria-label={t('Valyuta', 'Валюта', 'Currency')}>{(['UZS', 'USD'] as const).map((c) => <button key={c} type="button" title={c} aria-pressed={currency === c} onClick={() => setCurrency(c)} className="min-h-9 px-2.5 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-pine-deep">{c === 'USD' ? '$' : UZS_LABEL[lang]}</button>)}</div>;
 
   return (
     <>
@@ -50,7 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <div id="menu" hidden={!open} className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-white/15 pb-24 xl:pb-6">
           <nav className="wrap grid grid-cols-2 gap-x-5 py-2 md:gap-x-8 md:py-4 lg:grid-cols-3" aria-label={t('Barcha bo‘limlar', 'Все разделы', 'All sections')}>
-            {[...main, ...more].map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="border-b border-white/10 py-2.5 font-display text-xl md:text-2xl hover:text-gold aria-[current]:text-gold">{name}</A>)}
+            {[...main, ...more].map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="flex items-center gap-3 border-b border-white/10 py-2.5 font-display text-xl leading-tight md:text-2xl hover:text-gold aria-[current]:text-gold"><Icon name={icons[p]} look="duo" className="size-7! text-gold" />{name}</A>)}
           </nav>
           <div className="wrap pt-2 md:hidden">{money}</div>
         </div>
@@ -68,7 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <nav className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label={t('Tezkor menyu', 'Быстрое меню', 'Quick menu')}>
-        {tabs.map(([icon, p, name]) => <A key={icon} to={p} aria-current={cur(p)} className="relative grid min-h-16 content-center justify-items-center gap-0.5 text-[0.8rem] aria-[current]:font-semibold aria-[current]:text-pine"><Icon name={icon} />{name}{icon === 'bag' && trip.length > 0 && <span className="absolute top-1.5 left-1/2 ml-2 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-pine-deep">{trip.length}</span>}</A>)}
+        {tabs.map(([icon, p, name]) => <A key={icon} to={p} aria-current={cur(p)} className="relative grid min-h-16 content-center justify-items-center gap-0.5 text-[0.8rem] aria-[current]:font-semibold aria-[current]:text-pine"><Icon name={icon} look={cur(p) ? 'fill' : 'line'} className="size-7!" />{name}{icon === 'bag' && trip.length > 0 && <span className="absolute top-1.5 left-1/2 ml-2 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-pine-deep">{trip.length}</span>}</A>)}
       </nav>
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-36 z-40 grid justify-items-center px-4 md:bottom-8">{toast && <p className="rounded-lg bg-pine-deep px-5 py-3 text-white shadow-lg ring-1 ring-gold">{toast}</p>}</div>
     </>

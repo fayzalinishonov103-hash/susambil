@@ -79,9 +79,9 @@ export function CityPage({ id }: { id: string }) {
         </section>
         {photos.length > 0 && <ul className={`max-sm:scroll-x max-sm:-mx-4 max-sm:px-4 sm:grid sm:gap-4 ${photos.length > 1 ? 'sm:grid-cols-2' : ''} ${photos.length > 2 ? 'lg:grid-cols-3' : ''}`}>{photos.map((p) => <li key={p.file} className="aspect-[3/2] max-h-[28rem] w-full flex-none overflow-hidden rounded-xl"><Picture photo={p} sizes={photos.length > 1 ? undefined : '78rem'} /></li>)}</ul>}
         <section className="grid gap-5 rounded-xl bg-sand-soft p-5 md:grid-cols-3 md:gap-8 md:p-10">
-          <div><h3>{t('Qachon borish', 'Когда ехать', 'When to go')}</h3><p className="mt-2">{tx(c.when)}</p><A to="/when/" className="link mt-1 inline-block py-1.5">{t('Oylar bo‘yicha', 'По месяцам', 'Month by month')}</A></div>
-          <div><h3>{t('Nima yeyish', 'Что попробовать', 'What to eat')}</h3><p className="mt-2">{tx(c.food)}</p></div>
-          <div><h3>{t('Qancha vaqt', 'Сколько времени', 'How long')}</h3><p className="mt-2">{t('Shoshmasdan ko‘rish uchun', 'Чтобы посмотреть не спеша', 'To see it without rushing')}: {nights(lang, c.nights)}.</p></div>
+          <div><Icon name="calendar" look="duo" className="mb-2 size-9! text-pine" /><h3>{t('Qachon borish', 'Когда ехать', 'When to go')}</h3><p className="mt-2">{tx(c.when)}</p><A to="/when/" className="link mt-1 inline-block py-1.5">{t('Oylar bo‘yicha', 'По месяцам', 'Month by month')}</A></div>
+          <div><Icon name="food" look="duo" className="mb-2 size-9! text-pine" /><h3>{t('Nima yeyish', 'Что попробовать', 'What to eat')}</h3><p className="mt-2">{tx(c.food)}</p></div>
+          <div><Icon name="clock" look="duo" className="mb-2 size-9! text-pine" /><h3>{t('Qancha vaqt', 'Сколько времени', 'How long')}</h3><p className="mt-2">{t('Shoshmasdan ko‘rish uchun', 'Чтобы посмотреть не спеша', 'To see it without rushing')}: {nights(lang, c.nights)}.</p></div>
         </section>
         {offers.length > 0 && <section><h2 className="mb-6">{t('Shu yerdagi takliflar', 'Предложения здесь', 'Offers here')}</h2><Grid items={offers} /></section>}
         <section><h2>{t('Shu joydan o‘tadigan marshrutlar', 'Маршруты через это место', 'Routes that stop here')}</h2><ul className="mt-5 flex flex-wrap gap-3">{TOURS.filter((r) => r.stops.some(([x]) => x === c.id)).map((r) => <li key={r.slug}><A className="btn btn-line" to={`/routes/${r.slug}/`}>{tx(r.name)}</A></li>)}<li><A className="btn btn-pine" to="/planner/">{t('O‘z marshrutim', 'Свой маршрут', 'My own route')}</A></li></ul></section>
@@ -98,7 +98,7 @@ export function Hidden() {
     <>
       <Head title="Hidden Uzbekistan" lead={t('Ommaviy marshrutlardan chetdagi qishloqlar, tabiat va meros. Har bir safar mahalliy ustalar, oilalar va gidlarga daromad keltiradi.', 'Сёла, природа и наследие в стороне от массовых маршрутов. Каждая поездка даёт доход местным мастерам, семьям и гидам.', 'Villages, nature and heritage away from the busy routes. Every trip brings income to local craftspeople, families and guides.')} />
       <div className="wrap py-5 md:py-14">
-        <Chips label={t('Turi', 'Тип', 'Type')} value={type} onChange={setType} options={[['all', t('Hammasi', 'Все', 'All')], ['nature', t('Tabiat', 'Природа', 'Nature')], ['village', t('Qishloqlar', 'Сёла', 'Villages')], ['heritage', t('Meros', 'Наследие', 'Heritage')]]} />
+        <Chips label={t('Turi', 'Тип', 'Type')} value={type} onChange={setType} options={[['all', t('Hammasi', 'Все', 'All')], ['nature', t('Tabiat', 'Природа', 'Nature'), 'mountains'], ['village', t('Qishloqlar', 'Сёла', 'Villages'), 'home'], ['heritage', t('Meros', 'Наследие', 'Heritage'), 'mosque']]} />
         <ul className="mt-5 grid gap-6 md:mt-8 md:gap-12">
           {HIDDEN.filter((h) => type === 'all' || h.type === type).map((h, i) => (
             <li key={h.id} className="grid grid-cols-[6rem_1fr] items-start gap-4 border-b border-line pb-6 md:grid-cols-2 md:items-center md:gap-12 md:border-0 md:pb-0">

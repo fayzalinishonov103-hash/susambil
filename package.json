@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir .ssr --emptyOutDir && node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts",
+    "icons": "node scripts/icons.mjs",
     "seed": "node scripts/seed.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "vite": "^8.4.6"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "^0.6.4",
+    "@phosphor-icons/core": "^2.1.1"
   }
 }

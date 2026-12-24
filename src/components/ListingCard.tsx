@@ -13,12 +13,12 @@ export function Price({ listing, big }: { listing: Listing; big?: boolean }) {
 export function Rating({ listing }: { listing: Listing }) {
   const { t } = useStore();
   if (!listing.rating) return <span className="text-mute">{t('Hali sharh yo‘q', 'Отзывов пока нет', 'No reviews yet')}</span>;
-  return <span className="font-semibold">★ {listing.rating} <span className="font-normal text-mute">({listing.reviews})</span></span>;
+  return <span className="inline-flex items-center gap-1.5 font-semibold"><Icon name="star" look="fill" className="size-5! text-gold" />{listing.rating} <span className="font-normal text-mute">({listing.reviews})</span></span>;
 }
 export function FavButton({ id, label, className = '' }: { id: string; label: string; className?: string }) {
   const { favorites, toggleFavorite, t } = useStore();
   const on = favorites.includes(id);
-  return <button type="button" aria-pressed={on} aria-label={`${t('Sevimlilar', 'Избранное', 'Favourite')}: ${label}`} onClick={() => toggleFavorite(id)} className={`grid size-11 place-items-center rounded-full bg-white text-pine shadow-sm ${className}`}><Icon name="heart" className={on ? 'fill-gold! stroke-gold-ink' : ''} /></button>;
+  return <button type="button" aria-pressed={on} aria-label={`${t('Sevimlilar', 'Избранное', 'Favourite')}: ${label}`} onClick={() => toggleFavorite(id)} className={`grid size-11 place-items-center rounded-full bg-white text-pine shadow-sm ${className}`}><Icon name="heart" look={on ? 'fill' : 'line'} className={on ? 'text-gold-ink' : ''} /></button>;
 }
 
 /** The partner's own cover photograph, or a picture of the city until there is one. */

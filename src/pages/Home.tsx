@@ -9,7 +9,7 @@ import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, CitySelect, DateField, Icon, Picture, Stepper, type IconName } from '../components/ui.tsx';
 import { CITIES } from '../content/cities.ts';
 import { HIDDEN } from '../content/hidden.ts';
-import { INTEREST } from '../content/labels.ts';
+import { INTEREST, INTEREST_ICON } from '../content/labels.ts';
 import { TOURS } from '../content/tours.ts';
 import { days, nights, people } from '../lib/i18n.ts';
 import { useStore } from '../lib/store.tsx';
@@ -60,7 +60,7 @@ function PlannerTeaser() {
         <div className="grid gap-5">
           <h2>{t('Qiziqishingizni ayting, reja tayyor', 'Скажите, что любите, и план готов', 'Tell us what you love, get a plan')}</h2>
           <div className="[&_.chip]:border-white/40 [&_.chip]:bg-transparent [&_.chip[aria-pressed=true]]:border-gold [&_.chip[aria-pressed=true]]:bg-gold [&_.chip[aria-pressed=true]]:text-pine-deep">
-            <Chips label={t('Qiziqishlar', 'Интересы', 'Interests')} options={INTERESTS.map((i) => [i, tx(INTEREST[i])])} wrap value={wants} onChange={(i) => setWants((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i]))} />
+            <Chips label={t('Qiziqishlar', 'Интересы', 'Interests')} options={INTERESTS.map((i) => [i, tx(INTEREST[i]), INTEREST_ICON[i]])} wrap value={wants} onChange={(i) => setWants((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i]))} />
           </div>
           <div className="[&_button]:text-ink"><Stepper value={length} onChange={setLength} min={3} max={14} text={days(lang, length)} label={t('Necha kun', 'Сколько дней', 'How many days')} /></div>
           <p className="text-lg text-white/85" aria-live="polite">{s.stops.map((x) => `${tx(CITIES.find((c) => c.id === x.city)!.name)} (${nights(lang, x.nights)})`).join(', ')}. {t('Ikki kishiga taxminan', 'На двоих примерно', 'For two, about')} <strong className="text-sand">{price(s.plan.costs.total)}</strong>.</p>
@@ -116,7 +116,7 @@ export function Home() {
             <li key={to} className="group relative flex min-h-44 md:min-h-84 flex-col justify-end overflow-hidden rounded-xl bg-pine-deep text-white">
               <div className="absolute inset-0"><Picture photo={photo} alt={false} className="transition-transform duration-500 group-hover:scale-105" /></div>
               <div className="relative bg-linear-to-t from-pine-deep via-pine-deep/85 to-transparent p-3.5 pt-12 md:p-5 md:pt-20">
-                <Icon name={icon} className="size-6! text-gold md:size-8!" />
+                <Icon name={icon} look="duo" className="size-8! text-gold md:size-11!" />
                 <h3 className="mt-2"><A to={to} className="after:absolute after:inset-0">{name}</A></h3>
                 <p className="mt-1 text-white/90 max-md:hidden">{text}</p>
               </div>
@@ -157,7 +157,7 @@ export function Home() {
           <div className="self-center px-4 py-8 md:px-14 md:py-14">
             <h2>Hidden Uzbekistan</h2>
             <p className="mt-3 max-w-[46ch] md:text-lg text-white/85">{t('Kam odam biladigan qishloqlar, cho‘l qal’alari va tog‘lar. Bu safarlarda pul mahalliy oilalar va ustalarga qoladi.', 'Малоизвестные сёла, крепости пустыни и горы. В таких поездках деньги остаются местным семьям и мастерам.', 'Little-known villages, desert fortresses and mountains, where your money stays with local families and craftspeople.')}</p>
-            <ul className="mt-6 grid gap-2 max-md:hidden">{HIDDEN.slice(0, 5).map((h) => <li key={h.id} className="flex gap-3"><Icon name="pin" className="mt-0.5 text-gold" /><span><strong className="font-semibold">{tx(h.name)}</strong>, {tx(h.region)}</span></li>)}</ul>
+            <ul className="mt-6 grid gap-2 max-md:hidden">{HIDDEN.slice(0, 5).map((h) => <li key={h.id} className="flex gap-3"><Icon name="pin" look="duo" className="mt-0.5 text-gold" /><span><strong className="font-semibold">{tx(h.name)}</strong>, {tx(h.region)}</span></li>)}</ul>
             <A to="/hidden/" className="btn btn-gold mt-5 md:mt-8">{t('Yashirin joylarni ko‘rish', 'Смотреть скрытые места', 'See hidden places')}</A>
           </div>
         </div>

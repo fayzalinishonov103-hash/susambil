@@ -48,7 +48,7 @@ export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
           {kind !== 'experience' && <div className={`field ${extra}`}><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={n} onChange={(v) => set({ n: String(v) })} max={21} text={kind === 'stay' ? nights(lang, n) : days(lang, n)} label={t('Muddat', 'Срок', 'Length')} /></div>}
           <div className={`field ${extra}`}><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
         </form>
-        {SUBS[kind].length > 1 && <div className="mt-3 md:mt-6"><Chips label={t('Turi', 'Тип', 'Type')} value={sub} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...SUBS[kind].map((s): [string, string] => [s, tx(SUB[s])])]} /></div>}
+        {SUBS[kind].length > 1 && <div className="mt-3 md:mt-6"><Chips label={t('Turi', 'Тип', 'Type')} value={sub} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...SUBS[kind].map((s): [string, string, IconName?] => [s, tx(SUB[s]), SUB_ICON[s]])]} /></div>}
         <h2 className="mt-3 mb-3 font-sans md:mt-6 md:mb-5 text-base! text-mute" aria-live="polite">{results(lang, found.length)}</h2>
         <CompareBar kind={kind} />
         {found.length ? <Grid items={found} query={query} /> : ready && <Empty><p>{t('Bu shartlarga mos taklif yo‘q. Filtrlarni kamaytirib ko‘ring.', 'Под эти условия ничего не подошло. Уберите часть фильтров.', 'Nothing fits these filters. Try removing a few.')}</p><button type="button" className="btn btn-pine btn-sm" onClick={() => set({ city: '', sub: '', q: '', max: '', speak: '' })}>{t('Filtrlarni tozalash', 'Сбросить фильтры', 'Clear filters')}</button></Empty>}
@@ -57,7 +57,10 @@ export function Catalogue({ kind }: { kind: Exclude<Kind, 'transport'> }) {
   );
 }
 
-const MODE_ICON: Partial<Record<Sub, IconName>> = { train: 'train', flight: 'flight', bus: 'bus', taxi: 'car', transfer: 'car', rental: 'car' };
+const SUB_ICON: Partial<Record<Sub, IconName>> = {
+  train: 'train', flight: 'flight', bus: 'bus', taxi: 'car', transfer: 'car', rental: 'car', hotel: 'bed', hostel: 'people', guesthouse: 'home', family: 'heart',
+  culture: 'mosque', eco: 'mountains', food: 'food', adventure: 'camel', workshop: 'craft',
+};
 
 export function Transport() {
   const { t, tx, lang, listings, addToTrip, price } = useStore();
@@ -74,7 +77,7 @@ export function Transport() {
     const total = sum(l), official = OFFICIAL[l.sub];
     return (
       <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-xl border border-line p-3.5 md:grid-cols-[1fr_auto_auto] md:gap-8 md:p-5">
-        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-lg bg-pine-soft text-pine md:size-12"><Icon name={MODE_ICON[l.sub]!} className="size-6!" /></span>
+        <div className="flex gap-3 max-md:col-span-2 md:gap-4"><span className="grid size-11 flex-none place-items-center rounded-lg bg-pine-soft text-pine md:size-12"><Icon name={SUB_ICON[l.sub]!} look="duo" className="size-8!" /></span>
           <div><h3>{tx(l.name)} {l.demo && <DemoTag />}</h3><p className="text-mute">{route ? `${city(from)} – ${city(to)}` : city(l.city)}{l.hours ? `, ${hours(lang, l.hours)}` : ''}</p><p className="mt-1 max-md:hidden">{tx(l.about)}</p>{official && <a className="link text-[0.95rem] max-md:hidden" href={official} target="_blank" rel="noopener">{t('Jadvalni rasmiy saytda ko‘rish', 'Расписание на официальном сайте', 'Timetable on the official site')}</a>}</div></div>
         <div className="md:text-right"><Price listing={l} />{total !== null && l.unit !== 'day' && p > 1 && <p className="text-mute max-md:text-[0.9rem]">{people(lang, p)}: {price(total)}</p>}{official && <a className="link block w-fit py-1 text-[0.9rem] md:hidden" href={official} target="_blank" rel="noopener">{t('Jadval', 'Расписание', 'Timetable')}</a>}</div>
         <button type="button" className="btn btn-pine btn-sm" onClick={() => addToTrip([{ listing_id: l.id, qty: 1, people: p, start_date: date || null }])}>{t('Qo‘shish', 'Добавить', 'Add')}</button>
@@ -93,7 +96,7 @@ export function Transport() {
           <div className="field"><span>{t('Yo‘lovchilar', 'Пассажиры', 'Passengers')}</span><Stepper value={p} onChange={(v) => set({ p: String(v) })} text={people(lang, p)} label={t('Yo‘lovchilar', 'Пассажиры', 'Passengers')} /></div></div>
         </form>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-stretch md:mt-6 md:gap-4">
-          <Chips label={t('Transport turi', 'Вид транспорта', 'Mode')} value={mode} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...(['train', 'flight', 'bus', 'taxi', 'transfer'] as Sub[]).map((s): [string, string] => [s, tx(SUB[s])])]} />
+          <Chips label={t('Transport turi', 'Вид транспорта', 'Mode')} value={mode} onChange={(v) => set({ sub: v })} options={[['', t('Hammasi', 'Все', 'All')], ...(['train', 'flight', 'bus', 'taxi', 'transfer'] as Sub[]).map((s): [string, string, IconName?] => [s, tx(SUB[s]), SUB_ICON[s]])]} />
           <Chips label={t('Tartib', 'Порядок', 'Sort by')} value={sort} onChange={(v) => set({ sort: v })} options={[['price', t('Arzon', 'Дешевле', 'Cheapest')], ['time', t('Tez', 'Быстрее', 'Fastest')]]} />
         </div>
         <div className="my-4 max-md:text-[0.9rem] max-md:leading-snug md:my-6"><Notice>{t('Jonli jadval va bo‘sh joylar hali ulanmagan. Narx va yo‘l vaqti taxminiy (2026-yil oktyabr), aniq chiptani so‘rovingizdan keyin tasdiqlaymiz.', 'Живое расписание и наличие мест пока не подключены. Цена и время в пути ориентировочные (октябрь 2026), точный билет подтверждаем после заявки.', 'Live timetables and seat availability are not connected yet. Fares and times are a guide (October 2026); the exact ticket is confirmed after your request.')}</Notice></div>
@@ -134,7 +137,7 @@ export function ListingPage() {
             : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
           {viewer}
           {!l.photos.length && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
-          <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}>{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
+          <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-mute"><span>{tx(SUB[l.sub])}, {city(l.city)}</span>{l.hours && <span>{hours(lang, l.hours)}</span>}<Rating listing={l} />{l.demo && <DemoTag />}</p>
           <p className="mt-3 max-w-[60ch] md:mt-5 md:text-lg">{tx(l.about)}</p>
           {l.languages.length > 0 && <p className="mt-3"><strong>{t('Tillar', 'Языки', 'Languages')}:</strong> {l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')}</p>}
@@ -150,7 +153,7 @@ export function ListingPage() {
           <p className="text-[0.95rem] text-mute">{t('Bu bron so‘rovi. Bo‘sh joy va narx tasdiqlangach kuchga kiradi, hozir pul olinmaydi.', 'Это заявка. Бронь действует только после подтверждения мест и цены, сейчас ничего не списывается.', 'This is a request. A booking only counts once space and price are confirmed, and nothing is charged now.')}</p>
         </aside>
         <section className="lg:-mt-2"><h2 className="text-3xl!">{t('Sharhlar', 'Отзывы', 'Reviews')}</h2>
-            {reviews.data?.length ? <ul className="mt-4 grid gap-4">{reviews.data.map((r) => <li key={r.id} className="border-t border-line pt-4"><p className="font-semibold">★ {r.rating} {r.author}</p>{r.text && <p className="mt-1">{r.text}</p>}</li>)}</ul>
+            {reviews.data?.length ? <ul className="mt-4 grid gap-4">{reviews.data.map((r) => <li key={r.id} className="border-t border-line pt-4"><p className="flex items-center gap-1.5 font-semibold"><Icon name="star" look="fill" className="size-5! text-gold" />{r.rating} {r.author}</p>{r.text && <p className="mt-1">{r.text}</p>}</li>)}</ul>
               : <p className="mt-3 text-mute">{t('Hali sharh yo‘q. Sharhni faqat bronini yakunlagan mehmon yoza oladi.', 'Отзывов пока нет. Их могут оставить только гости с завершённой бронью.', 'No reviews yet. Only guests with a completed booking can write one.')}</p>}
           </section>
       </div>

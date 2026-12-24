@@ -52,10 +52,10 @@
   .field { @apply grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 text-[0.95rem] font-medium; }
   .field > :is(input, select, textarea) { @apply min-h-12 w-full min-w-0 rounded-lg border border-[#8d9a92] px-3 py-2 text-base font-normal; }
   .card { @apply flex flex-col overflow-hidden rounded-xl border border-line bg-white; }
-  .chip { @apply inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-3.5 text-[0.95rem] whitespace-nowrap transition-colors hover:border-pine; }
+  .chip { @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-[0.95rem] whitespace-nowrap transition-colors hover:border-pine; }
   .chip[aria-pressed='true'], .chip[aria-current='page'] { @apply border-pine bg-pine text-white; }
   .tag { @apply inline-flex items-center rounded-md px-2 py-0.5 text-[0.82rem] font-medium; }
-  .icon { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .icon { width: 1.45rem; height: 1.45rem; flex: none; fill: currentColor; }
   .link { @apply underline decoration-gold decoration-2 underline-offset-4 hover:text-pine; }
 
   /* the pointed gate of a madrasa, used as the frame for the main photographs */

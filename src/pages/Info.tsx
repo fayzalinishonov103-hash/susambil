@@ -154,7 +154,7 @@ export function Credits() {
   const { t, tx } = useStore();
   return (
     <>
-      <Head title={t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')} lead={t('Fotosuratlar ochiq litsenziya bilan olingan, o‘lchami va kadri o‘zgartirilgan.', 'Фотографии взяты по открытым лицензиям, размер и кадр изменены.', 'Photos are used under open licences and have been resized and cropped.')} />
+      <Head title={t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')} lead={t('Fotosuratlar ochiq litsenziya bilan olingan, o‘lchami va kadri o‘zgartirilgan.', 'Фотографии взяты по открытым лицензиям, размер и кадр изменены.', 'Photos are used under open licences and have been resized and cropped.')}><p className="mt-2 text-white/85">{t('Ikonlar', 'Иконки', 'Icons')}: <a className="link hover:text-gold!" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a>, MIT</p></Head>
       <ul className="wrap grid gap-x-8 gap-y-4 py-5 md:py-10 sm:grid-cols-2 lg:grid-cols-3">{(Object.values(PHOTOS) as Photo[]).map((p) => <li key={p.file} className="grid grid-cols-[4rem_1fr] gap-3 md:grid-cols-[6rem_1fr] md:gap-4"><img src={photoUrl(p, true)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" /><p className="text-[0.95rem]">{tx(p.alt)}<br /><a className="link" href={p.source} target="_blank" rel="noopener">{p.author}</a>, {p.licence}</p></li>)}</ul>
     </>
   );
@@ -162,5 +162,5 @@ export function Credits() {
 
 export function NotFound() {
   const { t } = useStore();
-  return <div className="wrap grid justify-items-start gap-5 py-20 md:py-28"><Icon name="route" className="size-14! text-gold" /><h1>{t('Bu yo‘l hech qayerga olib bormaydi', 'Эта дорога никуда не ведёт', 'This road leads nowhere')}</h1><p className="text-lg">{t('Sahifa topilmadi. Bosh sahifadan davom eting.', 'Страница не найдена. Продолжите с главной.', 'Page not found. Carry on from the home page.')}</p><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></div>;
+  return <div className="wrap grid justify-items-start gap-5 py-20 md:py-28"><Icon name="compass" look="duo" className="size-14! text-gold" /><h1>{t('Bu yo‘l hech qayerga olib bormaydi', 'Эта дорога никуда не ведёт', 'This road leads nowhere')}</h1><p className="text-lg">{t('Sahifa topilmadi. Bosh sahifadan davom eting.', 'Страница не найдена. Продолжите с главной.', 'Page not found. Carry on from the home page.')}</p><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></div>;
 }

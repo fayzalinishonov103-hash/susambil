@@ -4,7 +4,7 @@ import { CostList, PARTS } from '../components/Costs.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, DateField, Field, Head, Icon, Notice, Stepper, ThumbBar, useCityName } from '../components/ui.tsx';
 import { CITIES, CITY_IDS, cityById, type CityId } from '../content/cities.ts';
-import { COST, INTEREST, LEVEL, SUB } from '../content/labels.ts';
+import { COST, INTEREST, INTEREST_ICON, LEVEL, SUB } from '../content/labels.ts';
 import { getApi } from '../lib/data/index.ts';
 import { days as daysText, hours, nights, people, dayMonth } from '../lib/i18n.ts';
 import { UZS_LABEL } from '../lib/money.ts';
@@ -85,7 +85,7 @@ export function Planner() {
       <Head title={t('Aqlli sayohat rejasi', 'Умный план поездки', 'Smart travel planner')} lead={t('Qiziqish, muddat va byudjetni kiriting. Kunma-kun marshrut, xarajat va mos xizmatlar shu zahoti chiqadi.', 'Укажите интересы, срок и бюджет. Маршрут по дням, расходы и подходящие услуги появятся сразу.', 'Enter your interests, dates and budget. A day-by-day route, its cost and matching services appear at once.')} />
       <div className="wrap grid gap-4 pt-4 pb-24 md:gap-8 md:py-12 lg:grid-cols-[21rem_1fr] lg:items-start lg:gap-12">
         <form className="no-print grid gap-4 rounded-xl bg-sand-soft p-3.5 md:gap-6 md:p-5 lg:sticky lg:top-24" onSubmit={(e) => e.preventDefault()}>
-          <div className="field"><span>{t('Nimani yoqtirasiz', 'Что вам интересно', 'What do you enjoy')}</span><Chips wrap label={t('Qiziqishlar', 'Интересы', 'Interests')} options={INTERESTS.map((i) => [i, tx(INTEREST[i])])} value={wants} onChange={wish((i: Interest) => setWants((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i])))} /></div>
+          <div className="field"><span>{t('Nimani yoqtirasiz', 'Что вам интересно', 'What do you enjoy')}</span><Chips wrap label={t('Qiziqishlar', 'Интересы', 'Interests')} options={INTERESTS.map((i) => [i, tx(INTEREST[i]), INTEREST_ICON[i]])} value={wants} onChange={wish((i: Interest) => setWants((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i])))} /></div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-5">
             <div className="field"><span>{t('Necha kun', 'Сколько дней', 'How many days')}</span><Stepper value={own ? plan.days.length : length} onChange={wish(setLength)} min={2} max={21} text={daysText(lang, own ? plan.days.length : length)} label={t('Necha kun', 'Сколько дней', 'How many days')} /></div>
             <div className="field"><span>{t('Necha kishi', 'Сколько человек', 'How many people')}</span><Stepper value={ppl} onChange={setPpl} text={people(lang, ppl)} label={t('Necha kishi', 'Сколько человек', 'How many people')} /></div>
@@ -141,7 +141,7 @@ export function Planner() {
 
           <div className="no-print flex flex-wrap gap-2 border-t border-line pt-4 md:gap-3 md:pt-6">
             <button type="button" className="btn btn-pine" onClick={() => void save()}>{t('Rejani saqlash', 'Сохранить план', 'Save this plan')}</button>
-            <button type="button" className="btn btn-line" onClick={() => void share(link, title)}>{t('Ulashish', 'Поделиться', 'Share')}</button>
+            <button type="button" className="btn btn-line" onClick={() => void share(link, title)}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button>
             <button type="button" className="btn btn-line max-md:hidden" onClick={() => window.print()}>{t('Chop etish', 'Печать', 'Print')}</button>
           </div>
           <section className="no-print rounded-xl border border-gold p-4 md:p-8"><h2 className="text-2xl! md:text-3xl!">{t('Mutaxassis tuzgan premium reja', 'Премиум-план от специалиста', 'A premium plan built by an expert')}</h2><p className="mt-2 max-w-[56ch]">{t('Oila, guruh yoki alohida xohishlar uchun marshrutni mutaxassis siz bilan birga tuzadi.', 'Для семьи, группы или особых пожеланий маршрут составит специалист вместе с вами.', 'For families, groups or special wishes, an expert builds the route together with you.')}</p><A to="/contact/?topic=premium" className="btn btn-line mt-4">{t('Premium reja so‘rash', 'Запросить премиум-план', 'Ask for a premium plan')}</A></section>

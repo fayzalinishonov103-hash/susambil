@@ -6,7 +6,7 @@ import { Rail, useViewer } from '../components/Gallery.tsx';
 import { MonthStrip } from '../components/MonthStrip.tsx';
 import { RouteCard, tourPlan } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
-import { A, Chips, Head, Icon, Picture, Stepper, ThumbBar, useCityName } from '../components/ui.tsx';
+import { A, Chips, Head, Icon, Picture, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
 import { LEVEL } from '../content/labels.ts';
 import { COVER, GALLERY, PHOTOS, SIGHT_PHOTOS, photoUrl, type Photo } from '../content/photos.ts';
 import { TOURS, type Tour } from '../content/tours.ts';
@@ -66,13 +66,13 @@ function Route({ r }: { r: Tour }) {
     void go(to('/trip/'));
   };
   const parts: [PartId, string][] = [['days', t('Kunma-kun', 'По дням', 'Day by day')], ['price', t('Narx', 'Цена', 'Price')], ['stays', t('Turar joy', 'Жильё', 'Stays')], ['when', t('Qachon', 'Когда', 'When')]];
-  const facts: [string, string][] = [
-    [t('Muddat', 'Срок', 'Length'), `${days(lang, plan.days.length)}, ${nights(lang, plan.nights)}`],
-    [t('Shaharlar', 'Города', 'Stops'), String(ids.length)],
-    [t('Yo‘lda', 'В дороге', 'On the road'), hours(lang, Math.round(road))],
-    [t('Kimga', 'Для кого', 'Good for'), tx(r.for)],
+  const facts: [IconName, string, string][] = [
+    ['calendar', t('Muddat', 'Срок', 'Length'), `${days(lang, plan.days.length)}, ${nights(lang, plan.nights)}`],
+    ['pin', t('Shaharlar', 'Города', 'Stops'), String(ids.length)],
+    ['clock', t('Yo‘lda', 'В дороге', 'On the road'), hours(lang, Math.round(road))],
+    ['people', t('Kimga', 'Для кого', 'Good for'), tx(r.for)],
   ];
-  const list = (items: string[], icon: 'check' | 'close') => <ul className="mt-3 grid gap-2">{items.map((x) => <li key={x} className="flex gap-2.5"><Icon name={icon} className={`mt-0.5 ${icon === 'check' ? 'text-pine' : 'text-mute'}`} />{x}</li>)}</ul>;
+  const list = (items: string[], icon: 'check' | 'close') => <ul className="mt-3 grid gap-2">{items.map((x) => <li key={x} className="flex gap-2.5"><Icon name={icon} look="duo" className={`mt-0.5 ${icon === 'check' ? 'text-pine' : 'text-mute'}`} />{x}</li>)}</ul>;
   const perPerson = price(plan.costs.total / ppl);
 
   return (
@@ -84,7 +84,7 @@ function Route({ r }: { r: Tour }) {
           <p className="mt-2 max-w-[58ch] text-white/90 md:mt-4 md:text-lg">{tx(r.about)}</p>
           <ul className="max-md:scroll-x mt-5 snap-x max-md:-mx-4 max-md:px-4 md:mt-8 md:grid md:h-[27rem] md:grid-cols-4 md:grid-rows-2 md:gap-3" tabIndex={0} aria-label={t('Marshrut suratlari', 'Фотографии маршрута', 'Photographs of the route')}>
             {photos.map((p, i) => <li key={p.file} className={`flex-none snap-center overflow-hidden rounded-xl max-md:h-60 max-md:w-[82%] ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''} ${i > 4 ? 'md:hidden' : ''}`}><button type="button" className="group relative block size-full" aria-label={`${t('Kattalashtirish', 'Увеличить', 'Enlarge')}: ${tx(p.alt)}`} onClick={() => view(i)}><Picture photo={p} alt={false} eager={i < 2} sizes={i ? '(max-width: 48rem) 82vw, 20rem' : '(max-width: 48rem) 82vw, 40rem'} className="transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-pine-deep/90 to-transparent px-3 pt-8 pb-2 text-left text-[0.9rem]"><span className={i ? 'md:hidden' : ''}>{tx(p.alt)}</span><span className="flex-none tabular-nums md:hidden">{i + 1}/{photos.length}</span>{i === 4 && <span className="ml-auto max-md:hidden">{t('Barcha suratlar', 'Все фото', 'All photos')} ({photos.length})</span>}</span></button></li>)}
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-pine-deep/90 to-transparent px-3 pt-8 pb-2 text-left text-[0.9rem]"><span className={i ? 'md:hidden' : ''}>{tx(p.alt)}</span><span className="flex-none tabular-nums md:hidden">{i + 1}/{photos.length}</span>{i === 4 && <span className="ml-auto flex items-center gap-1.5 max-md:hidden"><Icon name="images" />{t('Barcha suratlar', 'Все фото', 'All photos')} ({photos.length})</span>}</span></button></li>)}
           </ul>
           {viewer}
         </div>
@@ -98,7 +98,7 @@ function Route({ r }: { r: Tour }) {
 
       <div className="wrap grid gap-8 pt-5 pb-28 md:py-14 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-14">
         <div className="grid min-w-0 gap-10 md:gap-16">
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([k, v]) => <div key={k} className="border-t-2 border-gold pt-2.5"><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([icon, k, v]) => <div key={k} className="grid grid-cols-[auto_1fr] content-start items-start gap-x-3"><Icon name={icon} look="duo" className="row-span-2 size-9! text-pine" /><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
           <Part id="days" title={t('Kunma-kun', 'По дням', 'Day by day')}>
             <div className="mb-5 overflow-hidden rounded-xl bg-pine"><RouteMap days={plan.days} chosen={ids} /></div>
             <p className="text-right"><button type="button" className="link min-h-11" onClick={() => setAll(!all)}>{all ? t('Hammasini yopish', 'Свернуть все', 'Close all days') : t('Hamma kunni ochish', 'Открыть все дни', 'Open all days')}</button></p>
@@ -108,7 +108,7 @@ function Route({ r }: { r: Tour }) {
                   <summary className="grid cursor-pointer list-none grid-cols-[2.75rem_1fr_auto] items-center gap-3 py-3.5 md:grid-cols-[3.5rem_1fr_auto]">
                     <span className="grid size-11 place-items-center rounded-full bg-pine font-display text-xl text-white">{d.n}</span>
                     <span><span className="block text-[0.9rem] text-mute">{city(d.city)}</span><span className="font-display text-xl leading-tight">{d.kind === 'return' ? t('Toshkentga qaytish', 'Возвращение в Ташкент', 'Back to Tashkent') : d.plan ? tx(d.plan.title) : t('Erkin kun', 'Свободный день', 'A free day')}</span></span>
-                    <span aria-hidden="true" className="text-2xl text-gold-ink transition-transform group-open:rotate-45">+</span>
+                    <Icon name="plus" className="text-gold-ink transition-transform group-open:rotate-45" />
                   </summary>
                   <div className="pb-5 pl-14 md:pl-[4.25rem]">
                     {d.legs.map((l, i) => <p key={i} className="mb-2 flex items-center gap-2 font-medium text-pine"><Icon name={l.mode} />{city(l.from)} – {city(l.to)}, {hours(lang, l.hours)}</p>)}
@@ -141,7 +141,7 @@ function Route({ r }: { r: Tour }) {
           <div className="field"><span>{t('Qulaylik', 'Уровень комфорта', 'Comfort')}</span><Chips wrap label={t('Qulaylik', 'Уровень комфорта', 'Comfort')} options={LEVELS.map((x) => [x, tx(LEVEL[x])])} value={level} onChange={setLevel} /></div>
           <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} className="size-5 accent-pine" />{t('Mahalliy gid bilan', 'С местным гидом', 'With a local guide')}</label>
           <button type="button" className="btn btn-gold max-md:hidden" onClick={take}><Icon name="bag" />{t('Safarga qo‘shish', 'Добавить в поездку', 'Add to my trip')}</button>
-          <div className="grid grid-cols-2 gap-2"><A to={own} className="btn btn-line btn-sm bg-white">{t('O‘zgartirish', 'Изменить', 'Customise')}</A><button type="button" className="btn btn-line btn-sm bg-white" onClick={() => void share(`/routes/${r.slug}/`, tx(r.name))}>{t('Ulashish', 'Поделиться', 'Share')}</button></div>
+          <div className="grid grid-cols-2 gap-2"><A to={own} className="btn btn-line btn-sm bg-white"><Icon name="edit" />{t('O‘zgartirish', 'Изменить', 'Customise')}</A><button type="button" className="btn btn-line btn-sm bg-white" onClick={() => void share(`/routes/${r.slug}/`, tx(r.name))}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button></div>
         </aside>
       </div>
 

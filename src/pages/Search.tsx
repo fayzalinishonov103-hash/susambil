@@ -18,7 +18,7 @@ export function Search() {
   const text = q.get('q') ?? '', want = plain(text);
   const services: [IconName, string, string][] = [
     ['train', '/transport/', tx(KIND.transport)], ['bed', '/hotels/', tx(KIND.stay)], ['spark', '/tours/', t('Turlar', 'Туры', 'Tours')], ['guide', '/guides/', tx(KIND.guide)],
-    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['bag', '/routes/', t('Tayyor marshrut', 'Готовый маршрут', 'Ready routes')], ['wallet', '/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['pin', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['sun', '/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['bolt', '/tips/', t('Maslahat', 'Советы', 'Tips')],
+    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['signpost', '/routes/', t('Tayyor marshrut', 'Готовый маршрут', 'Ready routes')], ['wallet', '/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['camel', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['calendar', '/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['tip', '/tips/', t('Maslahat', 'Советы', 'Tips')],
   ];
   const all = [
     ...CITIES.map((c) => ({ id: c.id, to: `/destinations/${c.id}/`, name: tx(c.name), note: tx(c.tagline), words: [...Object.values(c.name), ...c.sights.flatMap((s) => Object.values(s.name)), tx(c.food)], picture: <CityPicture city={c.id} alt={false} sizes="5rem" /> })),
@@ -27,7 +27,7 @@ export function Search() {
     ...listings.map((l) => ({
       id: l.id, to: l.to ? `/transport/?from=${l.city}&to=${l.to}&sub=${l.sub}` : `/listing/?id=${l.id}`, name: tx(l.name), note: l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`,
       words: [...Object.values(l.name), ...Object.values(SUB[l.sub]), tx(l.about), city(l.city), city(l.to)],
-      picture: l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <ListingPicture listing={l} alt={false} sizes="5rem" />,
+      picture: l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} look="duo" className="size-7!" /></span> : <ListingPicture listing={l} alt={false} sizes="5rem" />,
     })),
   ];
   const found = want.length > 1 ? all.filter((x) => plain(x.words.join(' ')).includes(want)).sort((a, b) => Number(plain(b.name).startsWith(want)) - Number(plain(a.name).startsWith(want))) : [];
@@ -39,7 +39,7 @@ export function Search() {
         <section className="mt-5"><h2 className="font-sans text-base! text-mute" aria-live="polite">{found.length ? results(lang, found.length) : t('Hech narsa topilmadi. Boshqa so‘z yozib ko‘ring.', 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.')}</h2>
           <ul className="mt-1 max-w-2xl">{found.slice(0, 30).map((x) => <li key={x.id} className="relative grid grid-cols-[3.5rem_1fr] items-center gap-3.5 border-b border-line py-2.5"><div className="aspect-square overflow-hidden rounded-lg">{x.picture}</div><div><h3><A to={x.to} className="after:absolute after:inset-0 hover:text-pine">{x.name}</A></h3><p className="text-[0.95rem] text-mute">{x.note}</p></div></li>)}</ul></section>
       ) : <>
-        <ul className="mt-5 grid grid-cols-5 gap-1.5 md:max-w-3xl md:gap-4">{services.map(([icon, to, name]) => <li key={to}><A to={to} className="grid h-full content-start justify-items-center gap-1.5 rounded-xl bg-sand-soft px-1 py-3 text-center text-[0.75rem] leading-tight hover:bg-sand md:text-base"><Icon name={icon} className="size-7! text-pine" />{name}</A></li>)}</ul>
+        <ul className="mt-5 grid grid-cols-5 gap-1.5 md:max-w-3xl md:gap-4">{services.map(([icon, to, name]) => <li key={to}><A to={to} className="grid h-full content-start justify-items-center gap-1.5 rounded-xl bg-sand-soft px-1 py-3 text-center text-[0.75rem] leading-tight hover:bg-sand md:text-base"><Icon name={icon} look="duo" className="size-9! text-pine" />{name}</A></li>)}</ul>
         <h2 className="mt-7 mb-3 text-2xl!">{t('Yo‘nalishlar', 'Направления', 'Destinations')}</h2>
         <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-8 md:gap-4">{CITIES.map((c) => <li key={c.id} className="relative text-center text-[0.8rem] leading-tight md:text-base"><div className="gate aspect-[4/5]"><CityPicture city={c.id} alt={false} sizes="8rem" /></div><A to={`/destinations/${c.id}/`} className="mt-1.5 block after:absolute after:inset-0">{tx(c.name)}</A></li>)}</ul>
       </>}

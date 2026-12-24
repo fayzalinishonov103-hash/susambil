@@ -20,6 +20,7 @@ export const MONTHS: L[] = [
 
 export type Season = 'best' | 'mild' | 'hot' | 'cold';
 export const SEASON: Season[] = ['cold', 'cold', 'mild', 'best', 'best', 'hot', 'hot', 'hot', 'best', 'best', 'mild', 'cold'];
+export const SEASON_ICON = { best: 'sun', mild: 'mild', hot: 'hot', cold: 'cold' } as const;
 export const SEASON_NAME: Record<Season, L> = { best: l('Eng qulay', 'Лучшее время', 'Best time'), mild: l('Salqin', 'Прохладно', 'Cool'), hot: l('Issiq', 'Жарко', 'Hot'), cold: l('Sovuq, sokin', 'Холодно и тихо', 'Cold and quiet') };
 export const SEASON_NOTE: Record<Season, L> = {
   best: l('Kun bo‘yi piyoda yurish yoqimli. Tezyurar poyezd va mehmonxonalar erta to‘ladi, oldindan so‘rang.', 'Приятно гулять весь день. Скоростные поезда и отели заполняются рано, оставляйте заявку заранее.', 'Pleasant for walking all day. Fast trains and hotels fill early, so ask ahead.'),
