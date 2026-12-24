@@ -9,6 +9,7 @@ import { Login } from './pages/Login.tsx';
 import { CityPage, Destinations, Hidden } from './pages/Places.tsx';
 import { Budget, Planner } from './pages/Planner.tsx';
 import { Catalogue, ListingPage, Transport } from './pages/Services.tsx';
+import { Search } from './pages/Search.tsx';
 import { Trip } from './pages/Trip.tsx';
 import { Admin } from './pages/dash/Admin.tsx';
 import { Partner } from './pages/dash/Partner.tsx';
@@ -37,6 +38,7 @@ function Pages() {
       <Route path="/listing" element={<ListingPage />} />
       <Route path="/planner" element={<Planner />} />
       <Route path="/budget" element={<Budget />} />
+      <Route path="/search" element={<Search />} />
       <Route path="/trip" element={<Trip />} />
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<Traveller />} />

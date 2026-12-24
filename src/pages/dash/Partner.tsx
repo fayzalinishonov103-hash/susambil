@@ -5,7 +5,7 @@ import { KIND, SPOKEN, SUB, UNIT } from '../../content/labels.ts';
 import type { CityId } from '../../content/cities.ts';
 import { SUBS, type Booking, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
 import { useData, useStore } from '../../lib/store.tsx';
-import { BookingRow, Dash, Manage, Stat, useAct } from './common.tsx';
+import { BookingRow, Dash, Manage, Stat, useAct, useMore } from './common.tsx';
 
 export const earned = (list: Booking[]) => list.filter((b) => b.status === 'completed').reduce((s, b) => { const v = b.final_price ?? b.estimate ?? 0; return { turnover: s.turnover + v, commission: s.commission + (v * b.commission_rate) / 100 }; }, { turnover: 0, commission: 0 });
 
@@ -16,7 +16,7 @@ function Requests() {
   if (!list.data) return null;
   const { turnover, commission } = earned(list.data);
   return <>
-    <dl className="mb-8 grid grid-cols-2 gap-6 lg:grid-cols-4"><Stat label={t('Yangi so‘rovlar', 'Новые заявки', 'New requests')} value={list.data.filter((b) => b.status === 'pending').length} /><Stat label={t('Tasdiqlangan', 'Подтверждено', 'Confirmed')} value={list.data.filter((b) => b.status === 'confirmed').length} /><Stat label={t('Yakunlangan savdo', 'Завершённые продажи', 'Completed sales')} value={price(turnover)} /><Stat label={t('Platforma komissiyasi', 'Комиссия платформы', 'Platform commission')} value={price(commission)} /></dl>
+    <dl className="mb-5 grid grid-cols-2 gap-x-5 gap-y-4 md:mb-8 lg:grid-cols-4"><Stat label={t('Yangi so‘rovlar', 'Новые заявки', 'New requests')} value={list.data.filter((b) => b.status === 'pending').length} /><Stat label={t('Tasdiqlangan', 'Подтверждено', 'Confirmed')} value={list.data.filter((b) => b.status === 'confirmed').length} /><Stat label={t('Yakunlangan savdo', 'Завершённые продажи', 'Completed sales')} value={price(turnover)} /><Stat label={t('Platforma komissiyasi', 'Комиссия платформы', 'Platform commission')} value={price(commission)} /></dl>
     {list.data.length ? <ul>{list.data.map((b) => <BookingRow key={b.id} b={b} contact actions={<Manage b={b} act={(s, p) => void act((api) => api.setBooking(b.id, s, p))} />} />)}</ul> : <Empty><p className="text-lg">{t('Hali so‘rov kelmagan. Taklifingiz to‘liq va narxi aniq bo‘lsa, so‘rov tezroq keladi.', 'Заявок пока нет. Полное описание и понятная цена помогают получить первую.', 'No requests yet. A full description and a clear price help bring the first one.')}</p></Empty>}
   </>;
 }
@@ -36,7 +36,7 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
     if (await act((api) => api.saveListing(input))) done();
   };
   return (
-    <form className="grid max-w-3xl gap-5 rounded-xl bg-sand-soft p-5 sm:grid-cols-2 md:p-8" onSubmit={(e) => void send(e)}>
+    <form className="grid max-w-3xl gap-4 rounded-xl bg-sand-soft p-4 sm:grid-cols-2 md:p-8" onSubmit={(e) => void send(e)}>
       <h2 className="text-3xl! sm:col-span-2">{old ? t('Taklifni tahrirlash', 'Изменить предложение', 'Edit listing') : t('Yangi taklif', 'Новое предложение', 'New listing')}</h2>
       <label className="field">{t('Xizmat', 'Услуга', 'Service')}<select value={kind} disabled={Boolean(old)} onChange={(e) => setKind(e.target.value as Kind)}>{(Object.keys(SUBS) as Kind[]).map((k) => <option key={k} value={k}>{tx(KIND[k])}</option>)}</select></label>
       <label key={kind} className="field">{t('Turi', 'Тип', 'Type')}<select name="sub" defaultValue={old?.sub}>{SUBS[kind].map((s) => <option key={s} value={s}>{tx(SUB[s])}</option>)}</select></label>
@@ -60,9 +60,11 @@ function Offers() {
   const city = useCityName();
   const list = useData((api) => api.listings('partner'));
   const [edit, setEdit] = useState<Listing | 'new' | null>(null);
+  const [shown, more] = useMore();
   if (edit) return <ListingForm old={edit === 'new' ? undefined : edit} done={() => { setEdit(null); list.reload(); }} />;
+  const rows = [...(list.data ?? [])].reverse().sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending')); // newest and unchecked first
   return <><div className="flex flex-wrap items-center gap-5"><button type="button" className="btn btn-gold" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить предложение', 'Add a listing')}</button><p className="max-w-[50ch] text-mute">{t('Har bir o‘zgarish administrator tekshiruvidan keyin saytda chiqadi.', 'Каждое изменение появляется на сайте после проверки.', 'Every change goes live after an administrator checks it.')}</p></div>
-    <ul className="mt-6">{list.data?.map((l) => <li key={l.id} className="grid gap-3 border-b border-line py-4 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></li>)}</ul></>;
+    <ul className="mt-6">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 grid-cols-[1fr_auto] items-center border-b border-line py-3 [&>:first-child]:max-sm:col-span-2 sm:grid-cols-[1fr_auto_auto] sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></li>)}</ul>{more(rows.length)}</>;
 }
 
 export function Partner() {

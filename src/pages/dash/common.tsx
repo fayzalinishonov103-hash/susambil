@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { A, Chips, Empty, Head, useCityName } from '../../components/ui.tsx';
 import { ROLE, STATUS } from '../../content/labels.ts';
@@ -23,10 +23,10 @@ export function Dash<T extends string>({ role, title, tabs }: { role: Role; titl
   const out = async () => { await (await getApi()).signOut(); setUser(null); void reloadListings(); void go(to('/')); };
   return (
     <>
-      <Head title={title}><p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-white/85"><span>{user.full_name || user.email}, {tx(ROLE[user.role])}</span><button type="button" className="link min-h-11 hover:text-gold!" onClick={() => void out()}>{t('Chiqish', 'Выйти', 'Sign out')}</button></p></Head>
-      <div className="wrap py-8">
+      <Head title={title}><p className="mt-1 flex flex-wrap items-center gap-x-5 md:mt-3 gap-y-2 text-white/85"><span>{user.full_name || user.email}, {tx(ROLE[user.role])}</span><button type="button" className="link min-h-11 hover:text-gold!" onClick={() => void out()}>{t('Chiqish', 'Выйти', 'Sign out')}</button></p></Head>
+      <div className="wrap py-4 md:py-8">
         <Chips label={t('Bo‘limlar', 'Разделы', 'Sections')} value={tab[0]} onChange={(v) => set({ tab: v })} options={tabs.map(([id, name]) => [id, name])} />
-        <div className="py-8">{tab[2]()}</div>
+        <div className="py-5 md:py-8">{tab[2]()}</div>
       </div>
     </>
   );
@@ -41,7 +41,7 @@ export function BookingRow({ b, actions, contact }: { b: Booking; actions?: Reac
   const l = listings.find((x) => x.id === b.listing_id);
   const sum = b.final_price ?? b.estimate;
   return (
-    <li className="grid gap-3 border-b border-line py-5 md:grid-cols-[1fr_auto] md:gap-8">
+    <li className="grid gap-2 border-b border-line py-4 md:gap-3 md:py-5 md:grid-cols-[1fr_auto] md:gap-8">
       <div>
         <p className="flex flex-wrap items-center gap-2"><Status value={b.status} /><span className="text-mute">{b.code}</span></p>
         <h3 className="mt-2">{tx(b.title)}{l && <span className="text-mute">, {l.to ? `${city(l.city)} – ${city(l.to)}` : city(l.city)}</span>}</h3>
@@ -72,4 +72,10 @@ export function useAct(...after: (() => unknown)[]) {
   const { say, explain, t } = useStore();
   return async (work: (api: Awaited<ReturnType<typeof getApi>>) => Promise<unknown>) => { try { await work(await getApi()); say(t('Saqlandi', 'Сохранено', 'Saved')); return true; } catch (e) { say(explain(e)); return false; } finally { after.forEach((f) => void f()); } };
 }
-export const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="border-t-2 border-gold pt-3"><dd className="font-display text-4xl">{value}</dd><dt className="text-mute">{label}</dt></div>;
+/** Long lists open a page at a time. */
+export function useMore(step = 12) {
+  const { t } = useStore();
+  const [n, setN] = useState(step);
+  return [n, (total: number) => total > n && <button type="button" className="btn btn-line mt-5" onClick={() => setN(n + step)}>{t('Yana ko‘rsatish', 'Показать ещё', 'Show more')} ({total - n})</button>] as const;
+}
+export const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="border-t-2 border-gold pt-3"><dd className="font-display text-2xl md:text-4xl">{value}</dd><dt className="text-mute">{label}</dt></div>;

@@ -2,31 +2,32 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { A, Field, Head, Icon, Notice, Picture } from '../components/ui.tsx';
 import { KIND } from '../content/labels.ts';
 import { PHOTOS, photoUrl, type Photo } from '../content/photos.ts';
+import { UZS_PER_USD } from '../lib/plan.ts';
 import { getApi, isDemo } from '../lib/data/index.ts';
 import type { Kind } from '../lib/data/types.ts';
 import { useData, useQuery, useStore } from '../lib/store.tsx';
 
-const Prose = ({ rows }: { rows: [string, ReactNode][] }) => <div className="wrap py-6 md:py-10">{rows.map(([h, body]) => <section key={h} className="grid gap-3 border-b border-line py-8 last:border-0 md:grid-cols-[1fr_2fr] md:gap-12"><h2 className="text-3xl!">{h}</h2><div className="grid max-w-[65ch] gap-3 text-lg">{body}</div></section>)}</div>;
+const Prose = ({ rows }: { rows: [string, ReactNode][] }) => <div className="wrap py-2 md:py-10">{rows.map(([h, body]) => <section key={h} className="grid gap-3 border-b border-line py-5 last:border-0 md:py-8 md:grid-cols-[1fr_2fr] md:gap-12"><h2 className="text-2xl! md:text-3xl!">{h}</h2><div className="grid max-w-[65ch] gap-3 md:text-lg">{body}</div></section>)}</div>;
 
 export function About() {
   const { t } = useStore();
   return (
     <>
       <Head title={t('Biz haqimizda', 'О нас', 'About us')} lead={t('SUSAMBIL O‘zbekiston bo‘ylab sayohatni bitta joyda rejalash va bron qilish uchun yaratilgan.', 'SUSAMBIL создан, чтобы планировать и бронировать поездку по Узбекистану в одном месте.', 'SUSAMBIL exists so a trip around Uzbekistan can be planned and booked in one place.')} />
-      <div className="wrap grid gap-10 py-12 md:py-16 lg:grid-cols-2 lg:items-center lg:gap-16">
-        <div className="gate mx-auto aspect-[4/5] w-full max-w-md"><Picture photo="tashKhauli" sizes="28rem" /></div>
-        <div className="grid gap-5 text-lg">
+      <div className="wrap grid gap-6 py-6 md:gap-10 md:py-16 lg:grid-cols-2 lg:items-center lg:gap-16">
+        <div className="gate mx-auto aspect-[4/5] w-full max-w-52 md:max-w-md"><Picture photo="tashKhauli" sizes="28rem" /></div>
+        <div className="grid gap-3 md:gap-5 md:text-lg">
           <h2>{t('Safar uch xil saytdan emas, bitta fikrdan boshlansin', 'Поездка должна начинаться с идеи, а не с десятка вкладок', 'A trip should start with an idea, not ten open tabs')}</h2>
           <p>{t('Poyezd bir saytda, mehmonxona boshqasida, gidning raqami esa tanishning tanishida. Biz bularni bitta rejaga yig‘amiz: marshrut, transport, turar joy, gid va tajribalar.', 'Поезд на одном сайте, отель на другом, а номер гида у знакомого знакомых. Мы собираем всё в один план: маршрут, транспорт, жильё, гид и впечатления.', 'The train is on one site, the hotel on another, and the guide’s number is with a friend of a friend. We bring it into one plan: route, transport, stay, guide and experiences.')}</p>
           <p>{t('Katta shaharlar bilan birga kichik qishloqlar, oilaviy uylar va ustaxonalar ham ko‘rinsin deymiz. Hidden Uzbekistan bo‘limi shuning uchun bor.', 'Мы хотим, чтобы рядом с большими городами были видны сёла, семейные дома и мастерские. Для этого есть раздел Hidden Uzbekistan.', 'We want small villages, family homes and workshops to be as visible as the big cities. That is why Hidden Uzbekistan exists.')}</p>
         </div>
       </div>
-      <section className="bg-sand-soft py-12 md:py-16"><div className="wrap"><h2>{t('Nimaga amal qilamiz', 'Чего мы придерживаемся', 'What we hold to')}</h2><ul className="mt-6 grid gap-8 md:grid-cols-3">{[
+      <section className="bg-sand-soft py-8 md:py-16"><div className="wrap"><h2>{t('Nimaga amal qilamiz', 'Чего мы придерживаемся', 'What we hold to')}</h2><ul className="mt-4 grid gap-5 md:mt-6 md:grid-cols-3 md:gap-8">{[
         [t('Ochiq narx', 'Открытые цены', 'Open prices'), t('Taxminiy narxni taxminiy deb yozamiz. Yakuniy narx tasdiqdan oldin ko‘rinadi.', 'Ориентировочную цену так и называем. Итоговую видно до подтверждения.', 'We call an estimate an estimate. You see the final price before anything is confirmed.')],
         [t('Haqiqiy sharhlar', 'Настоящие отзывы', 'Real reviews'), t('Sharhni faqat safari yakunlangan mehmon yozadi.', 'Отзыв пишет только гость, чья поездка завершилась.', 'Only guests whose trip is complete can write a review.')],
         [t('Mahalliy foyda', 'Польза на местах', 'Local benefit'), t('Oilaviy uylar, ustalar va mahalliy gidlar katta mehmonxonalar bilan teng ko‘rinadi.', 'Семейные дома, мастера и местные гиды видны наравне с крупными отелями.', 'Family homes, craftspeople and local guides appear alongside large hotels.')],
       ].map(([h, p]) => <li key={h}><h3>{h}</h3><p className="mt-2">{p}</p></li>)}</ul></div></section>
-      <div className="wrap flex flex-wrap items-center justify-between gap-6 py-14"><p className="max-w-[26ch] font-display text-3xl md:text-4xl">{t('SUSAMBIL: O‘zbekistonni kashf etish uchun hammasi bir joyda.', 'SUSAMBIL: всё, чтобы открыть Узбекистан, в одном месте.', 'SUSAMBIL: Everything you need to discover Uzbekistan, in one place.')}</p><A to="/contact/" className="btn btn-pine">{t('Bog‘lanish', 'Связаться', 'Get in touch')}</A></div>
+      <div className="wrap flex flex-wrap items-center justify-between gap-5 py-9 md:py-14"><p className="max-w-[26ch] font-display text-3xl md:text-4xl">{t('SUSAMBIL: O‘zbekistonni kashf etish uchun hammasi bir joyda.', 'SUSAMBIL: всё, чтобы открыть Узбекистан, в одном месте.', 'SUSAMBIL: Everything you need to discover Uzbekistan, in one place.')}</p><A to="/contact/" className="btn btn-pine">{t('Bog‘lanish', 'Связаться', 'Get in touch')}</A></div>
     </>
   );
 }
@@ -46,7 +47,7 @@ export function Contact() {
   return (
     <>
       <Head title={t('Aloqa', 'Контакты', 'Contact')} lead={t('Savol, taklif yoki maxsus safar haqida yozing.', 'Напишите вопрос, предложение или идею особенной поездки.', 'Write to us with a question, an idea or a special trip.')} />
-      <div className="wrap grid gap-12 py-10 md:py-14 lg:grid-cols-[1.4fr_1fr]">
+      <div className="wrap grid gap-6 py-5 md:gap-12 md:py-14 lg:grid-cols-[1.4fr_1fr]">
         {state === 'sent' ? <div><Notice>{isDemo ? t('Demo: xabar shu brauzerda saqlandi, uni admin kabinetida ko‘rasiz. Hech kimga yuborilmadi.', 'Демо: сообщение сохранено в этом браузере и видно в кабинете администратора. Никому не отправлено.', 'Demo: the message is saved in this browser and shows in the admin dashboard. It was sent to nobody.') : t('Xabaringiz yetib keldi. Qoldirgan manzilingizga javob beramiz.', 'Сообщение получено. Ответим по указанному контакту.', 'Your message has arrived. We will reply to the contact you left.')}</Notice></div> : (
           <form key={wanted} className="grid gap-5 sm:grid-cols-2" onSubmit={(e) => void send(e)}>
             <Field label={t('Ismingiz', 'Ваше имя', 'Your name')} name="name" required maxLength={100} autoComplete="name" />
@@ -64,7 +65,7 @@ export function Contact() {
 }
 const Phones = () => {
   const { t } = useStore();
-  return <ul className="mt-4 grid gap-4">{[['112', t('Favqulodda holatlar', 'Экстренная помощь', 'Emergencies')], ['1173', t('Turizm politsiyasi, kecha-kunduz', 'Туристическая полиция, круглосуточно', 'Tourist police, day and night')], ['103', t('Tez yordam', 'Скорая помощь', 'Ambulance')]].map(([n, name]) => <li key={n}><a href={`tel:${n}`} className="font-display text-3xl text-pine">{n}</a><br />{name}</li>)}</ul>;
+  return <ul className="mt-2 grid gap-2">{[['112', t('Favqulodda holatlar', 'Экстренная помощь', 'Emergencies')], ['1173', t('Turizm politsiyasi, kecha-kunduz', 'Туристическая полиция, круглосуточно', 'Tourist police, day and night')], ['103', t('Tez yordam', 'Скорая помощь', 'Ambulance')]].map(([n, name]) => <li key={n}><a href={`tel:${n}`} className="mr-3 inline-block min-w-14 font-display text-3xl text-pine">{n}</a>{name}</li>)}</ul>;
 };
 
 export function Partners() {
@@ -86,11 +87,11 @@ export function Partners() {
   return (
     <>
       <Head title={t('Hamkorlar uchun', 'Партнёрам', 'For partners')} lead={t('Mehmonxona, transport, tur, ustaxona yoki gid xizmatingizni sayohatchilarga ko‘rsating.', 'Покажите путешественникам свой отель, транспорт, тур, мастерскую или услуги гида.', 'Show travellers your hotel, transport, tour, workshop or guiding.')} />
-      <div className="wrap grid gap-14 py-10 md:py-14">
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">{ways.map(([h, p]) => <li key={h} className="border-t-2 border-gold pt-4"><h2 className="text-2xl!">{h}</h2><p className="mt-2">{p}</p></li>)}</ul>
+      <div className="wrap grid gap-8 py-5 md:gap-14 md:py-14">
+        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-8">{ways.map(([h, p]) => <li key={h} className="border-t-2 border-gold pt-4"><h2 className="text-xl! md:text-2xl!">{h}</h2><p className="mt-1 max-md:text-[0.95rem] max-md:leading-snug md:mt-2">{p}</p></li>)}</ul>
         <section className="grid gap-10 lg:grid-cols-2">
-          <div><h2>{t('Qanday ishlaydi', 'Как это работает', 'How it works')}</h2><ol className="mt-5 grid gap-4 text-lg">{[t('Ariza qoldirasiz, administrator tekshiradi.', 'Вы оставляете заявку, администратор её проверяет.', 'You apply and an administrator checks it.'), t('Kabinetda xizmatlaringizni qo‘shasiz.', 'В кабинете добавляете свои услуги.', 'You add your services in the partner dashboard.'), t('So‘rov keladi: narxni belgilab tasdiqlaysiz yoki rad etasiz.', 'Приходит заявка: указываете цену и подтверждаете или отклоняете.', 'A request arrives: set the price and confirm, or decline.'), t('Komissiya faqat bajarilgan bronlardan hisoblanadi, foizi kabinetda ko‘rinadi.', 'Комиссия считается только с выполненных броней, процент виден в кабинете.', 'Commission applies only to completed bookings, and the rate is shown in your dashboard.')].map((x, i) => <li key={i} className="flex gap-4"><span className="grid size-9 flex-none place-items-center rounded-full bg-pine font-semibold text-white">{i + 1}</span>{x}</li>)}</ol></div>
-          <div className="rounded-xl bg-sand-soft p-6 md:p-8"><h2 className="text-3xl!">{t('Ariza', 'Заявка', 'Apply')}</h2>
+          <div><h2>{t('Qanday ishlaydi', 'Как это работает', 'How it works')}</h2><ol className="mt-4 grid gap-3 md:gap-4 md:text-lg">{[t('Ariza qoldirasiz, administrator tekshiradi.', 'Вы оставляете заявку, администратор её проверяет.', 'You apply and an administrator checks it.'), t('Kabinetda xizmatlaringizni qo‘shasiz.', 'В кабинете добавляете свои услуги.', 'You add your services in the partner dashboard.'), t('So‘rov keladi: narxni belgilab tasdiqlaysiz yoki rad etasiz.', 'Приходит заявка: указываете цену и подтверждаете или отклоняете.', 'A request arrives: set the price and confirm, or decline.'), t('Komissiya faqat bajarilgan bronlardan hisoblanadi, foizi kabinetda ko‘rinadi.', 'Комиссия считается только с выполненных броней, процент виден в кабинете.', 'Commission applies only to completed bookings, and the rate is shown in your dashboard.')].map((x, i) => <li key={i} className="flex gap-4"><span className="grid size-9 flex-none place-items-center rounded-full bg-pine font-semibold text-white">{i + 1}</span>{x}</li>)}</ol></div>
+          <div className="rounded-xl bg-sand-soft p-4 md:p-8"><h2 className="text-3xl!">{t('Ariza', 'Заявка', 'Apply')}</h2>
             {!user ? <><p className="my-4">{t('Ariza qoldirish uchun avval hisob oching.', 'Чтобы подать заявку, сначала создайте аккаунт.', 'Create an account first, then apply.')}</p><A to="/login/?next=/partners/&mode=register" className="btn btn-gold">{t('Ro‘yxatdan o‘tish', 'Зарегистрироваться', 'Register')}</A></>
               : user.role !== 'traveller' ? <><p className="my-4">{t('Siz allaqachon kabinetga egasiz.', 'У вас уже есть кабинет.', 'You already have a dashboard.')}</p><A to={user.role === 'admin' ? '/admin/' : '/partner/'} className="btn btn-pine">{t('Kabinetni ochish', 'Открыть кабинет', 'Open dashboard')}</A></>
               : mine.data ? <div className="mt-4"><Notice>{mine.data.status === 'rejected' ? t('Arizangiz rad etilgan. Savol bo‘lsa, bizga yozing.', 'Заявка отклонена. Если есть вопросы, напишите нам.', 'Your application was declined. Write to us if you have questions.') : t('Arizangiz ko‘rib chiqilmoqda. Natija shu sahifada chiqadi.', 'Заявка на рассмотрении. Результат появится здесь.', 'Your application is being checked. The result will appear here.')}</Notice></div>
@@ -102,6 +103,16 @@ export function Partners() {
   );
 }
 
+/** Everyday words. The Uzbek column is what to say, so it stays Uzbek in every language. */
+const PHRASES: [string, string, string][] = [['Assalomu alaykum', 'Здравствуйте', 'Hello'], ['Rahmat', 'Спасибо', 'Thank you'], ['Iltimos', 'Пожалуйста', 'Please'], ['Kechirasiz', 'Извините', 'Excuse me'], ['Bu qancha turadi?', 'Сколько это стоит?', 'How much is it?'], ['… qayerda?', 'Где …?', 'Where is …?'], ['Suv, iltimos', 'Воду, пожалуйста', 'Water, please'], ['Hisob, iltimos', 'Счёт, пожалуйста', 'The bill, please'], ['Go‘shtsiz bormi?', 'Есть без мяса?', 'Do you have it without meat?'], ['Yordam bering!', 'Помогите!', 'Help!']];
+function Converter() {
+  const { t } = useStore();
+  const [usd, setUsd] = useState('100');
+  const [uzs, setUzs] = useState(String(100 * UZS_PER_USD));
+  const box = (label: string, value: string, change: (v: string) => void) => <Field label={label} type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => change(e.target.value)} />;
+  return <><div className="grid max-w-md grid-cols-2 gap-3">{box('USD, $', usd, (v) => { setUsd(v); setUzs(v && String(Math.round(Number(v) * UZS_PER_USD))); })}{box(t('UZS, so‘m', 'UZS, сум', 'UZS, som'), uzs, (v) => { setUzs(v); setUsd(v && String(Math.round((Number(v) / UZS_PER_USD) * 100) / 100)); })}</div><p className="text-[0.95rem] text-mute">{t(`Taxminiy kurs: 1 $ = ${UZS_PER_USD} so‘m. Bank kursi biroz farq qiladi.`, `Примерный курс: 1 $ = ${UZS_PER_USD} сум. Курс банка немного отличается.`, `Approximate rate: $1 = ${UZS_PER_USD} som. Bank rates differ slightly.`)}</p></>;
+}
+
 export function Tips() {
   const { t } = useStore();
   const ext = (url: string) => <p><a className="link" href={`https://${url}`} target="_blank" rel="noopener">{url}</a></p>;
@@ -109,6 +120,8 @@ export function Tips() {
     <>
       <Head title={t('Foydali maslahatlar', 'Полезные советы', 'Travel tips')} lead={t('Chet eldan kelayotgan mehmonlar uchun qisqa qoidalar. 2026-yil dekabrida tekshirilgan.', 'Короткие правила для гостей из-за рубежа. Проверено в декабре 2026 года.', 'Short rules for visitors from abroad. Checked in December 2026.')} />
       <Prose rows={[
+        [t('Valyuta hisoblagich', 'Калькулятор валют', 'Currency converter'), <Converter />],
+        [t('So‘zlashgich', 'Разговорник', 'Phrasebook'), <dl className="grid gap-x-8 sm:grid-cols-2">{PHRASES.map(([uz, ru, en]) => <div key={uz} className="border-b border-line py-2"><dt lang="uz" className="font-semibold">{uz}</dt><dd className="text-mute">{t(`${ru} / ${en}`, ru, en)}</dd></div>)}</dl>],
         [t('Viza', 'Виза', 'Visa'), <><p>{t('Yevropa Ittifoqining aksariyat davlatlari, Buyuk Britaniya, Yaponiya, Janubiy Koreya, Turkiya, Xitoy va boshqa ko‘plab davlatlar fuqarolari 30 kungacha vizasiz keladi. 2026-yil 1-yanvardan AQSH fuqarolari ham.', 'Граждане большинства стран ЕС, Великобритании, Японии, Южной Кореи, Турции, Китая и многих других стран въезжают без визы на срок до 30 дней. С 1 января 2026 года и граждане США.', 'Citizens of most EU countries, the UK, Japan, South Korea, Turkey, China and many others can stay up to 30 days without a visa. Since 1 January 2026 this includes US citizens.')}</p><p>{t('Boshqalar uchun elektron viza bor: 20 dollardan, kelishdan kamida 3 ish kuni oldin topshiriladi. O‘z davlatingiz uchun qoidani rasmiy saytda tekshiring.', 'Для остальных есть электронная виза: от 20 долларов, подавать минимум за 3 рабочих дня. Проверьте правило для своей страны на официальном сайте.', 'Others can get an e-visa from $20, applied for at least 3 working days ahead. Check the rule for your country on the official site.')}</p>{ext('e-visa.gov.uz')}</>],
         [t('Ro‘yxatdan o‘tish', 'Регистрация', 'Registration'), <><p>{t('Ko‘pchilik chet elliklar kelgandan keyin 3 ish kuni ichida ro‘yxatdan o‘tishi kerak. Mehmonxona buni o‘zi qiladi.', 'Большинству иностранцев нужно зарегистрироваться в течение 3 рабочих дней. Отель делает это сам.', 'Most foreign visitors must be registered within 3 working days. Hotels do it for you.')}</p><p>{t('Tanishnikida yashasangiz, uy egasi sizni E-mehmon tizimida ro‘yxatga oladi.', 'Если вы живёте у знакомых, хозяин регистрирует вас в системе E-mehmon.', 'If you stay in a private home, your host registers you in the E-mehmon system.')}</p></>],
         [t('Poyezd chiptasi', 'Билеты на поезд', 'Train tickets'), <><p>{t('Aprel–may va sentyabr–oktyabrda ertalabki tezyurar poyezdlar bir necha kunda tugaydi. Sotuv jo‘nashdan 45–60 kun oldin ochiladi. Chiptadagi ism pasportdagi bilan bir xil bo‘lsin.', 'В апреле–мае и сентябре–октябре утренние скоростные поезда раскупают за несколько дней. Продажа открывается за 45–60 дней. Имя в билете должно совпадать с паспортом.', 'In April–May and September–October the morning fast trains sell out within days. Sales open 45–60 days ahead. The name on the ticket has to match the passport.')}</p>{ext('eticket.uzrailpass.uz')}</>],
@@ -142,7 +155,7 @@ export function Credits() {
   return (
     <>
       <Head title={t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')} lead={t('Fotosuratlar ochiq litsenziya bilan olingan, o‘lchami va kadri o‘zgartirilgan.', 'Фотографии взяты по открытым лицензиям, размер и кадр изменены.', 'Photos are used under open licences and have been resized and cropped.')} />
-      <ul className="wrap grid gap-x-8 gap-y-5 py-10 sm:grid-cols-2 lg:grid-cols-3">{(Object.values(PHOTOS) as Photo[]).map((p) => <li key={p.file} className="grid grid-cols-[6rem_1fr] gap-4"><img src={photoUrl(p, true)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" /><p className="text-[0.95rem]">{tx(p.alt)}<br /><a className="link" href={p.source} target="_blank" rel="noopener">{p.author}</a>, {p.licence}</p></li>)}</ul>
+      <ul className="wrap grid gap-x-8 gap-y-4 py-5 md:py-10 sm:grid-cols-2 lg:grid-cols-3">{(Object.values(PHOTOS) as Photo[]).map((p) => <li key={p.file} className="grid grid-cols-[4rem_1fr] gap-3 md:grid-cols-[6rem_1fr] md:gap-4"><img src={photoUrl(p, true)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" /><p className="text-[0.95rem]">{tx(p.alt)}<br /><a className="link" href={p.source} target="_blank" rel="noopener">{p.author}</a>, {p.licence}</p></li>)}</ul>
     </>
   );
 }

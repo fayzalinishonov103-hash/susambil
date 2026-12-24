@@ -1,25 +1,26 @@
 import { useState, type FormEvent } from 'react';
 import { Price } from '../../components/ListingCard.tsx';
-import { Chips, DemoTag, Empty, Field, Notice, useCityName } from '../../components/ui.tsx';
+import { Chips, DemoTag, Empty, Field, Icon, Notice, useCityName } from '../../components/ui.tsx';
 import { KIND, ROLE, STATUS, SUB } from '../../content/labels.ts';
 import type { BookingStatus, Kind, Listing } from '../../lib/data/types.ts';
 import { PLANNED, paymentProviders, transportProviders } from '../../lib/integrations.ts';
 import { useData, useStore } from '../../lib/store.tsx';
-import { BookingRow, Dash, Manage, Stat, useAct, useDate } from './common.tsx';
+import { BookingRow, Dash, Manage, Stat, useAct, useDate, useMore } from './common.tsx';
 import { ListingForm, ListingStatus, earned } from './Partner.tsx';
 
 function Requests() {
   const { t, tx, price } = useStore();
   const [show, setShow] = useState<BookingStatus | 'all'>('all');
+  const [shown, more] = useMore();
   const list = useData((api) => api.bookings('all'));
   const act = useAct(list.reload);
   if (!list.data) return null;
   const { turnover, commission } = earned(list.data);
   const rows = list.data.filter((b) => show === 'all' || b.status === show);
   return <>
-    <dl className="mb-8 grid grid-cols-2 gap-6 lg:grid-cols-4"><Stat label={t('Barcha so‘rovlar', 'Все заявки', 'All requests')} value={list.data.length} /><Stat label={t('Javob kutmoqda', 'Ждут ответа', 'Awaiting reply')} value={list.data.filter((b) => b.status === 'pending').length} /><Stat label={t('Yakunlangan savdo', 'Завершённые продажи', 'Completed sales')} value={price(turnover)} /><Stat label={t('Komissiya', 'Комиссия', 'Commission')} value={price(commission)} /></dl>
+    <dl className="mb-5 grid grid-cols-2 gap-x-5 gap-y-4 md:mb-8 lg:grid-cols-4"><Stat label={t('Barcha so‘rovlar', 'Все заявки', 'All requests')} value={list.data.length} /><Stat label={t('Javob kutmoqda', 'Ждут ответа', 'Awaiting reply')} value={list.data.filter((b) => b.status === 'pending').length} /><Stat label={t('Yakunlangan savdo', 'Завершённые продажи', 'Completed sales')} value={price(turnover)} /><Stat label={t('Komissiya', 'Комиссия', 'Commission')} value={price(commission)} /></dl>
     <Chips label={t('Holati', 'Статус', 'Status')} value={show} onChange={setShow} options={[['all', t('Hammasi', 'Все', 'All')], ...(Object.keys(STATUS) as BookingStatus[]).map((s): [BookingStatus, string] => [s, tx(STATUS[s])])]} />
-    {rows.length ? <ul className="mt-4">{rows.map((b) => <BookingRow key={b.id} b={b} contact actions={<Manage b={b} act={(s, p) => void act((api) => api.setBooking(b.id, s, p))} />} />)}</ul> : <div className="mt-6"><Empty><p className="text-lg">{t('Bu yerda so‘rov yo‘q.', 'Здесь заявок нет.', 'No requests here.')}</p></Empty></div>}
+    {rows.length ? <><ul className="mt-4">{rows.slice(0, shown).map((b) => <BookingRow key={b.id} b={b} contact actions={<Manage b={b} act={(s, p) => void act((api) => api.setBooking(b.id, s, p))} />} />)}</ul>{more(rows.length)}</> : <div className="mt-6"><Empty><p className="text-lg">{t('Bu yerda so‘rov yo‘q.', 'Здесь заявок нет.', 'No requests here.')}</p></Empty></div>}
   </>;
 }
 
@@ -28,13 +29,16 @@ function Listings() {
   const city = useCityName();
   const [show, setShow] = useState<'all' | Listing['status']>('all');
   const [edit, setEdit] = useState<Listing | 'new' | null>(null);
+  const [text, setText] = useState('');
+  const [shown, more] = useMore();
   const list = useData((api) => api.listings('all'));
   const act = useAct(list.reload, reloadListings);
   if (edit) return <ListingForm old={edit === 'new' ? undefined : edit} done={() => { setEdit(null); list.reload(); }} />;
-  const rows = (list.data ?? []).filter((l) => show === 'all' || l.status === show).sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
-  return <><div className="flex flex-wrap items-center justify-between gap-4"><Chips label={t('Holati', 'Статус', 'Status')} value={show} onChange={setShow} options={[['all', t('Hammasi', 'Все', 'All')], ['pending', t('Tekshiruvda', 'На проверке', 'In review')], ['published', t('Saytda', 'На сайте', 'Live')], ['hidden', t('Yashirilgan', 'Скрытые', 'Hidden')]]} /><button type="button" className="btn btn-gold btn-sm" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить', 'Add a listing')}</button></div>
-    <ul className="mt-4">{rows.map((l) => <li key={l.id} className="grid gap-3 border-b border-line py-4 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-6"><div><p className="mb-1 flex gap-1.5"><ListingStatus l={l} />{l.demo && <DemoTag />}</p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {l.to ? `${city(l.city)} – ${city(l.to)}` : city(l.city)}</span></div><Price listing={l} />
-      <div className="flex flex-wrap gap-2">{l.status !== 'published' && <button type="button" className="btn btn-pine btn-sm" onClick={() => void act((api) => api.moderateListing(l.id, { status: 'published' }))}>{t('Saytga chiqarish', 'Опубликовать', 'Publish')}</button>}{l.status !== 'hidden' && <button type="button" className="btn btn-line btn-sm" onClick={() => void act((api) => api.moderateListing(l.id, { status: 'hidden' }))}>{t('Yashirish', 'Скрыть', 'Hide')}</button>}<button type="button" aria-pressed={l.featured} className="btn btn-line btn-sm aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-pine-deep" onClick={() => void act((api) => api.moderateListing(l.id, { featured: !l.featured }))}>{t('Tavsiya', 'Рекомендуем', 'Featured')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></div></li>)}</ul></>;
+  const rows = (list.data ?? []).filter((l) => (show === 'all' || l.status === show) && `${tx(l.name)} ${city(l.city)}`.toLowerCase().includes(text.trim().toLowerCase())).sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
+  return <><div className="flex flex-wrap items-center justify-between gap-3 max-sm:*:min-w-0 max-sm:flex-col max-sm:items-stretch"><Chips label={t('Holati', 'Статус', 'Status')} value={show} onChange={setShow} options={[['all', t('Hammasi', 'Все', 'All')], ['pending', t('Tekshiruvda', 'На проверке', 'In review')], ['published', t('Saytda', 'На сайте', 'Live')], ['hidden', t('Yashirilgan', 'Скрытые', 'Hidden')]]} /><button type="button" className="btn btn-gold btn-sm max-sm:order-first" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить', 'Add a listing')}</button></div>
+    <label className="mt-3 flex max-w-md items-center gap-3 rounded-lg border border-[#8d9a92] px-3"><Icon name="search" /><span className="sr-only">{t('Takliflardan qidirish', 'Поиск по предложениям', 'Search listings')}</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Nomi yoki shahar', 'Название или город', 'Name or city')} className="min-h-11 w-full min-w-0 outline-none" /></label>
+    <ul className="mt-2">{rows.slice(0, shown).map((l) => <li key={l.id} className="grid gap-3 border-b border-line py-4 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-6"><div><p className="mb-1 flex gap-1.5"><ListingStatus l={l} />{l.demo && <DemoTag />}</p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {l.to ? `${city(l.city)} – ${city(l.to)}` : city(l.city)}</span></div><Price listing={l} />
+      <div className="flex flex-wrap gap-2">{l.status !== 'published' && <button type="button" className="btn btn-pine btn-sm" onClick={() => void act((api) => api.moderateListing(l.id, { status: 'published' }))}>{t('Saytga chiqarish', 'Опубликовать', 'Publish')}</button>}{l.status !== 'hidden' && <button type="button" className="btn btn-line btn-sm" onClick={() => void act((api) => api.moderateListing(l.id, { status: 'hidden' }))}>{t('Yashirish', 'Скрыть', 'Hide')}</button>}<button type="button" aria-pressed={l.featured} className="btn btn-line btn-sm aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-pine-deep" onClick={() => void act((api) => api.moderateListing(l.id, { featured: !l.featured }))}>{t('Tavsiya', 'Рекомендуем', 'Featured')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></div></li>)}</ul>{more(rows.length)}</>;
 }
 
 function PartnersTab() {

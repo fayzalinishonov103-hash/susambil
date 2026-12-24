@@ -6,7 +6,8 @@ import { AppError, DEFAULT_SETTINGS, type Api, type BookingItem, type Listing, t
 import { href, splitPath, type L, type Lang } from './i18n.ts';
 import { defaultCurrency, money, type Currency } from './money.ts';
 
-export interface Line extends BookingItem { id: string }
+/** `day` is the day of the plan the service came from, so one start date can fill in all the others. */
+export interface Line extends BookingItem { id: string; day?: number }
 type T = (uz: string, ru: string, en: string) => string;
 
 interface Store {
@@ -17,7 +18,7 @@ interface Store {
   user: User | null; ready: boolean; setUser: (u: User | null) => void;
   listings: Listing[]; reloadListings: () => Promise<void>; settings: Settings; setSettings: (s: Settings) => void;
   favorites: string[]; toggleFavorite: (id: string) => void;
-  trip: Line[]; setTrip: (fn: (t: Line[]) => Line[]) => void; addToTrip: (items: BookingItem[]) => void;
+  trip: Line[]; setTrip: (fn: (t: Line[]) => Line[]) => void; addToTrip: (items: Omit<Line, 'id'>[]) => void;
   compare: string[]; toggleCompare: (id: string) => void;
   toast: string; say: (text: string) => void; explain: (e: unknown) => string;
 }

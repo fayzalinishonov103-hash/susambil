@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { A, Empty, Field, Head, Icon, Notice, Picture, Stepper, today, useCityName, type IconName } from '../components/ui.tsx';
+import { A, DateField, Empty, Field, Head, Icon, Notice, Picture, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
 import { KIND, SUB } from '../content/labels.ts';
 import { getApi, isDemo } from '../lib/data/index.ts';
 import type { Kind, Listing } from '../lib/data/types.ts';
-import { days, nights, people } from '../lib/i18n.ts';
+import { dayMonth, days, nights, people } from '../lib/i18n.ts';
 import { paymentProviders } from '../lib/integrations.ts';
 import { countable, estimate, packageTotal } from '../lib/price.ts';
 import { useStore, type Line } from '../lib/store.tsx';
@@ -22,6 +22,17 @@ export function Trip() {
   const total = packageTotal(rows.map((r) => ({ kind: r.l.kind, sum: r.sum })), settings.package_discount);
   const kinds = new Set(rows.map((r) => r.l.kind));
   const patch = (id: string, change: Partial<Line>) => setTrip((all) => all.map((x) => (x.id === id ? { ...x, ...change } : x)));
+
+  const [open, setOpen] = useState<string | null>(null);
+  const dates = rows.flatMap((r) => r.line.start_date ?? []).sort();
+  const at = (d: string) => new Date(`${d}T12:00`).getTime();
+  /** Moves the whole trip: plan days keep their order, other dates keep their distance from the first. */
+  const startOn = (first: string) => setTrip((all) => all.map((x) => {
+    if (!first) return { ...x, start_date: null };
+    const shift = x.day ? (x.day - 1) * 864e5 : x.start_date ? at(x.start_date) - at(dates[0]) : 0;
+    return { ...x, start_date: new Date(at(first) + shift).toLocaleDateString('en-CA') };
+  }));
+  const everyone = rows.every((r) => r.line.people === rows[0].line.people) ? rows[0]?.line.people : undefined;
 
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -49,26 +60,33 @@ export function Trip() {
   return (
     <>
       <Head title={t('Mening safarim', 'Моя поездка', 'My trip')} lead={t('Tanlagan xizmatlaringiz bitta so‘rovda ketadi.', 'Все выбранные услуги уйдут одной заявкой.', 'Everything you chose goes out as one request.')} />
-      <div className="wrap py-8 md:py-12">
+      <div className={`wrap py-4 md:py-12 ${rows.length ? 'max-md:pb-24' : ''}`}>
         {!rows.length ? <Empty><p className="text-lg">{ready || !trip.length ? t('Hali hech narsa tanlanmagan. Rejadan boshlang yoki xizmatlarni alohida qo‘shing.', 'Пока ничего не выбрано. Начните с плана или добавьте услуги по отдельности.', 'Nothing here yet. Start with a plan or add services one by one.') : t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p><div className="flex flex-wrap gap-3"><A to="/planner/" className="btn btn-gold">{t('Aqlli reja', 'Умный план', 'Smart planner')}</A><A to="/hotels/" className="btn btn-line">{t('Turar joylar', 'Жильё', 'Stays')}</A><A to="/transport/" className="btn btn-line">{t('Transport', 'Транспорт', 'Transport')}</A></div></Empty> : (
-          <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-14">
-            <ul>
-              {rows.map(({ line, l, sum }) => (
-                <li key={line.id} className="grid gap-4 border-b border-line py-6 first:pt-0 sm:grid-cols-[7rem_1fr]">
-                  <div className="hidden aspect-square overflow-hidden rounded-lg sm:block">{l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} className="size-10!" /></span> : <Picture photo={l.photo} alt={false} sizes="8rem" />}</div>
-                  <div className="grid gap-3">
-                    <div className="flex justify-between gap-4"><div><h2 className="text-2xl!">{tx(l.name)}</h2><p className="text-mute">{l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`}</p></div><button type="button" className="grid size-11 flex-none place-items-center" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => setTrip((all) => all.filter((x) => x.id !== line.id))}><Icon name="close" /></button></div>
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                      <input type="date" min={today()} aria-label={`${t('Sana', 'Дата', 'Date')}: ${tx(l.name)}`} value={line.start_date ?? ''} onChange={(e) => patch(line.id, { start_date: e.target.value || null })} className="min-h-11 rounded-lg border border-[#8d9a92] px-3" />
-                      {countable(l) && <Stepper value={line.qty} onChange={(qty) => patch(line.id, { qty })} text={l.unit === 'night' ? nights(lang, line.qty) : days(lang, line.qty)} label={t('Muddat', 'Срок', 'Length')} />}
-                      <Stepper value={line.people} onChange={(n) => patch(line.id, { people: n })} text={people(lang, line.people)} label={t('Mehmonlar', 'Гости', 'Guests')} />
-                      <strong className="ml-auto font-display text-2xl font-normal">{sum === null ? t('So‘rov bo‘yicha', 'По запросу', 'On request') : price(sum)}</strong>
+          <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-14">
+            <div>
+              <div className="panel mb-2">
+                <DateField label={t('Safar boshlanishi', 'Начало поездки', 'Trip starts')} value={dates[0] ?? ''} onChange={startOn} />
+                <div className="field"><span>{t('Hamma uchun', 'Для всех услуг', 'For everything')}</span><Stepper value={everyone ?? 2} onChange={(n) => setTrip((all) => all.map((x) => ({ ...x, people: n })))} text={everyone ? people(lang, everyone) : t('har xil', 'разное', 'varies')} label={t('Hamma xizmatda mehmonlar', 'Гости во всех услугах', 'Guests for every service')} /></div>
+              </div>
+              <ul>
+                {rows.map(({ line, l, sum }) => (
+                  <li key={line.id} className="border-b border-line py-3 md:py-5">
+                    <div className="grid grid-cols-[2.75rem_1fr_auto] items-start gap-3 md:grid-cols-[4.5rem_1fr_auto] md:gap-4">
+                      <div className="aspect-square overflow-hidden rounded-lg">{l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <Picture photo={l.photo} alt={false} sizes="5rem" />}</div>
+                      <div className="min-w-0"><h2 className="text-xl! md:text-2xl!">{tx(l.name)}</h2><p className="text-[0.95rem] text-mute">{l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`}</p>
+                        <button type="button" className="link min-h-11 text-left text-[0.95rem]" aria-expanded={open === line.id} onClick={() => setOpen(open === line.id ? null : line.id)}>{[line.start_date ? dayMonth(lang, new Date(`${line.start_date}T12:00`)) : t('Sana yo‘q', 'Без даты', 'No date'), countable(l) && (l.unit === 'night' ? nights(lang, line.qty) : days(lang, line.qty)), people(lang, line.people)].filter(Boolean).join(', ')}</button></div>
+                      <div className="grid justify-items-end"><strong className="font-display text-xl font-normal md:text-2xl">{sum === null ? t('So‘rovda', 'По запросу', 'On request') : price(sum)}</strong><button type="button" className="-mr-2 grid size-11 place-items-center text-mute" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => setTrip((all) => all.filter((x) => x.id !== line.id))}><Icon name="close" /></button></div>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <aside className="grid gap-5 rounded-xl border border-gold bg-sand-soft p-6 lg:sticky lg:top-24">
+                    {open === line.id && <div className="panel mt-2">
+                      <DateField className="max-sm:col-span-2" label={t('Sana', 'Дата', 'Date')} value={line.start_date ?? ''} onChange={(v) => patch(line.id, { start_date: v || null })} />
+                      {countable(l) && <div className="field"><span>{t('Muddat', 'Срок', 'Length')}</span><Stepper value={line.qty} onChange={(qty) => patch(line.id, { qty })} text={l.unit === 'night' ? nights(lang, line.qty) : days(lang, line.qty)} label={t('Muddat', 'Срок', 'Length')} /></div>}
+                      <div className="field"><span>{t('Mehmonlar', 'Гости', 'Guests')}</span><Stepper value={line.people} onChange={(n) => patch(line.id, { people: n })} text={people(lang, line.people)} label={t('Mehmonlar', 'Гости', 'Guests')} /></div>
+                    </div>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <aside id="send" className="grid scroll-mt-20 gap-4 rounded-xl border border-gold bg-sand-soft p-4 md:gap-5 md:p-6 lg:sticky lg:top-24">
               <ul className="flex gap-2">{(Object.keys(ICON) as Kind[]).map((k) => <li key={k} title={tx(KIND[k as Listing['kind']])} className={`grid size-11 place-items-center rounded-lg ${kinds.has(k) ? 'bg-pine text-white' : 'border border-dashed border-mute text-mute'}`}><Icon name={ICON[k]} /><span className="sr-only">{tx(KIND[k])}: {kinds.has(k) ? t('bor', 'есть', 'included') : t('yo‘q', 'нет', 'missing')}</span></li>)}</ul>
               <p className="text-[0.95rem]">{total.off > 0 ? t(`Paket chegirmasi qo‘llandi: ${settings.package_discount}%.`, `Применена пакетная скидка: ${settings.package_discount}%.`, `Package discount applied: ${settings.package_discount}%.`) : t(`Uch xil xizmat tanlasangiz, paketga ${settings.package_discount}% chegirma hisoblanadi.`, `Выберите три вида услуг, и на пакет посчитается скидка ${settings.package_discount}%.`, `Choose three kinds of service for a ${settings.package_discount}% package discount.`)}</p>
               <dl className="grid gap-2 border-t border-line pt-4">
@@ -88,6 +106,7 @@ export function Trip() {
           </div>
         )}
       </div>
+      {rows.length > 0 && <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-2xl font-normal">{price(total.total)}</strong></span><button type="button" className="btn btn-gold" onClick={() => (user ? document.getElementById('send')!.scrollIntoView() : void go(to('/login/?next=/trip/')))}>{t('So‘rov yuborish', 'Отправить', 'Send request')}</button></ThumbBar>}
     </>
   );
 }

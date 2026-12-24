@@ -24,6 +24,7 @@ export const PAGES: Record<string, Meta> = {
   '/privacy/': page(l('Maxfiylik', 'Конфиденциальность', 'Privacy'), l('Ma’lumotlaringiz bilan nima qilamiz.', 'Что мы делаем с вашими данными.', 'What we do with your data.')),
   '/credits/': page(l('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits'), l('Fotosuratlar va litsenziyalar.', 'Фотографии и лицензии.', 'Photographs and licences.')),
   '/listing/': page(l('Taklif', 'Предложение', 'Listing'), HOME.description, false),
+  '/search/': page(l('Qidiruv', 'Поиск', 'Search'), HOME.description, false),
   '/trip/': page(l('Mening safarim', 'Моя поездка', 'My trip'), HOME.description, false),
   '/login/': page(l('Kirish', 'Вход', 'Sign in'), HOME.description, false),
   '/dashboard/': page(l('Mening kabinetim', 'Мой кабинет', 'My dashboard'), HOME.description, false),
