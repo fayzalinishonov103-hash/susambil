@@ -1,3 +1,4 @@
+import { ListingPicture } from '../components/ListingCard.tsx';
 import { Picture, A, CityPicture, Icon, useCityName, type IconName } from '../components/ui.tsx';
 import { CITIES } from '../content/cities.ts';
 import { HIDDEN } from '../content/hidden.ts';
@@ -24,7 +25,7 @@ export function Search() {
     ...listings.map((l) => ({
       id: l.id, to: l.to ? `/transport/?from=${l.city}&to=${l.to}&sub=${l.sub}` : `/listing/?id=${l.id}`, name: tx(l.name), note: l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`,
       words: [...Object.values(l.name), ...Object.values(SUB[l.sub]), tx(l.about), city(l.city), city(l.to)],
-      picture: l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <Picture photo={l.photo} alt={false} sizes="5rem" />,
+      picture: l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <ListingPicture listing={l} alt={false} sizes="5rem" />,
     })),
   ];
   const found = want.length > 1 ? all.filter((x) => plain(x.words.join(' ')).includes(want)).sort((a, b) => Number(plain(b.name).startsWith(want)) - Number(plain(a.name).startsWith(want))) : [];

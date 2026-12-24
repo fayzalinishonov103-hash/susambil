@@ -12,9 +12,19 @@ await db.exec(`
   create role anon; create role authenticated; create schema auth;
   create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+  create schema storage; create schema net;
+  create table storage.buckets (id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (bucket_id text, name text); alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[:cardinality(string_to_array(name, '/')) - 1] $$;
+  grant usage on schema storage to authenticated; grant insert on storage.objects to authenticated; grant execute on function storage.foldername to authenticated;
+  create table net.sent (id bigserial, url text, body jsonb); create table net._http_response (id bigint, status_code integer);
+  create function net.http_post(url text, body jsonb) returns bigint language sql as $$ insert into net.sent (url, body) values (url, body) returning id $$;
+  -- Supabase grants new functions and tables to visitors by default, the schema has to take that back.
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
   grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 `);
-await db.exec(file('schema.sql'));
+await db.exec(file('schema.sql').replace('create extension if not exists pg_net;', ''));
 await db.exec(file('seed.sql'));
 
 const ID = { ann: '00000000-0000-0000-0000-00000000000a', bob: '00000000-0000-0000-0000-00000000000b', eve: '00000000-0000-0000-0000-00000000000e', boss: '00000000-0000-0000-0000-0000000000ff' };
@@ -73,6 +83,52 @@ test('bookings take the price from the database and follow the allowed steps', a
   assert.deepEqual([Number(l.rating), l.reviews, l.status], [4, 1, 'published']);
 });
 
+test('photographs come only from the storage, into the own folder of a partner', async () => {
+  const file = `${ID.bob}/11111111-1111-4111-8111-111111111111.jpg`;
+  const put = (who: 'ann' | 'bob', name: string, bucket = 'listings') => as(who, 'insert into storage.objects values ($1, $2)', [bucket, name]);
+  await put('bob', file);
+  await denied(put('bob', file, 'other'));
+  await denied(put('bob', `${ID.ann}/x.jpg`));
+  await denied(put('ann', `${ID.ann}/x.jpg`));
+  const save = (photos: string[]) => as<{ status: string }>('bob', 'update listings set photos = $1 where partner_id = $2 returning status', [photos, ID.bob]);
+  assert.equal((await save([file, file]))[0].status, 'pending');
+  await denied(save(['https://example.com/x.jpg']));
+  await denied(save([`${file},https://example.com/x.jpg`]));
+  await denied(save(Array(7).fill(file)));
+});
+
+test('the administrator hears about new things on Telegram, and only they can set it up', async () => {
+  const token = '123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const sent = async () => (await db.query<{ url: string; body: { chat_id: string; text: string } }>('select * from net.sent order by id')).rows;
+  await denied(as('ann', `select set_telegram($1, '42')`, [token]));
+  await denied(as('ann', 'select telegram_status()'));
+  await denied(as('ann', `select tell_admin('x')`));
+  await denied(as('boss', 'select * from telegram'));
+  await denied(as('boss', `select set_telegram('wrong', '42')`));
+  assert.equal((await sent()).length, 0);
+  await as('boss', `select set_telegram($1, '42')`, [token]);
+  assert.match((await sent())[0].url, /bot123456:A+\/sendMessage$/);
+  await db.exec('insert into net._http_response values (1, 200)');
+  assert.deepEqual((await as<{ s: unknown }>('boss', 'select telegram_status() s'))[0].s, { on: true, code: 200 });
+
+  const two = (await as<{ id: string }>(null, 'select id from listings limit 2')).map((l) => ({ listing_id: l.id, qty: 1, people: 2, start_date: '2027-04-01' }));
+  await as('ann', `select request_bookings($1::jsonb, 'Ann', '+998901234567', 'Kech kelamiz')`, [JSON.stringify(two)]);
+  const booking = (await sent()).slice(1);
+  assert.equal(booking.length, 1, 'one alert per request, not per service');
+  assert.match(booking[0].body.text, /Ann, \+998901234567[^]*•[^]*01\.04\.2027[^]*•[^]*Kech kelamiz/);
+
+  for (let i = 0; i < 25; i++) await as(null, `insert into messages (name, contact, topic, text) values ('Guest', '@guest', '', 'Salom')`);
+  assert.ok((await sent()).length <= 22, 'a flood of messages is capped');
+  await as('eve', `select apply_partner('Eve LLC', 'guide', '+998900000001', '')`);
+  assert.match((await sent()).at(-1)!.body.text, /Eve LLC/);
+
+  await db.exec('alter function net.http_post rename to gone');
+  await as('ann', `select request_bookings($1::jsonb, 'Ann', '+998901234567', '')`, [JSON.stringify(two)]); // still booked
+  await db.exec('alter function net.gone rename to http_post');
+  await as('boss', `select set_telegram('', '')`);
+  assert.deepEqual((await as<{ s: unknown }>('boss', 'select telegram_status() s'))[0].s, { on: false, code: null });
+});
+
 test('private things stay private', async () => {
   await as('ann', `insert into favorites values ($1, 'city:khiva')`, [ID.ann]);
   assert.equal((await as('eve', 'select * from favorites')).length, 0);
@@ -81,7 +137,7 @@ test('private things stay private', async () => {
   await as(null, `insert into messages (name, contact, topic, text) values ('Guest', '@guest', '', 'Salom')`);
   await denied(as(null, 'select * from messages'));
   assert.equal((await as('ann', 'select * from messages')).length, 0);
-  assert.equal((await as('boss', 'select * from messages')).length, 1);
+  assert.ok((await as('boss', 'select * from messages')).length > 0);
   assert.equal((await as('ann', `update settings set value = '{}' returning id`)).length, 0);
 });
 

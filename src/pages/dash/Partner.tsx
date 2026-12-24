@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Price } from '../../components/ListingCard.tsx';
-import { A, CitySelect, Empty, Field, Notice, useCityName } from '../../components/ui.tsx';
+import { A, CitySelect, Empty, Field, Icon, Notice, useCityName } from '../../components/ui.tsx';
 import { KIND, SPOKEN, SUB, UNIT } from '../../content/labels.ts';
 import type { CityId } from '../../content/cities.ts';
-import { SUBS, type Booking, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
+import { getApi, isDemo } from '../../lib/data/index.ts';
+import { MAX_PHOTOS, SUBS, type Booking, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
+import { preparePhoto } from '../../lib/photo.ts';
 import { useData, useStore } from '../../lib/store.tsx';
 import { BookingRow, Dash, Manage, Stat, useAct, useMore } from './common.tsx';
 
@@ -21,18 +23,54 @@ function Requests() {
   </>;
 }
 
+/** Picks, shrinks and uploads the partner's own photographs. The first one is the cover. */
+function Photos({ list, setList, busy, setBusy }: { list: string[]; busy: boolean; setBusy: (on: boolean) => void; setList: (fn: (now: string[]) => string[]) => void }) {
+  const { t } = useStore();
+  const [failed, setFailed] = useState(false);
+  const add = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])].slice(0, MAX_PHOTOS - list.length);
+    e.target.value = '';
+    setBusy(true);
+    let bad = false;
+    for (const file of files) {
+      try { const url = await (await getApi()).uploadPhoto(await preparePhoto(file, isDemo ? 800 : 1400)); setList((now) => [...now, url]); } catch { bad = true; }
+    }
+    setFailed(bad);
+    setBusy(false);
+  };
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-2 font-medium">{t('Suratlar', 'Фотографии', 'Photographs')} ({list.length}/{MAX_PHOTOS})</legend>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+        {list.map((src, i) => (
+          <li key={src} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-white">
+            <button type="button" className="size-full" aria-pressed={i === 0} aria-label={t(`${i + 1}-suratni muqova qilish`, `Сделать фото ${i + 1} обложкой`, `Make photo ${i + 1} the cover`)} onClick={() => setList((now) => [src, ...now.filter((x) => x !== src)])}><img src={src} alt="" className="size-full object-cover" /></button>
+            {i === 0 && <span className="tag pointer-events-none absolute bottom-1 left-1 bg-gold text-pine-deep">{t('Muqova', 'Обложка', 'Cover')}</span>}
+            <button type="button" className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1" aria-label={t(`${i + 1}-suratni olib tashlash`, `Убрать фото ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => setList((now) => now.filter((x) => x !== src))}><span className="grid size-7 place-items-center rounded-full bg-white text-pine shadow-sm"><Icon name="close" className="size-4!" /></span></button>
+          </li>
+        ))}
+        {list.length < MAX_PHOTOS && <li className="aspect-square"><label className="grid size-full cursor-pointer place-content-center rounded-lg border-2 border-dashed border-[#8d9a92] bg-white p-2 text-center text-[0.95rem] font-medium text-pine focus-within:outline-2 focus-within:outline-pine">{busy ? t('Yuklanmoqda…', 'Загрузка…', 'Uploading…') : t('Surat qo‘shish', 'Добавить фото', 'Add photos')}<input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => void add(e)} /></label></li>}
+      </ul>
+      <p className="mt-2 text-mute">{t('Faqat o‘z suratlaringizni qo‘ying. Muqova qilish uchun suratni bosing.', 'Только свои фотографии. Нажмите на фото, чтобы сделать его обложкой.', 'Use only your own photographs. Tap one to make it the cover.')}</p>
+      {failed && <p role="alert" className="mt-1 font-medium text-bad">{t('Ba’zi suratlar yuklanmadi. JPG yoki PNG bilan yana urinib ko‘ring.', 'Не все фото загрузились. Попробуйте JPG или PNG.', 'Some photos did not upload. Try again with JPG or PNG.')}</p>}
+    </fieldset>
+  );
+}
+
 const UNITS: Record<Kind, Unit[]> = { stay: ['night'], transport: ['person', 'car', 'day'], experience: ['person'], guide: ['day'] };
 export function ListingForm({ old, done }: { old?: Listing; done: () => void }) {
   const { t, tx, lang, reloadListings } = useStore();
   const [kind, setKind] = useState<Kind>(old?.kind ?? 'stay');
   const [city, setCity] = useState<string>(old?.city ?? 'samarkand');
   const [dest, setDest] = useState<string>(old?.to ?? '');
+  const [photos, setPhotos] = useState<string[]>(old?.photos ?? []);
+  const [busy, setBusy] = useState(false);
   const act = useAct(reloadListings);
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k) ?? '').trim();
     const three = (k: string) => { const base = v(`${k}.uz`) || v(`${k}.ru`) || v(`${k}.en`); return { uz: v(`${k}.uz`) || base, ru: v(`${k}.ru`) || base, en: v(`${k}.en`) || base }; };
-    const input: ListingInput = { id: old?.id, kind, sub: v('sub') as Sub, city: city as CityId, to: kind === 'transport' && dest ? (dest as CityId) : null, name: three('name'), about: three('about'), price: v('price') === '' ? null : Number(v('price')), unit: v('unit') as Unit, hours: v('hours') === '' ? null : Number(v('hours')), languages: f.getAll('languages').map(String) };
+    const input: ListingInput = { id: old?.id, kind, sub: v('sub') as Sub, city: city as CityId, to: kind === 'transport' && dest ? (dest as CityId) : null, name: three('name'), about: three('about'), price: v('price') === '' ? null : Number(v('price')), unit: v('unit') as Unit, hours: v('hours') === '' ? null : Number(v('hours')), languages: f.getAll('languages').map(String), photos };
     if (await act((api) => api.saveListing(input))) done();
   };
   return (
@@ -42,6 +80,7 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
       <label key={kind} className="field">{t('Turi', 'Тип', 'Type')}<select name="sub" defaultValue={old?.sub}>{SUBS[kind].map((s) => <option key={s} value={s}>{tx(SUB[s])}</option>)}</select></label>
       <CitySelect label={t('Shahar', 'Город', 'City')} value={city} onChange={setCity} />
       {kind === 'transport' && <CitySelect label={t('Qayerga', 'Куда', 'To')} value={dest} onChange={setDest} all={t('Yo‘nalishsiz', 'Без маршрута', 'No route')} />}
+      <Photos list={photos} setList={setPhotos} busy={busy} setBusy={setBusy} />
       {(['uz', 'ru', 'en'] as const).map((l) => <Field key={l} label={`${t('Nomi', 'Название', 'Name')} (${l})`} name={`name.${l}`} required={l === lang} maxLength={120} defaultValue={old?.name[l]} />)}
       {(['uz', 'ru', 'en'] as const).map((l) => <label key={l} className="field">{`${t('Tavsif', 'Описание', 'Description')} (${l})`}<textarea name={`about.${l}`} rows={3} required={l === lang} maxLength={600} defaultValue={old?.about[l]} /></label>)}
       <p className="text-mute sm:col-span-2">{t('Bitta til yetadi. Bo‘sh qolgan tillarda shu matn ko‘rinadi.', 'Достаточно одного языка. В остальных покажем тот же текст.', 'One language is enough. The others will show the same text.')}</p>
@@ -49,7 +88,7 @@ export function ListingForm({ old, done }: { old?: Listing; done: () => void }) 
       <label key={`u${kind}`} className="field">{t('Nima uchun', 'За что', 'Per')}<select name="unit" defaultValue={old?.unit}>{UNITS[kind].map((u) => <option key={u} value={u}>{tx(UNIT[u])}</option>)}</select></label>
       {(kind === 'transport' || kind === 'experience') && <Field label={t('Davomiyligi, soat', 'Длительность, ч', 'Duration, hours')} name="hours" type="number" min={0} step="0.1" defaultValue={old?.hours ?? ''} />}
       {kind === 'guide' && <fieldset className="sm:col-span-2"><legend className="mb-2 font-medium">{t('Tillar', 'Языки', 'Languages')}</legend><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(SPOKEN).map(([k, n]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="languages" value={k} defaultChecked={old?.languages.includes(k)} className="size-5 accent-pine" />{tx(n)}</label>)}</div></fieldset>}
-      <div className="flex gap-3 sm:col-span-2"><button className="btn btn-gold">{t('Saqlash', 'Сохранить', 'Save')}</button><button type="button" className="btn btn-line" onClick={done}>{t('Bekor qilish', 'Отмена', 'Cancel')}</button></div>
+      <div className="flex gap-3 sm:col-span-2"><button className="btn btn-gold" disabled={busy}>{t('Saqlash', 'Сохранить', 'Save')}</button><button type="button" className="btn btn-line" onClick={done}>{t('Bekor qilish', 'Отмена', 'Cancel')}</button></div>
     </form>
   );
 }

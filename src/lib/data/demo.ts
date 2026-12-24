@@ -10,7 +10,7 @@ interface Db {
   accounts: Account[]; session: string | null; listings: Listing[]; bookings: Booking[]; favorites: Record<string, string[]>;
   itineraries: (Itinerary & { user_id: string })[]; partners: Partner[]; reviews: Review[]; messages: Message[]; settings: Settings;
 }
-const KEY = 'susambil.demo.1';
+const KEY = 'susambil.demo.2';
 export const DEMO_ACCOUNTS: { login: string; password: string; role: Role }[] = [
   { login: 'mehmon', password: 'mehmon123', role: 'traveller' },
   { login: 'hamkor', password: 'hamkor123', role: 'partner' },
@@ -27,9 +27,9 @@ const fresh = (): Db => ({
   reviews: [], messages: [], settings: DEFAULT_SETTINGS,
 });
 
-let memory: string | null = null; // used where the browser refuses storage
-const read = () => { try { return localStorage.getItem(KEY) ?? memory; } catch { return memory; } };
-const write = (text: string) => { memory = text; try { localStorage.setItem(KEY, text); } catch { /* kept in memory */ } };
+let memory: string | null = null; // used once the browser refuses storage or runs out of it
+const read = () => { try { return memory ?? localStorage.getItem(KEY); } catch { return null; } };
+const write = (text: string) => { try { localStorage.setItem(KEY, text); memory = null; } catch { memory = text; } };
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
@@ -94,6 +94,14 @@ export function demoApi(): Api {
         } else {
           db.listings.push({ ...input, id: id(), rating: null, reviews: 0, photo: null, featured: false, status: user.role === 'admin' ? 'published' : 'pending', demo: false, partner_id: user.id });
         }
+      });
+    },
+    async uploadPhoto(image) {
+      return new Promise((done, fail) => {
+        const file = new FileReader();
+        file.onload = () => done(String(file.result));
+        file.onerror = () => fail(new AppError('failed'));
+        file.readAsDataURL(image);
       });
     },
     async moderateListing(listing, patch) { change((db) => { need(db, 'admin'); Object.assign(db.listings.find((l) => l.id === listing)!, patch); }); },
@@ -165,5 +173,7 @@ export function demoApi(): Api {
     async setMessage(message, done) { change((db) => { need(db, 'admin'); db.messages.find((m) => m.id === message)!.done = done; }); },
     async settings() { return load().settings; },
     async saveSettings(settings) { change((db) => { need(db, 'admin'); db.settings = settings; }); },
+    async telegram() { return { on: false, code: null }; },
+    async saveTelegram() { throw new AppError('failed'); },
   };
 }

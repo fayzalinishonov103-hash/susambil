@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { A, DateField, Empty, Field, Head, Icon, Notice, Picture, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
+import { A, DateField, Empty, Field, Head, Icon, Notice, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
+import { ListingPicture } from '../components/ListingCard.tsx';
 import { KIND, SUB } from '../content/labels.ts';
 import { getApi, isDemo } from '../lib/data/index.ts';
 import type { Kind, Listing } from '../lib/data/types.ts';
@@ -72,7 +73,7 @@ export function Trip() {
                 {rows.map(({ line, l, sum }) => (
                   <li key={line.id} className="border-b border-line py-3 md:py-5">
                     <div className="grid grid-cols-[2.75rem_1fr_auto] items-start gap-3 md:grid-cols-[4.5rem_1fr_auto] md:gap-4">
-                      <div className="aspect-square overflow-hidden rounded-lg">{l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <Picture photo={l.photo} alt={false} sizes="5rem" />}</div>
+                      <div className="aspect-square overflow-hidden rounded-lg">{l.kind === 'transport' ? <span className="grid size-full place-items-center bg-pine-soft text-pine"><Icon name={l.sub === 'train' ? 'train' : l.sub === 'flight' ? 'flight' : l.sub === 'bus' ? 'bus' : 'car'} /></span> : <ListingPicture listing={l} alt={false} sizes="5rem" />}</div>
                       <div className="min-w-0"><h2 className="text-xl! md:text-2xl!">{tx(l.name)}</h2><p className="text-[0.95rem] text-mute">{l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`}</p>
                         <button type="button" className="link min-h-11 text-left text-[0.95rem]" aria-expanded={open === line.id} onClick={() => setOpen(open === line.id ? null : line.id)}>{[line.start_date ? dayMonth(lang, new Date(`${line.start_date}T12:00`)) : t('Sana yo‘q', 'Без даты', 'No date'), countable(l) && (l.unit === 'night' ? nights(lang, line.qty) : days(lang, line.qty)), people(lang, line.people)].filter(Boolean).join(', ')}</button></div>
                       <div className="grid justify-items-end"><strong className="font-display text-xl font-normal md:text-2xl">{sum === null ? t('So‘rovda', 'По запросу', 'On request') : price(sum)}</strong><button type="button" className="-mr-2 grid size-11 place-items-center text-mute" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => setTrip((all) => all.filter((x) => x.id !== line.id))}><Icon name="close" /></button></div>

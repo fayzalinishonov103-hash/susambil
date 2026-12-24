@@ -7,7 +7,7 @@ import type { CityId } from './cities.ts';
  * so the site labels it. Transport entries describe real routes; see `source` notes in transport().
  */
 const make = (id: string, kind: Kind, sub: Sub, city: CityId, name: L, about: L, price: number | null, unit: Unit, rest: Partial<Listing> = {}): Listing => ({
-  id, kind, sub, city, to: null, name, about, price, unit, hours: null, languages: [], rating: null, reviews: 0, photo: null,
+  id, kind, sub, city, to: null, name, about, price, unit, hours: null, languages: [], rating: null, reviews: 0, photo: null, photos: [],
   featured: false, status: 'published', demo: true, partner_id: null, ...rest,
 });
 const same = (s: string): L => ({ uz: s, ru: s, en: s });

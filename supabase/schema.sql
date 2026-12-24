@@ -62,6 +62,8 @@ create table public.listings (
   hours numeric(5, 1),
   languages text[] not null default '{}',
   photo text,
+  -- Files in the "listings" storage bucket, the first one is the cover. photo above is only a name from the site's own set.
+  photos text[] not null default '{}' check (cardinality(photos) <= 6 and array_to_string(photos, ',') ~ '^([0-9a-f-]{36}/[0-9a-f-]{36}\.jpg(,|$))*$'),
   rating numeric(3, 1),
   reviews integer not null default 0,
   featured boolean not null default false,
@@ -234,7 +236,97 @@ begin
   update public.profiles set role = case when new_status = 'approved' then 'partner'::public.role else 'traveller' end where id = partner and role <> 'admin';
 end $$;
 
+-- ---------------------------------------------------------------- Telegram alerts for the administrator
+
+create extension if not exists pg_net;
+
+-- Nobody can read this table through the site, the bot token never leaves the database.
+create table public.telegram (id integer primary key check (id = 1), token text not null, chat text not null, last_request bigint);
+
+create function public.tell_admin(message text) returns void language plpgsql security definer set search_path = '' as $$
+declare bot public.telegram;
+begin
+  select * into bot from public.telegram where id = 1;
+  if bot.id is null then return; end if;
+  update public.telegram set last_request = net.http_post(
+    url := 'https://api.telegram.org/bot' || bot.token || '/sendMessage',
+    body := jsonb_build_object('chat_id', bot.chat, 'text', left(message, 4000))
+  ) where id = 1;
+exception when others then raise warning 'telegram: %', sqlerrm; -- an alert must never cancel a booking
+end $$;
+
+create function public.set_telegram(bot_token text, chat_id text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() is distinct from 'admin' then raise exception 'not allowed' using errcode = '42501'; end if;
+  delete from public.telegram where id = 1;
+  if bot_token = '' then return; end if;
+  if bot_token !~ '^[0-9]+:[A-Za-z0-9_-]{20,}$' or chat_id !~ '^-?[0-9]+$' then raise exception 'check the token and the chat id'; end if;
+  insert into public.telegram values (1, bot_token, chat_id);
+  perform public.tell_admin('SUSAMBIL: Telegram xabarlari yoqildi.');
+end $$;
+
+-- Whether alerts are on, and what Telegram answered to the latest one.
+create function public.telegram_status() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare request bigint; answer integer;
+begin
+  if public.my_role() is distinct from 'admin' then raise exception 'not allowed' using errcode = '42501'; end if;
+  select last_request into request from public.telegram where id = 1;
+  if not found then return '{"on": false, "code": null}'; end if;
+  begin
+    select status_code into answer from net._http_response where id = request;
+  exception when others then answer := null;
+  end;
+  return jsonb_build_object('on', true, 'code', answer);
+end $$;
+
+create function public.on_booking() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.tell_admin((
+    select 'Yangi bron so‘rovi ' || min(code) || E'\n' || min(contact_name) || ', ' || min(phone) || E'\n\n'
+      || string_agg('• ' || (title ->> 'uz') || coalesce(', ' || to_char(start_date, 'DD.MM.YYYY'), '') || ', ' || people || ' kishi' || coalesce(', ~$' || estimate, ''), E'\n')
+      || case when min(note) <> '' then E'\n\n' || min(note) else '' end
+    from added));
+  return null;
+end $$;
+create trigger on_booking after insert on public.bookings referencing new table as added for each statement execute function public.on_booking();
+
+create function public.on_message() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  -- The contact form is open to everyone, so a flood stays in the admin page and does not reach the phone.
+  if (select count(*) from public.messages where created_at > now() - interval '1 hour') <= 20 then
+    perform public.tell_admin('Saytdan xabar' || E'\n' || new.name || ', ' || new.contact || E'\n\n' || new.text);
+  end if;
+  return null;
+end $$;
+create trigger on_message after insert on public.messages for each row execute function public.on_message();
+
+create function public.on_partner() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'pending' and (tg_op = 'INSERT' or old.status <> 'pending') then
+    perform public.tell_admin('Yangi hamkor arizasi' || E'\n' || new.company || ', ' || new.phone || E'\n\n' || new.about);
+  end if;
+  return null;
+end $$;
+create trigger on_partner after insert or update on public.partners for each row execute function public.on_partner();
+
+create function public.on_listing() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'pending' and (tg_op = 'INSERT' or old.status <> 'pending') then
+    perform public.tell_admin('Tekshirish kerak: ' || (new.name ->> 'uz') || E'\nAdmin panel, Takliflar bo‘limi.');
+  end if;
+  return null;
+end $$;
+create trigger on_listing after insert or update on public.listings for each row execute function public.on_listing();
+
+-- ---------------------------------------------------------------- photographs
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('listings', 'listings', true, 1048576, '{image/jpeg}');
+-- Adding is the only right given: a file that an administrator has already checked cannot be swapped for another one.
+create policy "partners add photos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'listings' and public.my_role() in ('partner', 'admin') and (storage.foldername(name))[1] = (select auth.uid())::text);
+
 -- ---------------------------------------------------------------- who may do what
+
 
 alter table public.profiles enable row level security;
 alter table public.partners enable row level security;
@@ -245,6 +337,7 @@ alter table public.favorites enable row level security;
 alter table public.itineraries enable row level security;
 alter table public.reviews enable row level security;
 alter table public.messages enable row level security;
+alter table public.telegram enable row level security;
 
 revoke all on all tables in schema public from anon, authenticated;
 grant select on public.listings, public.reviews, public.settings to anon, authenticated;
@@ -255,9 +348,9 @@ grant insert, update on public.listings, public.settings to authenticated;
 grant select, insert, update, delete on public.favorites, public.itineraries to authenticated;
 grant update (done) on public.messages to authenticated;
 
-revoke execute on all functions in schema public from public, anon;
+revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.my_role() to anon, authenticated;
-grant execute on function public.request_bookings, public.set_booking, public.add_review, public.apply_partner, public.set_partner to authenticated;
+grant execute on function public.request_bookings, public.set_booking, public.add_review, public.apply_partner, public.set_partner, public.set_telegram, public.telegram_status to authenticated;
 
 create policy "own profile or admin" on public.profiles for select using (id = (select auth.uid()) or public.my_role() = 'admin');
 create policy "edit own profile" on public.profiles for update using (id = (select auth.uid()));

@@ -29,7 +29,10 @@ export interface Listing {
   languages: string[];
   rating: number | null;
   reviews: number;
+  /** A picture from the site's own set, shown until the partner adds real ones. */
   photo: PhotoKey | null;
+  /** Addresses of the partner's own photographs, cover first. */
+  photos: string[];
   featured: boolean;
   status: 'pending' | 'published' | 'hidden';
   /** Sample data. The site marks it everywhere it is shown. */
@@ -71,8 +74,9 @@ export interface Message { id: string; name: string; contact: string; topic: str
 export interface Settings { commission: Record<Kind, number>; package_discount: number }
 export const DEFAULT_SETTINGS: Settings = { commission: { stay: 10, transport: 5, experience: 15, guide: 15 }, package_discount: 10 };
 
-export type ListingInput = Pick<Listing, 'kind' | 'sub' | 'city' | 'to' | 'name' | 'about' | 'price' | 'unit' | 'hours' | 'languages'> & { id?: string };
+export type ListingInput = Pick<Listing, 'kind' | 'sub' | 'city' | 'to' | 'name' | 'about' | 'price' | 'unit' | 'hours' | 'languages' | 'photos'> & { id?: string };
 export type ItineraryInput = Omit<Itinerary, 'id' | 'created_at'>;
+export const MAX_PHOTOS = 6;
 export type Scope = 'mine' | 'partner' | 'all';
 
 /** Errors the interface can explain. Anything else is shown as a general failure. */
@@ -90,6 +94,8 @@ export interface Api {
 
   listings(scope: Scope): Promise<Listing[]>;
   saveListing(input: ListingInput): Promise<void>;
+  /** Keeps a prepared JPEG and returns its address for `photos`. */
+  uploadPhoto(image: Blob): Promise<string>;
   moderateListing(id: string, change: Partial<Pick<Listing, 'status' | 'featured'>>): Promise<void>;
 
   requestBookings(items: BookingItem[], contact: Contact): Promise<string>;
@@ -116,4 +122,7 @@ export interface Api {
   setMessage(id: string, done: boolean): Promise<void>;
   settings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
+  /** Alerts for the administrator. `code` is what Telegram answered to the latest one: 200 means delivered. */
+  telegram(): Promise<{ on: boolean; code: number | null }>;
+  saveTelegram(token: string, chat: string): Promise<void>;
 }

@@ -3,6 +3,7 @@ import { Price } from '../../components/ListingCard.tsx';
 import { Chips, DemoTag, Empty, Field, Icon, Notice, useCityName } from '../../components/ui.tsx';
 import { KIND, ROLE, STATUS, SUB } from '../../content/labels.ts';
 import type { BookingStatus, Kind, Listing } from '../../lib/data/types.ts';
+import { isDemo } from '../../lib/data/index.ts';
 import { PLANNED, paymentProviders, transportProviders } from '../../lib/integrations.ts';
 import { useData, useStore } from '../../lib/store.tsx';
 import { BookingRow, Dash, Manage, Stat, useAct, useDate, useMore } from './common.tsx';
@@ -70,10 +71,30 @@ function Money() {
   return <form className="grid max-w-2xl gap-5 sm:grid-cols-2" onSubmit={save}><h2 className="sm:col-span-2">{t('Komissiya, %', 'Комиссия, %', 'Commission, %')}</h2>{(['stay', 'transport', 'experience', 'guide'] as Kind[]).map((k) => <Field key={k} label={tx(KIND[k])} name={k} type="number" min={0} max={50} step="0.5" required defaultValue={settings.commission[k]} />)}<div className="sm:col-span-2"><Field label={t('Paket chegirmasi, %', 'Скидка на пакет, %', 'Package discount, %')} name="discount" type="number" min={0} max={50} step="0.5" required defaultValue={settings.package_discount} hint={t('Uch va undan ortiq xil xizmat tanlansa qo‘llanadi.', 'Применяется, если выбрано три и более вида услуг.', 'Applies when three or more kinds of service are chosen.')} /></div><p className="text-mute sm:col-span-2">{t('Yangi foiz faqat keyingi so‘rovlarga ta’sir qiladi.', 'Новый процент действует только для следующих заявок.', 'A new rate only affects later requests.')}</p><button className="btn btn-gold justify-self-start">{t('Saqlash', 'Сохранить', 'Save')}</button></form>;
 }
 
+function Telegram() {
+  const { t } = useStore();
+  const now = useData((api) => api.telegram());
+  const act = useAct(now.reload);
+  const save = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = new FormData(e.currentTarget); void act((api) => api.saveTelegram(String(f.get('token')).trim(), String(f.get('chat')).trim())); };
+  if (isDemo) return <section className="grid gap-3"><h2 className="text-3xl!">{t('Telegram xabarlari', 'Уведомления в Telegram', 'Telegram alerts')}</h2><Notice>{t('Yangi so‘rov, xabar va hamkor arizasi Telegram’ingizga keladi. Bu sayt Supabase’ga ulangach shu yerdan yoqiladi.', 'Новые заявки, сообщения и анкеты партнёров будут приходить в Telegram. Включается здесь после подключения Supabase.', 'New requests, messages and partner applications will reach your Telegram. Turn it on here once Supabase is connected.')}</Notice></section>;
+  if (!now.data) return null;
+  const { on, code } = now.data;
+  return <section className="grid gap-4"><h2 className="text-3xl!">{t('Telegram xabarlari', 'Уведомления в Telegram', 'Telegram alerts')}</h2>
+    {on ? <>
+      <p className="text-lg" role="status">{code === 200 ? t('Yoqilgan. Oxirgi xabar yetib bordi.', 'Включено. Последнее сообщение доставлено.', 'On. The latest alert was delivered.') : code === null ? t('Yoqilgan. Telegram javobi kutilmoqda, bir necha soniyadan keyin tekshiring.', 'Включено. Ждём ответа Telegram, проверьте через несколько секунд.', 'On. Waiting for Telegram, check again in a few seconds.') : t(`Telegram xabarni qabul qilmadi (${code}). Tokenni va chat raqamini tekshiring, botga Start bosilganiga ishonch hosil qiling.`, `Telegram не принял сообщение (${code}). Проверьте токен и номер чата и нажмите Start в боте.`, `Telegram refused the message (${code}). Check the token and chat id, and press Start in the bot.`)}</p>
+      <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-pine btn-sm" onClick={now.reload}>{t('Tekshirish', 'Проверить', 'Check')}</button><button type="button" className="btn btn-line btn-sm" onClick={() => void act((api) => api.saveTelegram('', ''))}>{t('O‘chirish', 'Отключить', 'Turn off')}</button></div>
+    </> : <form className="grid gap-4 sm:grid-cols-2" onSubmit={save}>
+      <ol className="grid list-decimal gap-1 pl-5 sm:col-span-2"><li>{t('Telegram’da @BotFather’ga /newbot yozing va bergan tokenini shu yerga qo‘ying.', 'Напишите /newbot боту @BotFather и вставьте сюда токен.', 'Send /newbot to @BotFather in Telegram and paste the token here.')}</li><li>{t('Yangi botingizni ochib, Start bosing.', 'Откройте нового бота и нажмите Start.', 'Open your new bot and press Start.')}</li><li>{t('Chat raqamingizni @userinfobot aytib beradi (Id).', 'Номер чата подскажет @userinfobot (Id).', 'Your chat id is the Id that @userinfobot tells you.')}</li></ol>
+      <Field label={t('Bot tokeni', 'Токен бота', 'Bot token')} name="token" required autoComplete="off" pattern="[0-9]+:[A-Za-z0-9_\-]{20,}" /><Field label={t('Chat raqami', 'Номер чата', 'Chat id')} name="chat" required autoComplete="off" pattern="-?[0-9]+" />
+      <button className="btn btn-gold justify-self-start">{t('Yoqish va sinov xabari yuborish', 'Включить и отправить пробное', 'Turn on and send a test')}</button>
+    </form>}
+  </section>;
+}
+
 function Integrations() {
   const { t, tx } = useStore();
   const live = new Set([...transportProviders, ...paymentProviders].map((p) => p.id));
-  return <div className="grid max-w-3xl gap-6"><Notice>{t('Tashqi xizmatlar hali ulanmagan. Ulanganda jonli jadval va to‘lov shu yerdan yoqiladi, sayt sahifalari o‘zgarmaydi.', 'Внешние сервисы пока не подключены. После подключения появятся живое расписание и оплата, страницы сайта менять не придётся.', 'Outside services are not connected yet. Once they are, live timetables and payment appear without changing any page.')}</Notice><ul>{PLANNED.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4"><div><h3>{tx(p.name)}</h3><p className="text-mute">{tx(p.note)}</p></div><span className={`tag ${live.has(p.id) ? 'bg-pine text-white' : 'bg-sand text-pine-deep'}`}>{live.has(p.id) ? t('Ulangan', 'Подключено', 'Connected') : t('Ulanmagan', 'Не подключено', 'Not connected')}</span></li>)}</ul></div>;
+  return <div className="grid max-w-3xl gap-6"><Telegram /><h2 className="mt-4 text-3xl!">{t('Tashqi xizmatlar', 'Внешние сервисы', 'Outside services')}</h2><Notice>{t('Tashqi xizmatlar hali ulanmagan. Ulanganda jonli jadval va to‘lov shu yerdan yoqiladi, sayt sahifalari o‘zgarmaydi.', 'Внешние сервисы пока не подключены. После подключения появятся живое расписание и оплата, страницы сайта менять не придётся.', 'Outside services are not connected yet. Once they are, live timetables and payment appear without changing any page.')}</Notice><ul>{PLANNED.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4"><div><h3>{tx(p.name)}</h3><p className="text-mute">{tx(p.note)}</p></div><span className={`tag ${live.has(p.id) ? 'bg-pine text-white' : 'bg-sand text-pine-deep'}`}>{live.has(p.id) ? t('Ulangan', 'Подключено', 'Connected') : t('Ulanmagan', 'Не подключено', 'Not connected')}</span></li>)}</ul></div>;
 }
 
 export function Admin() {

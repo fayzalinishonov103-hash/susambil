@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CompareBar, FavButton, Grid, Price, Rating } from '../components/ListingCard.tsx';
-import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Picture, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
+import { CompareBar, FavButton, Grid, ListingPicture, Price, Rating } from '../components/ListingCard.tsx';
+import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
 import { SPOKEN, SUB, UNIT } from '../content/labels.ts';
 import { SUBS, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
 import { hours, nights, days, people, results } from '../lib/i18n.ts';
@@ -125,8 +125,10 @@ export function ListingPage() {
       <A to={back} className="link">{t('Ro‘yxatga qaytish', 'Назад к списку', 'Back to the list')}</A>
       <div className="mt-3 grid gap-6 md:mt-5 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-12">
         <div>
-          <div className="aspect-[3/2] overflow-hidden rounded-xl"><Picture photo={l.photo} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>
-          {l.demo && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
+          {l.photos.length > 1
+            ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></li>)}</ul>
+            : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
+          {!l.photos.length && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
           <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-mute"><span>{tx(SUB[l.sub])}, {city(l.city)}</span>{l.hours && <span>{hours(lang, l.hours)}</span>}<Rating listing={l} />{l.demo && <DemoTag />}</p>
           <p className="mt-3 max-w-[60ch] md:mt-5 md:text-lg">{tx(l.about)}</p>

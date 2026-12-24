@@ -15,6 +15,8 @@ export function supabaseApi(url: string, key: string): Api {
     return data as T;
   };
   const profile = (id: string) => ok<User>(db.from('profiles').select('id,email,full_name,phone,role').eq('id', id).single());
+  const bucket = db.storage.from('listings');
+  const withPhotos = (rows: Listing[]) => rows.map((l) => ({ ...l, photos: l.photos.map((p) => bucket.getPublicUrl(p).data.publicUrl) }));
   const favKey = 'susambil.favorites';
   const guestFavorites = (): string[] => { try { return JSON.parse(localStorage.getItem(favKey) ?? '[]'); } catch { return []; } };
 
@@ -37,11 +39,18 @@ export function supabaseApi(url: string, key: string): Api {
 
     async listings(scope) {
       const q = db.from('listings').select('*').order('featured', { ascending: false }).order('created_at');
-      if (scope === 'mine') return ok<Listing[]>(q.eq('status', 'published'));
-      return ok<Listing[]>(scope === 'partner' ? q.eq('partner_id', await uid()) : q);
+      if (scope === 'mine') return withPhotos(await ok<Listing[]>(q.eq('status', 'published')));
+      return withPhotos(await ok<Listing[]>(scope === 'partner' ? q.eq('partner_id', await uid()) : q));
     },
-    async saveListing({ id, ...input }) {
+    async saveListing({ id, ...rest }) {
+      const input = { ...rest, photos: rest.photos.map((url) => url.split('/').slice(-2).join('/')) };
       await ok(id ? db.from('listings').update(input).eq('id', id) : db.from('listings').insert({ ...input, partner_id: await uid() }));
+    },
+    async uploadPhoto(image) {
+      const path = `${await uid()}/${crypto.randomUUID()}.jpg`;
+      const { error } = await bucket.upload(path, image, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw new AppError('failed', error.message);
+      return bucket.getPublicUrl(path).data.publicUrl;
     },
     async moderateListing(id, change) { await ok(db.from('listings').update(change).eq('id', id)); },
 
@@ -87,5 +96,7 @@ export function supabaseApi(url: string, key: string): Api {
     async setMessage(id, done) { await ok(db.from('messages').update({ done }).eq('id', id)); },
     async settings() { const row = await ok<{ value: Settings } | null>(db.from('settings').select('value').eq('id', 1).maybeSingle()); return row?.value ?? DEFAULT_SETTINGS; },
     async saveSettings(value) { await ok(db.from('settings').upsert({ id: 1, value })); },
+    async telegram() { return ok<{ on: boolean; code: number | null }>(db.rpc('telegram_status')); },
+    async saveTelegram(token, chat) { await ok(db.rpc('set_telegram', { bot_token: token, chat_id: chat })); },
   };
 }

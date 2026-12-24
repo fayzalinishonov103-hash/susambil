@@ -25,6 +25,10 @@ Supabase kalitlari bo‘lmasa sayt **demo rejimda** ishlaydi: hamma yozuv tashri
 update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'SIZNING-EMAIL');
 ```
 
+5. Telegram xabarlari: admin panel, Integratsiyalar bo‘limida bot tokeni va chat raqamini kiriting. Token faqat bazada turadi, saytga chiqmaydi. Har bir yangi so‘rov, xabar, hamkor arizasi va tekshiriladigan taklif o‘sha chatga keladi. So‘rovda mijozning ismi va telefoni bo‘ladi, shuning uchun chatga faqat o‘z odamlaringizni qo‘shing.
+
+Hamkorlar suratlari Supabase Storage’dagi `listings` papkasida saqlanadi, uni `schema.sql` o‘zi ochadi.
+
 ## Tuzilishi
 
 | Joy | Nima |

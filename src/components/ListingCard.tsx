@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import type { Listing } from '../lib/data/types.ts';
 import { SPOKEN, SUB, UNIT } from '../content/labels.ts';
 import { hours } from '../lib/i18n.ts';
@@ -20,13 +21,20 @@ export function FavButton({ id, label, className = '' }: { id: string; label: st
   return <button type="button" aria-pressed={on} aria-label={`${t('Sevimlilar', 'Избранное', 'Favourite')}: ${label}`} onClick={() => toggleFavorite(id)} className={`grid size-11 place-items-center rounded-full bg-white text-pine shadow-sm ${className}`}><Icon name="heart" className={on ? 'fill-gold! stroke-gold-ink' : ''} /></button>;
 }
 
+/** The partner's own cover photograph, or a picture of the city until there is one. */
+export function ListingPicture({ listing: l, alt = true, className = '', ...rest }: { listing: Listing } & Omit<ComponentProps<typeof Picture>, 'photo'>) {
+  const { tx } = useStore();
+  if (!l.photos[0]) return <Picture photo={l.photo} alt={alt} className={className} {...rest} />;
+  return <img src={l.photos[0]} alt={alt ? tx(l.name) : ''} loading={rest.eager ? 'eager' : 'lazy'} decoding="async" className={`size-full object-cover ${className}`} />;
+}
+
 export function ListingCard({ listing: l, query = '' }: { listing: Listing; query?: string }) {
   const { tx, t, lang, compare, toggleCompare } = useStore();
   const city = useCityName();
   const url = `/listing/?id=${l.id}${query}`;
   return (
     <li className="card relative max-sm:flex-row">
-      <A to={url} tabIndex={-1} aria-hidden className="block overflow-hidden max-sm:w-28 max-sm:flex-none sm:aspect-[3/2]"><Picture photo={l.photo as never} alt={false} className="transition-transform duration-500 hover:scale-[1.03]" /></A>
+      <A to={url} tabIndex={-1} aria-hidden className="block overflow-hidden max-sm:w-28 max-sm:flex-none sm:aspect-[3/2]"><ListingPicture listing={l} alt={false} className="transition-transform duration-500 hover:scale-[1.03]" /></A>
       <FavButton id={`listing:${l.id}`} label={tx(l.name)} className="absolute top-1 right-1 z-10 max-sm:shadow-none sm:top-3 sm:right-3" />
       <div className="absolute top-2 left-2 flex gap-1.5 max-sm:flex-col max-sm:items-start sm:top-3 sm:left-3">{l.demo && <DemoTag />}{l.featured && <span className="tag bg-gold text-pine-deep max-sm:hidden">{t('Tavsiya', 'Рекомендуем', 'Featured')}</span>}</div>
       <div className="flex min-w-0 flex-1 flex-col p-3 sm:gap-2 sm:p-5">
