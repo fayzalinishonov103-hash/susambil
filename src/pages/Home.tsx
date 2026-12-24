@@ -87,7 +87,7 @@ export function Home() {
   return (
     <>
       <section className="overflow-hidden bg-pine-deep text-white">
-        <div className="wrap grid gap-10 pt-12 pb-32 md:pt-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:pb-24">
+        <div className="wrap grid gap-7 pt-5 pb-32 md:pt-16 lg:gap-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:pb-24">
           <div>
             <h1 className="max-w-[13ch]">{t('O‘zbekistonni kashf eting', 'Откройте Узбекистан', 'Discover Uzbekistan')}</h1>
             <p className="mt-3 font-display text-2xl text-gold md:text-3xl">{t('Butun safaringiz bitta platformada', 'Всё путешествие на одной платформе', 'Your Journey, One Platform')}</p>
@@ -97,10 +97,10 @@ export function Home() {
               <A to="/destinations/" className="btn btn-glass">{t('Yo‘nalishlarni ko‘rish', 'Смотреть направления', 'See destinations')}</A>
             </div>
           </div>
-          <div className="grid grid-cols-[1fr_1.35fr_1fr] items-end gap-3 md:gap-5 lg:-mb-24">
-            <div className="gate rise aspect-[2/3.4] lg:aspect-[2/4.6]" style={{ animationDelay: '0.12s' }}><Picture photo="kaltaMinor" eager sizes="20rem" className="object-[8%_50%]" /></div>
-            <div className="gate rise aspect-[2/3.5] lg:aspect-[2/4.5]"><Picture photo="shahiZinda" eager sizes="(max-width: 64rem) 40vw, 36rem" className="object-[62%_50%]" /></div>
-            <div className="gate rise aspect-[2/3.4] lg:aspect-[2/4.6]" style={{ animationDelay: '0.24s' }}><Picture photo="camels" eager sizes="24rem" /></div>
+          <div className="grid grid-cols-[1fr_1.35fr_1fr] items-end max-lg:order-first gap-3 md:gap-5 lg:-mb-24">
+            <div className="gate rise aspect-[2/2.8] sm:aspect-[2/3] lg:aspect-[2/4.6]" style={{ animationDelay: '0.12s' }}><Picture photo="kaltaMinor" eager sizes="20rem" className="object-[8%_50%]" /></div>
+            <div className="gate rise aspect-[2/2.8] sm:aspect-[2/3] lg:aspect-[2/4.5]"><Picture photo="shahiZinda" eager sizes="(max-width: 64rem) 40vw, 36rem" className="object-[62%_50%]" /></div>
+            <div className="gate rise aspect-[2/2.8] sm:aspect-[2/3] lg:aspect-[2/4.6]" style={{ animationDelay: '0.24s' }}><Picture photo="camels" eager sizes="24rem" /></div>
           </div>
         </div>
       </section>
