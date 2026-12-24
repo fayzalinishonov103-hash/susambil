@@ -7,6 +7,7 @@ import { DEMO_LISTINGS } from '../src/content/listings.ts';
 import type { Kind } from '../src/lib/data/types.ts';
 import { packageTotal } from '../src/lib/price.ts';
 import { servicesFor, suggest, type Interest } from '../src/lib/suggest.ts';
+import { toIcs } from '../src/lib/calendar.ts';
 import { money } from '../src/lib/money.ts';
 
 const opts = { people: 2, level: 'mid', guide: false } as const;
@@ -99,4 +100,16 @@ test('the package discount needs three kinds of service', () => {
   const line = (kind: Kind, sum: number | null) => ({ kind, sum });
   assert.equal(packageTotal([line('stay', 100), line('guide', 50)], 10).off, 0);
   assert.deepEqual(packageTotal([line('stay', 100), line('guide', 50), line('transport', null)], 10), { subtotal: 150, off: 15, total: 135, open: true });
+});
+
+test('a route with its own days has one for every day before the return', () => {
+  for (const r of TOURS) if (r.days) assert.equal(r.days.length, r.stops.reduce((n, [, nights]) => n + nights, 0), r.slug);
+});
+
+test('calendar files escape text, fold long lines and cover whole days', () => {
+  const ics = toIcs([{ day: '2027-02-28', title: 'Samarqand: Registon, Go‘ri Amir', text: 'Poyezd; 2,2 soat\n' + 'uzun matn '.repeat(20) }], new Date('2026-12-24T10:00:00Z'));
+  assert.match(ics, /DTSTART;VALUE=DATE:20270228\r\nDTEND;VALUE=DATE:20270301/);
+  assert.match(ics, /SUMMARY:Samarqand: Registon\\, Go‘ri Amir/);
+  assert.match(ics, /DTSTAMP:20261224T100000Z/);
+  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
 });

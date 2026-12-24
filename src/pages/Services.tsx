@@ -9,6 +9,7 @@ import { AMENITIES, SUBS, type Amenity, type Kind, type Listing, type Sub } from
 import { dayMonth, hours, nights, days, people, results } from '../lib/i18n.ts';
 import { OFFICIAL, searchTransport, type Offer } from '../lib/integrations.ts';
 import { countable, estimate } from '../lib/price.ts';
+import { visited } from '../lib/local.ts';
 import { useShare } from '../lib/share.ts';
 import { useData, useQuery, useStore } from '../lib/store.tsx';
 import type { CityId } from '../content/cities.ts';
@@ -126,6 +127,7 @@ export function ListingPage() {
   const [code, setCode] = useState('');
   const reviews = useData((api) => (l ? api.reviews(l.id) : Promise.resolve([])), [l?.id]);
   const [view, viewer] = useViewer((l?.photos ?? []).map((src, i) => ({ src, text: `${tx(l!.name)}, ${i + 1}` })));
+  useEffect(() => { if (l) visited(l.id); }, [l?.id]);
   if (!l) return <div className="wrap py-20">{awake && ready ? <Empty><h1 className="text-4xl!">{t('Bu taklif endi yo‘q', 'Этого предложения больше нет', 'This offer is no longer here')}</h1><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></Empty> : <p role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>}</div>;
   const when = date ?? q.get('date') ?? '', qty = n ?? (countable(l) ? num(q.get('n'), 1) : 1), ppl = p ?? num(q.get('p'), 2, 20);
   const total = estimate(l.price, l.unit, qty, ppl);

@@ -6,6 +6,7 @@ import { A, Chips, CityPicture, DateField, Field, Head, Icon, Notice, Stepper, T
 import { CITY_IDS, cityById, type CityId } from '../content/cities.ts';
 import { INTEREST, INTEREST_ICON, LEVEL, SUB } from '../content/labels.ts';
 import { getApi } from '../lib/data/index.ts';
+import { saveCalendar } from '../lib/calendar.ts';
 import { days as daysText, hours, nights, people, dayMonth } from '../lib/i18n.ts';
 import { UZS_LABEL } from '../lib/money.ts';
 import { UZS_PER_USD, buildPlan, decodeStops, encodeStops, type Level, type Stop } from '../lib/plan.ts';
@@ -82,6 +83,14 @@ export function Planner() {
     void go(to('/trip/'));
   };
 
+  const calendar = () => {
+    if (!start) { setMore(true); window.scrollTo({ top: 0, behavior: 'smooth' }); return say(t('Avval boshlanish sanasini tanlang', 'Сначала выберите дату начала', 'Pick a start date first')); }
+    saveCalendar(plan.days.map((d) => ({
+      day: iso(dayDate(start, d.n)), title: `${city(d.city)}: ${d.kind === 'return' ? t('Toshkentga qaytish', 'Возвращение в Ташкент', 'Back to Tashkent') : d.plan ? tx(d.plan.title) : t('Erkin kun', 'Свободный день', 'A free day')}`,
+      text: [...d.legs.map((l) => `${city(l.from)} – ${city(l.to)}, ${hours(lang, l.hours)}`), d.plan ? tx(d.plan.text) : ''].filter(Boolean).join('\n'),
+    })));
+  };
+
   return (
     <>
       <Head title={t('Aqlli sayohat rejasi', 'Умный план поездки', 'Smart travel planner')} lead={t('Qiziqish, muddat va byudjetni kiriting. Kunma-kun marshrut, xarajat va mos xizmatlar shu zahoti chiqadi.', 'Укажите интересы, срок и бюджет. Маршрут по дням, расходы и подходящие услуги появятся сразу.', 'Enter your interests, dates and budget. A day-by-day route, its cost and matching services appear at once.')} />
@@ -146,6 +155,8 @@ export function Planner() {
           <div className="no-print flex flex-wrap gap-2 border-t border-line pt-4 md:gap-3 md:pt-6">
             <button type="button" className="btn btn-pine" onClick={() => void save()}>{t('Rejani saqlash', 'Сохранить план', 'Save this plan')}</button>
             <button type="button" className="btn btn-line" onClick={() => void share(link, title)}><Icon name="share" />{t('Ulashish', 'Поделиться', 'Share')}</button>
+            <button type="button" className="btn btn-line" onClick={calendar}><Icon name="calendar" />{t('Kalendarga', 'В календарь', 'To calendar')}</button>
+            <A to="/trip/?prep=1" className="btn btn-line"><Icon name="check" />{t('Safar oldidan', 'Перед поездкой', 'Before you go')}</A>
             <button type="button" className="btn btn-line max-md:hidden" onClick={() => window.print()}>{t('Chop etish', 'Печать', 'Print')}</button>
           </div>
           <section className="no-print rounded-2xl border border-line p-4 md:p-8"><h2 className="text-2xl! md:text-3xl!">{t('Mutaxassis tuzgan premium reja', 'Премиум-план от специалиста', 'A premium plan built by an expert')}</h2><p className="mt-2 max-w-[56ch]">{t('Oila, guruh yoki alohida xohishlar uchun marshrutni mutaxassis siz bilan birga tuzadi.', 'Для семьи, группы или особых пожеланий маршрут составит специалист вместе с вами.', 'For families, groups or special wishes, an expert builds the route together with you.')}</p><A to="/contact/?topic=premium" className="btn btn-line mt-4">{t('Premium reja so‘rash', 'Запросить премиум-план', 'Ask for a premium plan')}</A></section>

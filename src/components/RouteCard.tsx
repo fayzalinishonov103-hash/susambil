@@ -5,7 +5,10 @@ import { useStore } from '../lib/store.tsx';
 import { FavButton } from './ListingCard.tsx';
 import { A, Picture, useCityName } from './ui.tsx';
 
-export const tourPlan = (r: Tour, people = 2, level: 'budget' | 'mid' | 'high' = 'mid', guide = false) => buildPlan(r.stops.map(([city, nights]) => ({ city, nights })), { people, level, guide });
+export const tourPlan = (r: Tour, people = 2, level: 'budget' | 'mid' | 'high' = 'mid', guide = false) => {
+  const plan = buildPlan(r.stops.map(([city, nights]) => ({ city, nights })), { people, level, guide });
+  return r.days ? { ...plan, days: plan.days.map((d, i) => ({ ...d, plan: d.kind === 'return' ? null : r.days![i] ?? d.plan })) } : plan;
+};
 
 export function RouteCard({ route: r, className = '' }: { route: Tour; className?: string }) {
   const { t, tx, lang, price } = useStore();

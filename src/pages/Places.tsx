@@ -1,4 +1,5 @@
 import { Moods } from '../components/Moods.tsx';
+import { mapOf, walkOf } from '../content/maps.ts';
 import { MonthStrip } from '../components/MonthStrip.tsx';
 import { useState } from 'react';
 import { FavButton, Grid } from '../components/ListingCard.tsx';
@@ -77,8 +78,8 @@ export function CityPage({ id }: { id: string }) {
       </div>
       <div className="wrap grid gap-9 py-8 md:gap-14 md:py-16">
         <section>
-          <h2>{t('Nimani ko‘rish kerak', 'Что посмотреть', 'What to see')}</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 md:gap-6">{c.sights.map((s, i) => { const p = SIGHT_PHOTOS[c.id][i]; return <li key={i} className={`border-t border-line pt-4 ${p ? 'grid grid-cols-[1fr_5rem] gap-4 md:grid-cols-[1fr_11rem]' : ''}`}><div><h3>{tx(s.name)}</h3><p className="mt-1.5">{tx(s.note)}</p></div>{p && <div className="aspect-square overflow-hidden rounded-xl"><Picture photo={p} sizes="12rem" /></div>}</li>; })}</ul>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2"><h2>{t('Nimani ko‘rish kerak', 'Что посмотреть', 'What to see')}</h2>{walkOf(c.id) && <a href={walkOf(c.id)!} target="_blank" rel="noopener" className="btn btn-line btn-sm"><Icon name="route" />{t('Piyoda yo‘lni xaritada ochish', 'Пеший маршрут на карте', 'Walk them all on the map')}</a>}</div>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 md:gap-6">{c.sights.map((s, i) => { const p = SIGHT_PHOTOS[c.id][i]; return <li key={i} className={`border-t border-line pt-4 ${p ? 'grid grid-cols-[1fr_5rem] gap-4 md:grid-cols-[1fr_11rem]' : ''}`}><div><h3>{tx(s.name)}</h3><p className="mt-1.5">{tx(s.note)}</p>{mapOf(c.id, i) && <a href={mapOf(c.id, i)!} target="_blank" rel="noopener" aria-label={`${t('Xaritada', 'На карте', 'On the map')}: ${tx(s.name)}`} className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-pine hover:underline"><Icon name="pin" />{t('Xaritada', 'На карте', 'On the map')}</a>}</div>{p && <div className="aspect-square overflow-hidden rounded-xl"><Picture photo={p} sizes="12rem" /></div>}</li>; })}</ul>
         </section>
         {photos.length > 0 && <ul tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')} className={`max-sm:scroll-x max-sm:-mx-4 max-sm:px-4 sm:grid sm:gap-4 ${photos.length > 1 ? 'sm:grid-cols-2' : ''} ${photos.length > 2 ? 'lg:grid-cols-3' : ''}`}>{photos.map((p) => <li key={p.file} className="aspect-[3/2] max-h-[28rem] w-full flex-none overflow-hidden rounded-2xl"><Picture photo={p} sizes={photos.length > 1 ? undefined : '78rem'} /></li>)}</ul>}
         <section className="grid gap-5 rounded-2xl bg-sand-soft p-5 md:grid-cols-3 md:gap-8 md:p-10">

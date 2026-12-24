@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { A, DateField, Empty, Head, Icon, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
+import { Checklist } from '../components/Checklist.tsx';
 import { ListingPicture } from '../components/ListingCard.tsx';
 import { RequestForm, Sent } from '../components/RequestForm.tsx';
 import { KIND, SUB } from '../content/labels.ts';
@@ -77,6 +78,7 @@ export function Trip() {
             </aside>
           </div>
         )}
+        <div className="mt-10 border-t border-line pt-8 md:mt-16 md:pt-14"><Checklist start={dates[0]} /></div>
       </div>
       {rows.length > 0 && <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Taxminiy jami', 'Примерно всего', 'Estimated total')}</span><strong className="font-display text-xl font-semibold tracking-tight">{price(total.total)}</strong></span><button type="button" className="btn btn-pine" onClick={() => document.getElementById('send')!.scrollIntoView()}>{t('So‘rov yuborish', 'Отправить', 'Send request')}</button></ThumbBar>}
     </>
