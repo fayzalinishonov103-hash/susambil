@@ -18,6 +18,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const search = query.size ? `?${query}` : '';
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  const home = path === '/'; // its header lies over the picture until the page is scrolled
+  const [moved, setMoved] = useState(false);
+  useEffect(() => { const look = () => setMoved(scrollY > 60); look(); addEventListener('scroll', look, { passive: true }); return () => removeEventListener('scroll', look); }, []);
 
   const main: [string, string][] = [
     ['/destinations/', t('Yo‘nalishlar', 'Направления', 'Destinations')], ['/transport/', t('Transport', 'Транспорт', 'Transport')], ['/hotels/', t('Turar joy', 'Отели', 'Hotels')],
@@ -37,19 +40,19 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')!.focus(); }} className="absolute -top-20 left-4 z-50 rounded-b-lg bg-gold px-4 py-3 text-pine-deep focus:top-0">{t('Asosiy qismga o‘tish', 'К содержанию', 'Skip to content')}</a>
-      {isDemo && <aside aria-label="Demo" className="no-print bg-sand py-1 text-center text-[0.85rem] md:py-2 md:text-[0.9rem] text-pine-deep"><span className="wrap block md:hidden">{t('Demo: so‘rovlar hech kimga yuborilmaydi', 'Демо: заявки никому не отправляются', 'Demo: requests are sent to nobody')}</span><span className="wrap block max-md:hidden">{t('Demo rejim: takliflar namunaviy, so‘rovlar faqat shu brauzerda saqlanadi.', 'Демо-режим: предложения примерные, заявки хранятся только в этом браузере.', 'Demo mode: offers are samples and requests stay in this browser.')}</span></aside>}
-      <header className="sticky top-0 z-30 bg-pine-deep text-white">
+      {isDemo && !home && <aside aria-label="Demo" className="no-print bg-sand py-1 text-center text-[0.85rem] md:py-2 md:text-[0.9rem] text-pine-deep"><span className="wrap block md:hidden">{t('Demo: so‘rovlar hech kimga yuborilmaydi', 'Демо: заявки никому не отправляются', 'Demo: requests are sent to nobody')}</span><span className="wrap block max-md:hidden">{t('Demo rejim: takliflar namunaviy, so‘rovlar faqat shu brauzerda saqlanadi.', 'Демо-режим: предложения примерные, заявки хранятся только в этом браузере.', 'Demo mode: offers are samples and requests stay in this browser.')}</span></aside>}
+      <header className={`${home ? 'fixed inset-x-0' : 'sticky'} top-0 z-30 text-white transition-colors duration-500 ${home && !open ? (moved ? 'bg-[#0c2430]' : 'bg-linear-to-b from-[#0c2430]/55 to-transparent') : 'bg-pine-deep'}`}>
         <div className="wrap flex min-h-14 items-center gap-3 md:min-h-17 md:gap-5">
           <A to="/" className="font-display text-[1.7rem] tracking-[0.06em]">SUSAMBIL</A>
-          <nav className="ml-2 hidden gap-5 xl:flex" aria-label={t('Asosiy menyu', 'Главное меню', 'Main menu')}>
-            {main.map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="py-2 text-[0.97rem] decoration-gold decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{name}</A>)}
+          <nav className="ml-1 hidden gap-4 whitespace-nowrap xl:flex min-[88rem]:gap-5" aria-label={t('Asosiy menyu', 'Главное меню', 'Main menu')}>
+            {main.map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="py-2 text-[0.93rem] decoration-gold min-[88rem]:text-[0.97rem] decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{name}</A>)}
           </nav>
           <div className="ml-auto flex items-center gap-1 md:gap-3">
             <div className="md:hidden">{langLinks}</div>
             <A to="/search/" className="hidden size-11 place-items-center md:grid" aria-label={t('Qidiruv', 'Поиск', 'Search')}><Icon name="search" /></A>
             <div className="hidden items-center gap-3 md:flex">{money}{langLinks}</div>
             <A to="/trip/" className="relative hidden size-11 place-items-center md:grid" aria-label={`${t('Mening safarim', 'Моя поездка', 'My trip')}: ${trip.length}`}><Icon name="bag" />{trip.length > 0 && <span className="absolute top-0.5 right-0 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-pine-deep">{trip.length}</span>}</A>
-            <A to={account} className="btn btn-glass btn-sm max-md:hidden"><Icon name="user" />{accountName}{replies > 0 && <Dot n={replies} />}</A>
+            <A to={account} className="btn btn-glass btn-sm whitespace-nowrap max-md:hidden"><Icon name="user" />{accountName}{replies > 0 && <Dot n={replies} />}</A>
             <button type="button" className="grid size-11 place-items-center" aria-expanded={open} aria-controls="menu" aria-label={t('Menyu', 'Меню', 'Menu')} onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} className="size-7!" /></button>
           </div>
         </div>

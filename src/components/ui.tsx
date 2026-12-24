@@ -19,7 +19,7 @@ export function Picture({ photo, className = '', eager, alt = true, sizes = '(ma
   const { tx } = useStore();
   const p = typeof photo === 'string' ? (PHOTOS as Record<string, Photo>)[photo] : photo;
   if (!p) return <NoPhoto className={className} />;
-  return <img className={`size-full object-cover ${className}`} src={photoUrl(p)} srcSet={`${photoUrl(p, 'xs')} 360w, ${photoUrl(p, 'sm')} 560w, ${photoUrl(p)} 1000w`} sizes={sizes} alt={alt ? tx(p.alt) : ''} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  return <img className={`size-full object-cover ${className}`} src={photoUrl(p)} srcSet={`${photoUrl(p, 'xs')} 360w, ${photoUrl(p, 'sm')} 560w, ${photoUrl(p)} 1000w${photoUrl(p, 'xl') ? `, ${photoUrl(p, 'xl')} 1800w` : ''}`} sizes={sizes} alt={alt ? tx(p.alt) : ''} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
 }
 /** Places without a free photo get a quiet drawing of the gate instead of somebody else's picture. */
 const NoPhoto = ({ className }: { className: string }) => (
