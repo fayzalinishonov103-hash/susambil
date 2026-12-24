@@ -1,0 +1,77 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { cityById } from '../../content/cities.ts';
+import { href, langParams, type L, type Lang } from '../../lib/i18n.ts';
+import { EDGES, UZS_PER_USD } from '../../lib/plan.ts';
+import { formatHours } from '../../lib/days.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const T = {
+  title: { uz: 'Shaharlar orasida poyezdda', ru: 'Между городами на поезде', en: 'Between cities by train' },
+  lead: { uz: 'Asosiy yo‘nalishlar, yo‘l vaqti va ekonom o‘rindiq narxi.', ru: 'Главные направления, время в пути и цена места в экономклассе.', en: 'The main lines, travel times and economy fares.' },
+  from: { uz: 'Yo‘nalish', ru: 'Направление', en: 'Route' },
+  time: { uz: 'Yo‘l vaqti', ru: 'В пути', en: 'Time' },
+  fare: { uz: 'Ekonom, bir tomonga', ru: 'Эконом, в одну сторону', en: 'Economy, one way' },
+  sum: { uz: 'so‘m', ru: 'сум', en: 'som' },
+  checked: {
+    uz: 'Narx va vaqtlar 2026-yil oktyabrida ochiq manbalardan olingan, jadval mavsumga qarab o‘zgaradi. Bu taxminiy ma’lumot, chiptani olishdan oldin rasmiy saytda tekshiring.',
+    ru: 'Цены и время взяты из открытых источников в октябре 2026 года, расписание меняется по сезонам. Это ориентир: перед покупкой проверьте на официальном сайте.',
+    en: 'Fares and times come from public sources in October 2026, and timetables change with the season. Treat them as a guide and check the official site before you buy.',
+  },
+  official: { uz: 'Rasmiy chipta sayti', ru: 'Официальный сайт билетов', en: 'Official ticket site' },
+  ask: { uz: 'Chiptani biz orqali so‘rash', ru: 'Запросить билет через нас', en: 'Ask us for a ticket' },
+  good: { uz: 'Bilib qo‘ying', ru: 'Полезно знать', en: 'Worth knowing' },
+} satisfies Record<string, L>;
+const facts: [L, L][] = [
+  [{ uz: 'Chiptani erta oling', ru: 'Покупайте заранее', en: 'Buy early' }, { uz: 'Aprel–may va sentyabr–oktyabrda ertalabki tezyurar poyezdlar bir necha kunda tugaydi. Sotuv jo‘nashdan 45–60 kun oldin ochiladi.', ru: 'В апреле–мае и сентябре–октябре утренние скоростные поезда раскупают за несколько дней. Продажа открывается за 45–60 дней.', en: 'In April–May and September–October the morning fast trains sell out within days. Sales open 45–60 days ahead.' }],
+  [{ uz: 'Pasport yoningizda bo‘lsin', ru: 'Возьмите паспорт', en: 'Carry your passport' }, { uz: 'Chiptadagi ism pasportdagi bilan bir xil bo‘lishi kerak.', ru: 'Имя в билете должно совпадать с паспортом.', en: 'The name on the ticket has to match the passport.' }],
+  [{ uz: 'Xivaga endi to‘g‘ridan-to‘g‘ri', ru: 'В Хиву теперь напрямую', en: 'Khiva is now direct' }, { uz: '2026-yil mayidan «Jaloliddin Manguberdi» poyezdi Toshkentdan Xivagacha 8 soatga yaqin yuradi. Tungi poyezd arzonroq, lekin 14 soatcha.', ru: 'С мая 2026 года поезд «Джалолиддин Мангуберди» идёт из Ташкента в Хиву около 8 часов. Ночной дешевле, но едет около 14.', en: 'Since May 2026 the Jaloliddin Manguberdi train has run from Tashkent to Khiva in about 8 hours. The night train is cheaper but takes about 14.' }],
+];
+const rows = EDGES.filter((e) => e.fareUzs);
+const n = (v: number) => v.toLocaleString('ru-RU').replaceAll(',', ' ');
+---
+<Layout lang={lang} path="/trains/" title={T.title[lang]} description={T.lead[lang]}>
+  <div class="wrap">
+    <div class="page-head"><h1>{T.title[lang]}</h1><p class="lead">{T.lead[lang]}</p></div>
+    <table>
+      <thead><tr><th scope="col">{T.from[lang]}</th><th scope="col">{T.time[lang]}</th><th scope="col">{T.fare[lang]}</th></tr></thead>
+      <tbody>
+        {rows.map((e) => (
+          <tr>
+            <th scope="row">{cityById(e.a)!.name[lang]} <span class="dash" aria-hidden="true"></span> {e.b === 'fergana' ? { uz: 'Marg‘ilon', ru: 'Маргилан', en: 'Margilan' }[lang] : cityById(e.b)!.name[lang]}</th>
+            <td>{formatHours(e.hours, lang)}</td>
+            <td>{n(Math.round(e.fareUzs! / 1000) * 1000)} {T.sum[lang]} <span class="usd">≈ ${Math.round(e.fareUzs! / UZS_PER_USD)}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="small note">{T.checked[lang]}</p>
+    <p class="actions"><a class="btn" href={`${href(lang, '/request/')}?kind=train`}>{T.ask[lang]}</a> <a class="btn plain" href="https://eticket.uzrailpass.uz" rel="noopener">{T.official[lang]}</a></p>
+    <section class="section">
+      <h2>{T.good[lang]}</h2>
+      <ul>{facts.map(([h, p]) => <li><h3>{h[lang]}</h3><p>{p[lang]}</p></li>)}</ul>
+    </section>
+  </div>
+</Layout>
+<style>
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-size: 0.92rem; font-weight: 500; color: var(--soft); text-align: left; padding-bottom: 0.7rem; border-bottom: 3px solid var(--ink); }
+  tbody :is(th, td) { padding: 1rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-variant-numeric: tabular-nums; }
+  tbody th { font: 800 1.3rem/1.3 var(--display); }
+  .dash { display: inline-block; width: 1.6rem; height: 3px; margin: 0 0.35rem; vertical-align: middle; background: var(--pom); }
+  tr :is(th, td):last-child { text-align: right; }
+  .usd { color: var(--soft); display: inline-block; min-width: 4rem; }
+  .note { margin-block: 1.2rem 1.8rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 2rem 2.5rem; margin-top: 1.5rem; }
+  h3 { margin-bottom: 0.35rem; }
+  @media (max-width: 40rem) {
+    thead { display: none; }
+    tbody tr { display: grid; grid-template-columns: auto 1fr; padding-block: 0.9rem; border-bottom: 1px solid var(--rule); }
+    tbody :is(th, td) { padding: 0; border: 0; }
+    tbody th { grid-column: 1 / -1; margin-bottom: 0.2rem; }
+    tr th:first-child { text-align: left; }
+    .usd { min-width: 0; }
+  }
+</style>

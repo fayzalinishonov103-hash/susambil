@@ -1,0 +1,83 @@
+---
+import { CITIES } from '../content/cities.ts';
+import { UI } from '../content/ui.ts';
+import { scene } from '../lib/scenes.ts';
+import { cityCount, days, href, type Lang } from '../lib/i18n.ts';
+import { buildPlan, encodeStops } from '../lib/plan.ts';
+import { usdRange } from '../lib/days.ts';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const start = ['tashkent', 'samarkand', 'bukhara', 'khiva'];
+const plan = buildPlan(CITIES.filter((c) => start.includes(c.id)).map((c) => ({ city: c.id, nights: c.nights })), { people: 2, level: 'mid', guide: false });
+---
+<div class="strip" data-lang={lang}>
+  <ul class="scenes" tabindex="-1">
+    {CITIES.map((c) => (
+      <li>
+        <button type="button" data-city={c.id} aria-pressed={start.includes(c.id) ? 'true' : 'false'}>
+          <Fragment set:html={scene(c.id)} />
+          <span class="stop"></span>
+          <span class="name">{c.name[lang]}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+  <div class="wrap result">
+    <p aria-live="polite"><strong class="what">{cityCount(lang, plan.stops.length)}, {days(lang, plan.days.length)}</strong> <span class="price">{UI.forTwo[lang]} {UI.approx[lang]} {usdRange(plan.costs)}</span></p>
+    <a class="btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`}>{UI.openPlan[lang]}</a>
+  </div>
+</div>
+
+<script>
+  import { CITIES } from '../content/cities.ts';
+  import { UI } from '../content/ui.ts';
+  import { cityCount, days, type Lang } from '../lib/i18n.ts';
+  import { buildPlan, encodeStops } from '../lib/plan.ts';
+  import { usdRange } from '../lib/days.ts';
+
+  const root = document.querySelector<HTMLElement>('.strip')!;
+  const lang = root.dataset.lang as Lang;
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-city]')];
+  const what = root.querySelector('.what')!, price = root.querySelector('.price')!;
+  const link = root.querySelector<HTMLAnchorElement>('.result a')!;
+  const base = link.pathname;
+
+  function update() {
+    const on = new Set(buttons.filter((b) => b.ariaPressed === 'true').map((b) => b.dataset.city));
+    const plan = buildPlan(CITIES.filter((c) => on.has(c.id)).map((c) => ({ city: c.id, nights: c.nights })), { people: 2, level: 'mid', guide: false });
+    what.textContent = on.size ? `${cityCount(lang, on.size)}, ${days(lang, plan.days.length)}` : UI.pickOne[lang];
+    price.textContent = on.size ? `${UI.forTwo[lang]} ${UI.approx[lang]} ${usdRange(plan.costs)}` : '';
+    link.href = on.size ? `${base}?r=${encodeStops(plan.stops)}` : base;
+  }
+  for (const button of buttons) button.addEventListener('click', () => {
+    button.setAttribute('aria-pressed', button.ariaPressed === 'true' ? 'false' : 'true');
+    update();
+  });
+  // Going back in the browser restores the page with whatever was selected.
+  addEventListener('pageshow', update);
+</script>
+
+<style>
+  .scenes { display: grid; grid-template-columns: repeat(8, minmax(9.5rem, 1fr)); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .scenes::-webkit-scrollbar { display: none; }
+  li { scroll-snap-align: center; }
+  button { position: relative; width: 100%; padding: 1rem 0 0; border: 0; background: none; color: #a9b8e6; text-align: center; }
+  button :global(svg) { --s-wall: #2c4590; --s-shade: #223a80; --s-tile: #34509f; --s-deep: #1a2f70; --s-light: #4a67b8; --s-red: #3a55a6; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2); transform-origin: bottom; }
+  button :global(svg *) { transition: fill 0.35s, stroke 0.35s; }
+  button:hover :global(svg) { --s-light: #7f9be6; --s-tile: #4a6ac4; }
+  button[aria-pressed='true'] { color: #fff; }
+  button[aria-pressed='true'] :global(svg) { --s-wall: #ebc08a; --s-shade: #b9743f; --s-tile: #17a8a6; --s-deep: #2a5bd0; --s-light: #fff6e6; --s-red: #dd4250; }
+  button:active :global(svg) { transform: scaleY(0.96); }
+  button:focus-visible { outline-offset: -4px; }
+  /* the road: a line under every place, with a station that fills in when chosen */
+  .stop { display: block; height: 4px; background: #3a55a6; position: relative; }
+  .stop::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; translate: -50% -50%; border-radius: 50%; background: var(--night); border: 3px solid #6f88cf; transition: background 0.2s, border-color 0.2s; }
+  button[aria-pressed='true'] .stop::after { background: #dd4250; border-color: #fff; }
+  .name { display: block; padding: 1.1rem 0.4rem 0.5rem; font-weight: 600; font-size: 0.98rem; line-height: 1.25; }
+  .result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.25rem 2.5rem; }
+  .result p { font-size: 1.15rem; max-width: none; }
+  .result strong { font: 800 1.6rem/1.2 var(--display); margin-right: 0.6rem; }
+  .price { color: #cfdaf7; }
+  @media (max-width: 40rem) { .result .btn { width: 100%; } .result strong { display: block; } }
+</style>

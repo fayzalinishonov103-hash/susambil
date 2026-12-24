@@ -1,0 +1,108 @@
+---
+import '../styles/global.css';
+import golos from '@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2?url';
+import { LANGS, LANG_NAMES, href, type Lang } from '../lib/i18n.ts';
+import { UI } from '../content/ui.ts';
+
+interface Props { lang: Lang; path: string; title: string; description: string; noindex?: boolean; night?: boolean }
+const { lang, path, title, description, noindex = false, night = false } = Astro.props;
+const url = (l: Lang) => new URL(href(l, path), Astro.site).href;
+const nav = [['cities', '/cities/'], ['tours', '/tours/'], ['trains', '/trains/'], ['tips', '/tips/']] as const;
+const current = (p: string) => (path.startsWith(p) ? 'page' : undefined);
+const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : (
+      <Fragment>
+        <link rel="canonical" href={url(lang)} />
+        {LANGS.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
+        <link rel="alternate" hreflang="x-default" href={url('en')} />
+      </Fragment>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Susambil" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url(lang)} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#10245e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={golos} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">{UI.skip[lang]}</a>
+    <header class:list={['site-head', { 'on-night': night }]}>
+      <div class="wrap bar">
+        <a class="logo" href={href(lang, '/')}>Susambil</a>
+        <nav class="wide" aria-label={UI.menu[lang]}>
+          {nav.map(([key, p]) => <a href={href(lang, p)} aria-current={current(p)}>{UI[key][lang]}</a>)}
+        </nav>
+        <div class="langs" role="group" aria-label={UI.language[lang]}>
+          {LANGS.map((l) => <a href={href(l, path)} hreflang={l} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>)}
+        </div>
+        <a class="btn plan" href={href(lang, '/planner/')}>{UI.planner[lang]}</a>
+        <details class="menu">
+          <summary>{UI.menu[lang]}</summary>
+          <nav aria-label={UI.menu[lang]}>
+            {nav.map(([key, p]) => <a href={href(lang, p)} aria-current={current(p)}>{UI[key][lang]}</a>)}
+            <a href={href(lang, '/planner/')}>{UI.planner[lang]}</a>
+            <a href={href(lang, '/request/')}>{UI.request[lang]}</a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-foot on-night">
+      <div class="wrap foot">
+        <div class="stack">
+          <a class="logo" href={href(lang, '/')}>Susambil</a>
+          <p>{UI.footer[lang]}</p>
+        </div>
+        <nav aria-label="Susambil">
+          {nav.map(([key, p]) => <a href={href(lang, p)}>{UI[key][lang]}</a>)}
+        </nav>
+        <nav aria-label={UI.request[lang]}>
+          <a href={href(lang, '/request/')}>{UI.request[lang]}</a>
+          <a href={`${href(lang, '/request/')}#status`}>{UI.status[lang]}</a>
+          <a href={href(lang, '/partners/')}>{UI.partners[lang]}</a>
+          <a href={href(lang, '/privacy/')}>{UI.privacy[lang]}</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .bar { display: flex; align-items: center; gap: 1.5rem; min-height: 4.5rem; }
+  .logo { font: 900 1.75rem/1 var(--display); letter-spacing: -0.02em; text-decoration: none; }
+  .wide { display: flex; gap: 1.5rem; margin-left: 1rem; }
+  .wide a, .foot a { text-decoration: none; }
+  .wide a:hover, .foot a:hover, [aria-current='page'] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+  .langs { margin-left: auto; display: flex; }
+  .langs a { padding: 0.65rem 0.5rem; font-size: 0.9rem; text-decoration: none; opacity: 0.75; }
+  .langs a[aria-current] { font-weight: 700; opacity: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+  .plan { min-height: 2.75rem; }
+  .menu { display: none; position: relative; }
+  .menu summary { list-style: none; cursor: pointer; padding: 0.6rem 0; font-weight: 600; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu nav { position: absolute; right: 0; top: 100%; z-index: 10; width: 15rem; padding: 0.5rem; background: #fff; color: var(--ink); border-radius: 6px; box-shadow: 0 12px 40px #10245e40; }
+  .menu nav a { display: block; padding: 0.7rem 0.9rem; text-decoration: none; }
+  .on-night .menu nav a:hover { color: var(--pom); }
+  .foot { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2.5rem; padding-block: 3.5rem; }
+  .foot p { color: #cfdaf7; max-width: 36ch; }
+  .foot nav a { display: block; padding: 0.35rem 0; }
+  @media (max-width: 60rem) {
+    .wide, .plan { display: none; }
+    .menu { display: block; }
+    .bar { gap: 1.1rem; }
+  }
+  @media (max-width: 40rem) { .foot { grid-template-columns: 1fr 1fr; } .foot > div { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,37 @@
+---
+import { TOURS } from '../content/tours.ts';
+import { cityById } from '../content/cities.ts';
+import { UI } from '../content/ui.ts';
+import { days, href, type Lang } from '../lib/i18n.ts';
+import { buildPlan } from '../lib/plan.ts';
+import { usdRange } from '../lib/days.ts';
+
+interface Props { lang: Lang; level?: 'h2' | 'h3' }
+const { lang, level: Heading = 'h3' } = Astro.props;
+const rows = TOURS.map((tour) => ({ tour, plan: buildPlan(tour.stops.map(([city, nights]) => ({ city, nights })), { people: 2, level: 'mid', guide: false }) }));
+---
+<ul class="list">
+  {rows.map(({ tour, plan }) => (
+    <li>
+      <div>
+        <Heading class="h"><a href={href(lang, `/tours/${tour.slug}/`)}>{tour.name[lang]}</a></Heading>
+        <p>{tour.about[lang]}</p>
+      </div>
+      <p class="line">{tour.stops.map(([c]) => <span>{cityById(c)!.name[lang]}</span>)}</p>
+      <p class="price"><strong>{days(lang, plan.days.length)}</strong><br />{UI.forTwo[lang]} {UI.approx[lang]}<br />{usdRange(plan.costs)}</p>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .list { border-top: 3px solid var(--ink); }
+  li { position: relative; display: grid; grid-template-columns: 5fr 4fr 2.4fr; gap: 0.75rem 2.5rem; padding-block: 1.6rem; border-bottom: 1px solid var(--rule); }
+  .h { font-size: 1.55rem; margin-bottom: 0.4rem; }
+  .h a { text-decoration: none; }
+  .h a::after { content: ''; position: absolute; inset: 0; }
+  li:hover .h a { color: var(--pom); text-decoration: underline; text-decoration-thickness: 2px; }
+  .line { display: flex; flex-wrap: wrap; align-content: start; gap: 0.2rem 0; padding-top: 0.25rem; }
+  .line span:not(:last-child)::after { content: ''; display: inline-block; width: 1.6rem; height: 3px; margin: 0 0.5rem; vertical-align: middle; background: var(--clay); }
+  .price { text-align: right; line-height: 1.45; }
+  @media (max-width: 52rem) { li { grid-template-columns: 1fr; } .price { text-align: left; } .price br:first-of-type { display: none; } .price strong::after { content: ', '; } }
+</style>

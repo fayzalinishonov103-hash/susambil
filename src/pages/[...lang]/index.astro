@@ -1,0 +1,90 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import RouteStrip from '../../components/RouteStrip.astro';
+import TourList from '../../components/TourList.astro';
+import { href, langParams, type L, type Lang } from '../../lib/i18n.ts';
+import { UI } from '../../content/ui.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const T = {
+  title: { uz: 'Susambil: O‘zbekiston bo‘ylab sayohat rejasi', ru: 'Susambil: план поездки по Узбекистану', en: 'Susambil: plan a trip around Uzbekistan' },
+  desc: { uz: 'Shaharlarni tanlang, kunma-kun reja va taxminiy narxni darhol ko‘ring, so‘rov yuboring.', ru: 'Выберите города, сразу увидите план по дням и примерную цену, отправьте заявку.', en: 'Choose the places, see a day-by-day plan and an estimate at once, then send a request.' },
+  h1: { uz: 'O‘zbekiston bo‘ylab o‘z yo‘lingizni tuzing', ru: 'Соберите свой путь по Узбекистану', en: 'Draw your own road through Uzbekistan' },
+  lead: { uz: 'Bormoqchi bo‘lgan joylaringizni yoqing. Kunlar va taxminiy narx shu zahoti hisoblanadi.', ru: 'Зажгите места, куда хотите поехать. Дни и примерная цена посчитаются сразу.', en: 'Light up the places you want to see. Days and an estimate are worked out as you go.' },
+  taleH: { uz: '«O‘tning bo‘lig‘i, suvning tinig‘i»', ru: '«Где трава гуще, а вода чище»', en: '“Where the grass is thickest and the water clearest”' },
+  tale: {
+    uz: 'O‘zbek xalq ertagida eshak, ho‘kiz, xo‘roz, kalamushlar va arilar og‘ir hayotdan charchab, Susambil degan yurtga yo‘l olishadi. U yerda o‘t mo‘l, suv tiniq, hech kim hech kimni xafa qilmaydi. Saytimiz nomini shu ertakdan olgan: yaxshi yo‘l yaxshi hamrohlar bilan boshlanadi.',
+    ru: 'В узбекской народной сказке осёл, вол, петух, крысы и пчёлы устают от тяжёлой жизни и уходят в страну Сусамбиль. Там густая трава, чистая вода и никто никого не обижает. Отсюда и наше имя: хорошая дорога начинается с хороших попутчиков.',
+    en: 'In an Uzbek folk tale a donkey, an ox, a rooster, some rats and a swarm of bees grow tired of a hard life and set out for a land called Susambil. The grass there is thick, the water is clear and nobody harms anybody. We took our name from it: a good road starts with good company.',
+  },
+  toursH: { uz: 'Tayyor yo‘nalishlar', ru: 'Готовые маршруты', en: 'Ready-made routes' },
+  toursLead: { uz: 'Birini oling va o‘zingizga moslang.', ru: 'Возьмите любой и подстройте под себя.', en: 'Take one and adjust it to suit you.' },
+  howH: { uz: 'So‘rovdan safargacha', ru: 'От заявки до поездки', en: 'From request to departure' },
+  tipsH: { uz: 'Yo‘lga chiqishdan oldin', ru: 'Перед дорогой', en: 'Before you go' },
+} satisfies Record<string, L>;
+const steps: [L, L][] = [
+  [{ uz: 'Reja tuzasiz', ru: 'Составляете план', en: 'You make a plan' }, { uz: 'Joylar, kunlar, odam soni va qulaylik darajasini tanlaysiz.', ru: 'Выбираете места, дни, число людей и уровень комфорта.', en: 'Choose places, days, number of people and comfort level.' }],
+  [{ uz: 'So‘rov yuborasiz', ru: 'Отправляете заявку', en: 'You send a request' }, { uz: 'Telefon yoki messenjeringizni qoldirasiz va so‘rov kodini olasiz.', ru: 'Оставляете телефон или мессенджер и получаете код заявки.', en: 'Leave a phone number or messenger and get a request code.' }],
+  [{ uz: 'Narxni tasdiqlaymiz', ru: 'Подтверждаем цену', en: 'We confirm the price' }, { uz: 'Siz bilan bog‘lanib, bo‘sh joylar va aniq narxni aytamiz. Shungacha hech narsa to‘lamaysiz.', ru: 'Связываемся с вами и называем наличие мест и точную цену. До этого вы ничего не платите.', en: 'We contact you with availability and the exact price. You pay nothing before that.' }],
+];
+const tips: [string, L, L][] = [
+  ['/trains/', { uz: 'Poyezdlar va narxlar', ru: 'Поезда и цены', en: 'Trains and fares' }, { uz: 'Toshkentdan Samarqandga ikki soatdan sal ko‘proq.', ru: 'Из Ташкента в Самарканд чуть больше двух часов.', en: 'Tashkent to Samarkand takes a little over two hours.' }],
+  ['/tips/', { uz: 'Viza, ro‘yxat, pul va aloqa', ru: 'Виза, регистрация, деньги и связь', en: 'Visa, registration, money and SIM cards' }, { uz: 'Kelishdan oldin bilish kerak bo‘lgan qoidalar.', ru: 'Правила, которые стоит знать до приезда.', en: 'The rules worth knowing before you arrive.' }],
+  ['/cities/', { uz: 'Sakkizta manzil', ru: 'Восемь мест', en: 'Eight places' }, { uz: 'Nimani ko‘rish, nima yeyish, qachon borish.', ru: 'Что посмотреть, что попробовать и когда ехать.', en: 'What to see, what to eat and when to go.' }],
+];
+---
+<Layout lang={lang} path="/" title={T.title[lang]} description={T.desc[lang]} night>
+  <section class="hero on-night">
+    <div class="wrap">
+      <h1>{T.h1[lang]}</h1>
+      <p class="lead">{T.lead[lang]}</p>
+    </div>
+    <RouteStrip lang={lang} />
+  </section>
+
+  <section class="section wrap tale">
+    <h2>{T.taleH[lang]}</h2>
+    <p>{T.tale[lang]}</p>
+  </section>
+
+  <section class="wrap tours">
+    <h2>{T.toursH[lang]}</h2>
+    <p class="lead">{T.toursLead[lang]}</p>
+    <TourList lang={lang} />
+  </section>
+
+  <section class="section wrap">
+    <h2>{T.howH[lang]}</h2>
+    <ol class="steps">
+      {steps.map(([h, p], i) => <li><span class="num" aria-hidden="true">{i + 1}</span><h3>{h[lang]}</h3><p>{p[lang]}</p></li>)}
+    </ol>
+    <a class="btn" href={href(lang, '/planner/')}>{UI.planner[lang]}</a>
+  </section>
+
+  <section class="tips section">
+    <div class="wrap">
+      <h2>{T.tipsH[lang]}</h2>
+      <ul>
+        {tips.map(([p, h, d]) => <li><h3><a href={href(lang, p)}>{h[lang]}</a></h3><p>{d[lang]}</p></li>)}
+      </ul>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero { padding-top: clamp(1.5rem, 4vw, 3rem); overflow: hidden; }
+  .hero h1 { max-width: 17ch; }
+  .hero .lead { margin-block: 1rem 0.5rem; max-width: 46ch; }
+  .tale { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 4rem; align-items: start; }
+  .tale h2 { color: var(--turq-ink); }
+  .tale p { font-size: 1.12rem; }
+  .tours .lead { margin: 0.6rem 0 1.5rem; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-block: 2rem 2.5rem; }
+  .num { font: 900 3.2rem/1 var(--display); color: var(--turq); font-variant-numeric: lining-nums; }
+  .steps h3 { margin-block: 0.5rem 0.4rem; }
+  .tips { background: var(--clay); }
+  .tips ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 2rem; }
+  .tips h3 { margin-bottom: 0.4rem; }
+  @media (max-width: 48rem) { .tale, .steps, .tips ul { grid-template-columns: 1fr; } }
+</style>

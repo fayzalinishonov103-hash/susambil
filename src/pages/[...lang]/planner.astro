@@ -1,0 +1,183 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { CITIES } from '../../content/cities.ts';
+import { UI } from '../../content/ui.ts';
+import { langParams, href, nights, people, type L, type Lang } from '../../lib/i18n.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const T = {
+  lead: { uz: 'Joylarni belgilang. Reja va hisob yonida o‘zi yangilanadi.', ru: 'Отметьте места. План и расчёт обновятся сами.', en: 'Tick the places. The plan and the estimate update as you go.' },
+  where: { uz: 'Qayerga', ru: 'Куда', en: 'Where' },
+  who: { uz: 'Necha kishi', ru: 'Сколько человек', en: 'How many people' },
+  level: { uz: 'Turar joy va ovqat', ru: 'Проживание и еда', en: 'Rooms and food' },
+  guide: { uz: 'Har kuni gid kerak', ru: 'Нужен гид на каждый день', en: 'A guide for every day' },
+  send: { uz: 'Shu reja bilan so‘rov yuborish', ru: 'Отправить заявку с этим планом', en: 'Send a request with this plan' },
+  share: { uz: 'Havolani nusxalash', ru: 'Скопировать ссылку', en: 'Copy link' },
+  copied: { uz: 'Havola nusxalandi', ru: 'Ссылка скопирована', en: 'Link copied' },
+  copyFail: { uz: 'Havolani manzil satridan oling', ru: 'Скопируйте ссылку из адресной строки', en: 'Copy the link from the address bar' },
+  print: { uz: 'Chop etish', ru: 'Распечатать', en: 'Print' },
+  empty: { uz: 'Chap tomondan kamida bitta joyni belgilang, reja shu yerda paydo bo‘ladi.', ru: 'Отметьте хотя бы одно место, и план появится здесь.', en: 'Tick at least one place and your plan will appear here.' },
+  yours: { uz: 'Sizning rejangiz', ru: 'Ваш план', en: 'Your plan' },
+  less: { uz: 'Kamaytirish', ru: 'Меньше', en: 'Fewer' },
+  more: { uz: 'Ko‘paytirish', ru: 'Больше', en: 'More' },
+} satisfies Record<string, L>;
+---
+<Layout lang={lang} path="/planner/" title={UI.planner[lang]} description={T.lead[lang]}>
+  <div class="wrap">
+    <div class="page-head no-print"><h1>{UI.planner[lang]}</h1><p class="lead">{T.lead[lang]}</p></div>
+    <div class="cols" id="planner" data-lang={lang} data-copied={T.copied[lang]} data-copyfail={T.copyFail[lang]}>
+      <form class="no-print">
+        <fieldset>
+          <legend>{T.where[lang]}</legend>
+          <ul>
+            {CITIES.map((c) => (
+              <li data-row={c.id}>
+                <label><input type="checkbox" name="city" value={c.id} /><span>{c.name[lang]}</span></label>
+                <div class="stepper" role="group" aria-label={c.name[lang]} data-default={c.nights} hidden>
+                  <button type="button" data-step="-1" aria-label={T.less[lang]}>−</button>
+                  <output>{nights(lang, c.nights)}</output>
+                  <button type="button" data-step="1" aria-label={T.more[lang]}>+</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+        <fieldset>
+          <legend>{T.who[lang]}</legend>
+          <div class="stepper" id="people" role="group" aria-label={T.who[lang]}>
+            <button type="button" data-step="-1" aria-label={T.less[lang]}>−</button>
+            <output>{people(lang, 2)}</output>
+            <button type="button" data-step="1" aria-label={T.more[lang]}>+</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{T.level[lang]}</legend>
+          <div class="seg">
+            {(['budget', 'mid', 'high'] as const).map((v) => <label><input type="radio" name="level" value={v} checked={v === 'mid'} /><span>{UI[v][lang]}</span></label>)}
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="guide" /><span>{T.guide[lang]}</span></label>
+      </form>
+
+      <section class="out" aria-labelledby="yours">
+        <h2 id="yours">{T.yours[lang]}</h2>
+        <p class="empty">{T.empty[lang]}</p>
+        <div class="filled" hidden>
+          <p aria-live="polite" class="meta"></p>
+          <p class="sum"></p>
+          <table class="costs"><tbody></tbody></table>
+          <p class="small">{UI.priceNote[lang]}</p>
+          <div class="actions no-print">
+            <a class="btn" id="send" href={href(lang, '/request/')}>{T.send[lang]}</a>
+            <button type="button" class="btn plain" id="share">{T.share[lang]}</button>
+            <button type="button" class="btn plain" id="print">{T.print[lang]}</button>
+          </div>
+          <p class="small" id="shared" role="status"></p>
+          <ol class="days"></ol>
+        </div>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { CITIES } from '../../content/cities.ts';
+  import { cityCount, days, nights, people, type Lang } from '../../lib/i18n.ts';
+  import { buildPlan, decodeStops, encodeStops, type Level } from '../../lib/plan.ts';
+  import { costsHtml, daysHtml, usdRange } from '../../lib/days.ts';
+  import { saveDraft } from '../../lib/draft.ts';
+
+  const root = document.querySelector<HTMLElement>('#planner')!;
+  const lang = root.dataset.lang as Lang;
+  const form = root.querySelector('form')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const query = new URLSearchParams(location.search);
+
+  const chosen = new Map(decodeStops(query.get('r')).map((s) => [s.city, s.nights]));
+  let count = Math.min(20, Math.max(1, Math.round(Number(query.get('p'))) || 2));
+  const level = query.get('l');
+  if (level === 'budget' || level === 'high') form.querySelector<HTMLInputElement>(`[value=${level}]`)!.checked = true;
+  form.guide.checked = query.get('g') === '1';
+
+  const setStepper = (el: HTMLElement, value: number, max: number, text: string) => {
+    el.querySelector('output')!.textContent = text;
+    el.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = value <= 1;
+    el.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = value >= max;
+  };
+
+  function render() {
+    for (const city of CITIES) {
+      const row = $(`[data-row="${city.id}"]`);
+      const n = chosen.get(city.id);
+      row.querySelector('input')!.checked = n !== undefined;
+      const stepper = row.querySelector<HTMLElement>('.stepper')!;
+      stepper.hidden = n === undefined;
+      if (n !== undefined) setStepper(stepper, n, 7, nights(lang, n));
+    }
+    setStepper($('#people'), count, 20, people(lang, count));
+
+    const opts = { people: count, level: form.level.value as Level, guide: form.guide.checked as boolean };
+    const plan = buildPlan([...chosen].map(([city, n]) => ({ city, nights: n })), opts);
+    $('.empty').hidden = chosen.size > 0;
+    $('.filled').hidden = chosen.size === 0;
+    $('#shared').textContent = '';
+
+    const params = new URLSearchParams();
+    if (chosen.size) params.set('r', encodeStops(plan.stops));
+    if (count !== 2) params.set('p', String(count));
+    if (opts.level !== 'mid') params.set('l', opts.level);
+    if (opts.guide) params.set('g', '1');
+    history.replaceState(null, '', params.size ? `?${params.toString().replaceAll('%2C', ',')}` : location.pathname);
+    if (!chosen.size) return;
+
+    $('.meta').textContent = `${cityCount(lang, plan.stops.length)}, ${days(lang, plan.days.length)}, ${people(lang, count)}`;
+    $('.sum').textContent = usdRange(plan.costs);
+    $('.costs tbody').innerHTML = costsHtml(plan, lang);
+    $('.days').innerHTML = daysHtml(plan.days, lang);
+    saveDraft({ stops: plan.stops, people: count, level: opts.level, guide: opts.guide, low: plan.costs.low, high: plan.costs.high });
+  }
+
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const city = CITIES.find((c) => c.id === input.value);
+    if (input.name === 'city' && city) input.checked ? chosen.set(city.id, city.nights) : chosen.delete(city.id);
+    render();
+  });
+  form.addEventListener('click', (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-step]');
+    if (!button) return;
+    const step = Number(button.dataset.step);
+    const id = button.closest<HTMLElement>('[data-row]')?.dataset.row;
+    const city = CITIES.find((c) => c.id === id);
+    if (city) chosen.set(city.id, Math.min(7, Math.max(1, chosen.get(city.id)! + step)));
+    else count = Math.min(20, Math.max(1, count + step));
+    render();
+  });
+  $('#share').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); $('#shared').textContent = root.dataset.copied!; }
+    catch { $('#shared').textContent = root.dataset.copyfail!; }
+  });
+  $('#print').addEventListener('click', () => print());
+  render();
+</script>
+
+<style>
+  .cols { display: grid; grid-template-columns: 24rem 1fr; gap: 3rem 4.5rem; align-items: start; padding-bottom: 5rem; }
+  form { display: grid; gap: 1.9rem; }
+  form ul { border-top: 3px solid var(--ink); margin-top: 0.5rem; }
+  form li { display: flex; align-items: center; justify-content: space-between; min-height: 3.6rem; border-bottom: 1px solid var(--rule); }
+  form li label, .check { display: flex; align-items: center; gap: 0.8rem; flex: 1; min-height: 3.4rem; cursor: pointer; }
+  [type='checkbox'] { width: 1.4rem; height: 1.4rem; accent-color: var(--pom); flex: none; }
+  .stepper { margin-block: 0.35rem; }
+  .out > h2 { margin-bottom: 1rem; }
+  .empty { padding: 2rem; border: 2px dashed #8c9abf; border-radius: 6px; }
+  .sum { margin-block: 0.3rem 0.8rem; font-size: 2.6rem; }
+  .costs { max-width: 28rem; }
+  .costs + .small { margin-top: 0.9rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.5rem 0.5rem; }
+  .days { margin-top: 2rem; }
+  @media (max-width: 60rem) { .cols { grid-template-columns: 1fr; } }
+  @media print { .cols { display: block; } }
+</style>

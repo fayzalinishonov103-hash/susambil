@@ -1,0 +1,35 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { UI } from '../../content/ui.ts';
+import { langParams, type Lang } from '../../lib/i18n.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const text: Record<Lang, [string, string][]> = {
+  uz: [
+    ['Nimani so‘raymiz', 'So‘rov yuborganingizda ism, telefon, bog‘lanish usuli va o‘zingiz yozgan istaklaringiz saqlanadi. Reja tuzish uchun hech qanday shaxsiy ma’lumot kerak emas.'],
+    ['Nima uchun', 'Faqat so‘rovingizga javob berish uchun. Mehmonxona, gid yoki haydovchiga ma’lumotingiz siz rozi bo‘lgandan keyingina beriladi.'],
+    ['Qayerda saqlanadi', 'So‘rov himoyalangan serverda saqlanadi, xabari esa Telegram orqali operatorga boradi. Saytda reklama va kuzatuv kodlari yo‘q.'],
+    ['O‘chirish', 'Ma’lumotingizni o‘chirishni istasangiz, so‘rov formasi orqali kodingizni yozib yuboring.'],
+  ],
+  ru: [
+    ['Что мы спрашиваем', 'При отправке заявки сохраняются имя, телефон, способ связи и ваши пожелания. Чтобы составить план, личные данные не нужны.'],
+    ['Зачем', 'Только чтобы ответить на заявку. Отелю, гиду или водителю данные передаются лишь после вашего согласия.'],
+    ['Где хранится', 'Заявка хранится на защищённом сервере, а уведомление о ней приходит оператору в Telegram. На сайте нет рекламы и кодов слежения.'],
+    ['Удаление', 'Чтобы удалить данные, отправьте через форму заявки сообщение с вашим кодом.'],
+  ],
+  en: [
+    ['What we ask for', 'When you send a request we store your name, phone number, preferred contact and whatever you write. Making a plan needs no personal details.'],
+    ['Why', 'Only to answer your request. A hotel, guide or driver gets your details only after you agree.'],
+    ['Where it is kept', 'Requests are kept on a protected server, and a notification goes to the operator through Telegram. The site has no ads and no tracking codes.'],
+    ['Deletion', 'To have your details deleted, send us your request code through the request form.'],
+  ],
+};
+---
+<Layout lang={lang} path="/privacy/" title={UI.privacy[lang]} description={text[lang][0][1]}>
+  <div class="wrap">
+    <div class="page-head"><h1>{UI.privacy[lang]}</h1></div>
+    <div class="body">{text[lang].map(([h, p]) => <section><h2>{h}</h2><p>{p}</p></section>)}</div>
+  </div>
+</Layout>
+<style>.body { display: grid; gap: 2rem; padding-bottom: 5rem; } h2 { font-size: 1.5rem; margin-bottom: 0.4rem; }</style>

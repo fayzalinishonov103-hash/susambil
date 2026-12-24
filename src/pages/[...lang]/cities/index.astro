@@ -1,0 +1,37 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { CITIES } from '../../../content/cities.ts';
+import { scene } from '../../../lib/scenes.ts';
+import { href, langParams, type L, type Lang } from '../../../lib/i18n.ts';
+
+export const getStaticPaths = langParams;
+const { lang } = Astro.props as { lang: Lang };
+const title: L = { uz: 'Qayerga boramiz?', ru: 'Куда поедем?', en: 'Where to go' };
+const lead: L = {
+  uz: 'Uchta qadimiy shahar, poytaxt, tog‘, cho‘l, hunarmandlar vodiysi va qurigan dengiz.',
+  ru: 'Три древних города, столица, горы, пустыня, долина мастеров и высохшее море.',
+  en: 'Three ancient cities, the capital, mountains, desert, a valley of makers and a sea that dried up.',
+};
+---
+<Layout lang={lang} path="/cities/" title={title[lang]} description={lead[lang]}>
+  <div class="wrap">
+    <div class="page-head"><h1>{title[lang]}</h1><p class="lead">{lead[lang]}</p></div>
+    <ul>
+      {CITIES.map((c) => (
+        <li>
+          <div class="city-panel" set:html={scene(c.id)} />
+          <h2><a href={href(lang, `/cities/${c.id}/`)}>{c.name[lang]}</a></h2>
+          <p>{c.tagline[lang]}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>
+<style>
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 2.5rem 1.5rem; padding-bottom: 5rem; }
+  li { position: relative; }
+  h2 { font-size: 1.55rem; margin-block: 1rem 0.3rem; }
+  h2 a { text-decoration: none; }
+  h2 a::after { content: ''; position: absolute; inset: 0; }
+  li:hover h2 a { text-decoration: underline; text-decoration-thickness: 2px; }
+</style>

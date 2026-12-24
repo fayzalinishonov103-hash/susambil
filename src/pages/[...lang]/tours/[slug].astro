@@ -1,0 +1,56 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { TOURS, type Tour } from '../../../content/tours.ts';
+import { UI } from '../../../content/ui.ts';
+import { scene } from '../../../lib/scenes.ts';
+import { days, href, langParams, type L, type Lang } from '../../../lib/i18n.ts';
+import { buildPlan, encodeStops } from '../../../lib/plan.ts';
+import { costsHtml, daysHtml, usdRange } from '../../../lib/days.ts';
+
+export const getStaticPaths = () => langParams().flatMap(({ params, props }) =>
+  TOURS.map((tour) => ({ params: { ...params, slug: tour.slug }, props: { ...props, tour } })));
+const { lang, tour } = Astro.props as { lang: Lang; tour: Tour };
+const plan = buildPlan(tour.stops.map(([city, nights]) => ({ city, nights })), { people: 2, level: 'mid', guide: false });
+const T = {
+  plan: { uz: 'Kunma-kun reja', ru: 'План по дням', en: 'Day by day' },
+  adjust: { uz: 'O‘zimga moslash', ru: 'Подстроить под себя', en: 'Adjust this route' },
+  basis: { uz: '2 kishi, o‘rtacha qulaylik', ru: '2 человека, средний уровень', en: '2 people, comfort level' },
+} satisfies Record<string, L>;
+---
+<Layout lang={lang} path={`/tours/${tour.slug}/`} title={`${tour.name[lang]}, ${days(lang, plan.days.length)}`} description={tour.about[lang]} night>
+  <section class="top on-night">
+    <div class="wrap">
+      <div class="text">
+        <h1>{tour.name[lang]}</h1>
+        <p class="lead">{tour.about[lang]}</p>
+        <p>{tour.for[lang]}</p>
+      </div>
+      <div class="strip">{tour.stops.map(([c]) => <Fragment set:html={scene(c)} />)}</div>
+    </div>
+  </section>
+  <div class="wrap cols">
+    <section>
+      <h2>{T.plan[lang]}</h2>
+      <ol class="days" set:html={daysHtml(plan.days, lang)} />
+    </section>
+    <aside>
+      <p>{days(lang, plan.days.length)}, {T.basis[lang]}</p>
+      <p class="sum">{usdRange(plan.costs)}</p>
+      <table class="costs"><tbody set:html={costsHtml(plan, lang)} /></table>
+      <a class="btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`}>{T.adjust[lang]}</a>
+      <p class="small">{UI.priceNote[lang]}</p>
+    </aside>
+  </div>
+</Layout>
+<style>
+  .top { padding-top: 2rem; overflow: hidden; }
+  .top .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; }
+  .text { padding-bottom: 3rem; }
+  .text .lead { margin-block: 1rem; }
+  .strip { display: flex; align-items: flex-end; min-width: 0; }
+  .strip :global(svg) { flex: 1 1 0; min-width: 0; max-width: 17rem; margin-inline: auto; }
+  .cols { display: grid; grid-template-columns: 1fr 20rem; gap: 3rem 4rem; padding-block: 4rem 5rem; align-items: start; }
+  .cols h2 { margin-bottom: 2rem; }
+  aside { position: sticky; top: 1.5rem; display: grid; gap: 0.8rem; }
+  @media (max-width: 54rem) { .top .wrap, .cols { grid-template-columns: 1fr; } .text { padding-bottom: 0; } aside { position: static; } }
+</style>
