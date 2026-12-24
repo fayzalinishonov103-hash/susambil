@@ -15,7 +15,7 @@ const { lang, level: Heading = 'h3', swipe = false } = Astro.props;
         <Heading>{c.name[lang]}</Heading>
         <p>{c.tagline[lang]}</p>
         <p class="small">{UI.atLeast[lang]} {nights(lang, c.nights)}</p>
-        <p class="row">
+        <p class="btns">
           <a class="btn small-btn" href={`${href(lang, '/planner/')}?add=${c.id}-${c.nights}`} aria-label={`${UI.add[lang]}: ${c.name[lang]}`}>{UI.add[lang]}</a>
           <a class="btn plain small-btn" href={href(lang, `/cities/${c.id}/`)} aria-label={`${UI.details[lang]}: ${c.name[lang]}`}>{UI.details[lang]}</a>
         </p>
@@ -24,7 +24,7 @@ const { lang, level: Heading = 'h3', swipe = false } = Astro.props;
   ))}
 </ul>
 <style>
-  .row { flex-wrap: nowrap; gap: 0.5rem; }
+  .btns { flex-wrap: nowrap; gap: 0.5rem; }
   .small-btn { padding-inline: 0.6rem; font-size: 0.9rem; flex: 1 1 auto; white-space: nowrap; }
   .cards { grid-template-columns: repeat(4, 1fr); }
   @media (max-width: 64rem) { .cards { grid-template-columns: repeat(2, 1fr); } }

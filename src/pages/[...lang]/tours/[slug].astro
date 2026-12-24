@@ -26,7 +26,7 @@ const T = {
         <h1>{tour.name[lang]}</h1>
         <p class="lead">{tour.about[lang]}</p>
         <p>{tour.for[lang]}</p>
-        <p class="row">
+        <p class="btns">
           <a class="btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`}><Icon name="route" />{UI.adjust[lang]}</a>
           <a class="btn plain" href={href(lang, '/request/')}>{UI.request[lang]}</a>
         </p>
@@ -53,7 +53,7 @@ const T = {
   .top .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; }
   .text { padding-bottom: 3rem; }
   .text .lead { margin-block: 1rem; }
-  .text .row { margin-top: 1.5rem; }
+  .text .btns { margin-top: 1.5rem; }
   .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 3rem; }
   .strip li { aspect-ratio: 3 / 2; }
   .strip li:only-child, .strip li:first-child:nth-last-child(3) { grid-column: 1 / -1; aspect-ratio: 16 / 9; }

@@ -24,7 +24,7 @@ const rows = TOURS.map((tour) => ({ tour, plan: buildPlan(tour.stops.map(([city,
         <p class="stops">{tour.stops.map(([c]) => <span>{cityById(c)!.name[lang]}</span>)}</p>
         <p>{tour.about[lang]}</p>
         <p class="price"><span class="small">{UI.forTwo[lang]}, {UI.approx[lang]}</span><br /><strong set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} /></p>
-        <p class="row">
+        <p class="btns">
           <a class="btn small-btn" href={href(lang, `/tours/${tour.slug}/`)} aria-label={`${UI.dayPlan[lang]}: ${tour.name[lang]}`}>{UI.dayPlan[lang]}</a>
           <a class="btn plain small-btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`} aria-label={`${UI.adjust[lang]}: ${tour.name[lang]}`}>{UI.adjust[lang]}</a>
         </p>
