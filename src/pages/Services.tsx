@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CompareBar, FavButton, Grid, ListingPicture, Price, Rating } from '../components/ListingCard.tsx';
+import { useViewer } from '../components/Gallery.tsx';
 import { A, Chips, CitySelect, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, useCityName, type IconName } from '../components/ui.tsx';
 import { SPOKEN, SUB, UNIT } from '../content/labels.ts';
 import { SUBS, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
@@ -116,6 +117,7 @@ export function ListingPage() {
   const [n, setN] = useState<number | null>(null);
   const [p, setP] = useState<number | null>(null);
   const reviews = useData((api) => (l ? api.reviews(l.id) : Promise.resolve([])), [l?.id]);
+  const [view, viewer] = useViewer((l?.photos ?? []).map((src, i) => ({ src, text: `${tx(l!.name)}, ${i + 1}` })));
   if (!l) return <div className="wrap py-20">{awake && ready ? <Empty><h1 className="text-4xl!">{t('Bu taklif endi yo‘q', 'Этого предложения больше нет', 'This offer is no longer here')}</h1><A to="/" className="btn btn-pine">{t('Bosh sahifa', 'На главную', 'Home')}</A></Empty> : <p role="status">{t('Yuklanmoqda…', 'Загрузка…', 'Loading…')}</p>}</div>;
   const when = date ?? q.get('date') ?? '', qty = n ?? (countable(l) ? num(q.get('n'), 1) : 1), ppl = p ?? num(q.get('p'), 2, 20);
   const total = estimate(l.price, l.unit, qty, ppl);
@@ -128,8 +130,9 @@ export function ListingPage() {
       <div className="mt-3 grid gap-6 md:mt-5 lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-12">
         <div>
           {l.photos.length > 1
-            ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></li>)}</ul>
+            ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><button type="button" className="block size-full" onClick={() => view(i)}><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></button></li>)}</ul>
             : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
+          {viewer}
           {!l.photos.length && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
           <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}>{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-mute"><span>{tx(SUB[l.sub])}, {city(l.city)}</span>{l.hours && <span>{hours(lang, l.hours)}</span>}<Rating listing={l} />{l.demo && <DemoTag />}</p>

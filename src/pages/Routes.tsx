@@ -2,13 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { CostList } from '../components/Costs.tsx';
 import { FavButton, Grid } from '../components/ListingCard.tsx';
+import { Rail, useViewer } from '../components/Gallery.tsx';
 import { MonthStrip } from '../components/MonthStrip.tsx';
 import { RouteCard, tourPlan } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, Head, Icon, Picture, Stepper, ThumbBar, useCityName } from '../components/ui.tsx';
 import { LEVEL } from '../content/labels.ts';
-import { COVER, GALLERY, PHOTOS, SIGHT_PHOTOS, type Photo } from '../content/photos.ts';
-import { TOURS } from '../content/tours.ts';
+import { COVER, GALLERY, PHOTOS, SIGHT_PHOTOS, photoUrl, type Photo } from '../content/photos.ts';
+import { TOURS, type Tour } from '../content/tours.ts';
 import { days, hours, nights, people } from '../lib/i18n.ts';
 import type { Level } from '../lib/plan.ts';
 import { countable } from '../lib/price.ts';
@@ -37,21 +38,26 @@ type PartId = 'days' | 'price' | 'stays' | 'when';
 const Part = ({ id, title, children }: { id: PartId; title: string; children: ReactNode }) => <section id={`part-${id}`} className="scroll-mt-32 md:scroll-mt-36"><h2 className="mb-4 md:mb-6">{title}</h2>{children}</section>;
 
 export function RoutePage({ slug }: { slug: string }) {
+  const r = TOURS.find((x) => x.slug === slug);
+  return r ? <Route key={slug} r={r} /> : <NotFound />;
+}
+
+function Route({ r }: { r: Tour }) {
   const { t, tx, lang, price, listings, addToTrip, to } = useStore();
   const city = useCityName();
   const go = useNavigate();
   const share = useShare();
   const [ppl, setPpl] = useState(2);
   const [level, setLevel] = useState<Level>('mid');
+  const [all, setAll] = useState(false);
   const [guide, setGuide] = useState(false);
-  const r = TOURS.find((x) => x.slug === slug);
-  if (!r) return <NotFound />;
 
   const plan = tourPlan(r, ppl, level, guide);
   const picks = servicesFor(plan, listings, level, guide, []);
   const stays = picks.filter((x) => x.listing.kind === 'stay').map((x) => x.listing);
   const ids = r.stops.map(([c]) => c);
   const photos = [...new Set<Photo>([PHOTOS[r.photo], ...ids.flatMap((c) => [COVER[c], SIGHT_PHOTOS[c][1], GALLERY[c]?.[0], SIGHT_PHOTOS[c][0]]).filter((p): p is Photo => Boolean(p))])].slice(0, 9);
+  const [view, viewer] = useViewer(photos.map((p) => ({ src: photoUrl(p), text: tx(p.alt) })));
   const trains = plan.days.flatMap((d) => d.legs);
   const road = trains.reduce((sum, l) => sum + l.hours, 0);
   const own = `/planner/?s=${r.stops.map(([c, n]) => `${c}-${n}`).join(',')}&p=${ppl}&l=${level}&g=${guide ? 1 : 0}`;
@@ -77,8 +83,10 @@ export function RoutePage({ slug }: { slug: string }) {
           <div className="mt-3 flex items-start justify-between gap-4"><h1>{tx(r.name)}</h1><FavButton id={`route:${r.slug}`} label={tx(r.name)} className="flex-none md:mt-2" /></div>
           <p className="mt-2 max-w-[58ch] text-white/90 md:mt-4 md:text-lg">{tx(r.about)}</p>
           <ul className="max-md:scroll-x mt-5 snap-x max-md:-mx-4 max-md:px-4 md:mt-8 md:grid md:h-[27rem] md:grid-cols-4 md:grid-rows-2 md:gap-3" tabIndex={0} aria-label={t('Marshrut suratlari', 'Фотографии маршрута', 'Photographs of the route')}>
-            {photos.map((p, i) => <li key={p.file} className={`flex-none snap-center overflow-hidden rounded-xl max-md:h-60 max-md:w-[82%] ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''} ${i > 4 ? 'md:hidden' : ''}`}><Picture photo={p} eager={i < 2} sizes={i ? '(max-width: 48rem) 82vw, 20rem' : '(max-width: 48rem) 82vw, 40rem'} /></li>)}
+            {photos.map((p, i) => <li key={p.file} className={`flex-none snap-center overflow-hidden rounded-xl max-md:h-60 max-md:w-[82%] ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''} ${i > 4 ? 'md:hidden' : ''}`}><button type="button" className="group relative block size-full" aria-label={`${t('Kattalashtirish', 'Увеличить', 'Enlarge')}: ${tx(p.alt)}`} onClick={() => view(i)}><Picture photo={p} alt={false} eager={i < 2} sizes={i ? '(max-width: 48rem) 82vw, 20rem' : '(max-width: 48rem) 82vw, 40rem'} className="transition-transform duration-500 group-hover:scale-105" />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-pine-deep/90 to-transparent px-3 pt-8 pb-2 text-left text-[0.9rem]"><span className={i ? 'md:hidden' : ''}>{tx(p.alt)}</span><span className="flex-none tabular-nums md:hidden">{i + 1}/{photos.length}</span>{i === 4 && <span className="ml-auto max-md:hidden">{t('Barcha suratlar', 'Все фото', 'All photos')} ({photos.length})</span>}</span></button></li>)}
           </ul>
+          {viewer}
         </div>
       </div>
 
@@ -93,9 +101,10 @@ export function RoutePage({ slug }: { slug: string }) {
           <dl className="grid grid-cols-2 gap-x-5 gap-y-4 md:grid-cols-4">{facts.map(([k, v]) => <div key={k} className="border-t-2 border-gold pt-2.5"><dt className="text-[0.9rem] text-mute">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
           <Part id="days" title={t('Kunma-kun', 'По дням', 'Day by day')}>
             <div className="mb-5 overflow-hidden rounded-xl bg-pine"><RouteMap days={plan.days} chosen={ids} /></div>
-            <ol>{plan.days.map((d) => (
+            <p className="text-right"><button type="button" className="link min-h-11" onClick={() => setAll(!all)}>{all ? t('Hammasini yopish', 'Свернуть все', 'Close all days') : t('Hamma kunni ochish', 'Открыть все дни', 'Open all days')}</button></p>
+            <ol key={String(all)}>{plan.days.map((d) => (
               <li key={d.n} className="border-b border-line">
-                <details open={d.n === 1} className="group">
+                <details open={all || d.n === 1} className="group">
                   <summary className="grid cursor-pointer list-none grid-cols-[2.75rem_1fr_auto] items-center gap-3 py-3.5 md:grid-cols-[3.5rem_1fr_auto]">
                     <span className="grid size-11 place-items-center rounded-full bg-pine font-display text-xl text-white">{d.n}</span>
                     <span><span className="block text-[0.9rem] text-mute">{city(d.city)}</span><span className="font-display text-xl leading-tight">{d.kind === 'return' ? t('Toshkentga qaytish', 'Возвращение в Ташкент', 'Back to Tashkent') : d.plan ? tx(d.plan.title) : t('Erkin kun', 'Свободный день', 'A free day')}</span></span>
@@ -136,8 +145,7 @@ export function RoutePage({ slug }: { slug: string }) {
         </aside>
       </div>
 
-      <section className="bg-sand-soft py-9 max-md:pb-28 md:py-20"><div className="wrap"><h2>{t('Yana marshrutlar', 'Ещё маршруты', 'More routes')}</h2></div>
-        <ul className="scroll-x mx-auto mt-5 snap-x gap-3! px-4 md:mt-8 md:gap-5! xl:w-[78rem] xl:px-0" tabIndex={0} aria-label={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')}>{TOURS.filter((x) => x !== r).map((x) => <RouteCard key={x.slug} route={x} className="w-64 flex-none snap-start md:w-72" />)}</ul></section>
+      <section className="bg-sand-soft py-9 max-md:pb-28 md:py-20"><Rail title={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')} label={t('Yana marshrutlar', 'Ещё маршруты', 'More routes')}>{TOURS.filter((x) => x !== r).map((x) => <RouteCard key={x.slug} route={x} className="w-64 flex-none snap-start md:w-72" />)}</Rail></section>
       <ThumbBar><span className="leading-tight"><span className="block text-[0.85rem] text-mute">{t('Bir kishiga', 'На одного', 'Per person')}</span><strong className="font-display text-2xl font-normal">~{perPerson}</strong></span><button type="button" className="btn btn-gold" onClick={take}>{t('Safarga qo‘shish', 'В поездку', 'Add to trip')}</button></ThumbBar>
     </>
   );

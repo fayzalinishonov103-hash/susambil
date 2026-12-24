@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Grid } from '../components/ListingCard.tsx';
+import { Rail } from '../components/Gallery.tsx';
 import { MonthStrip } from '../components/MonthStrip.tsx';
+import { Moods } from '../components/Moods.tsx';
 import { RouteCard } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, CitySelect, DateField, Icon, Picture, Stepper, type IconName } from '../components/ui.tsx';
@@ -124,8 +126,7 @@ export function Home() {
       </section>
 
       <section className="bg-sand-soft py-10 md:py-24">
-        <div className="wrap flex flex-wrap items-end justify-between gap-4"><h2>{t('Yo‘nalishlar', 'Направления', 'Destinations')}</h2><A to="/destinations/" className="link">{t('Barcha yo‘nalishlar', 'Все направления', 'All destinations')}</A></div>
-        <ul className="scroll-x mx-auto mt-5 md:mt-8 snap-x gap-3! px-4 pb-2 md:gap-5! xl:w-[78rem] xl:px-0" tabIndex={0} aria-label={t('Yo‘nalishlar', 'Направления', 'Destinations')}>
+        <Rail title={t('Yo‘nalishlar', 'Направления', 'Destinations')} label={t('Yo‘nalishlar', 'Направления', 'Destinations')} link={<A to="/destinations/" className="link">{t('Barcha yo‘nalishlar', 'Все направления', 'All destinations')}</A>}>
           {CITIES.filter((c) => c.id !== 'zaamin' && c.id !== 'muynak').map((c) => (
             <li key={c.id} className="group relative w-36 flex-none snap-start text-center md:w-64">
               <div className="gate aspect-[3/4] overflow-hidden"><CityPicture city={c.id} alt={false} className="transition-transform duration-500 group-hover:scale-105" /></div>
@@ -133,8 +134,10 @@ export function Home() {
               <p className="mt-1 text-mute max-md:hidden">{tx(c.tagline)}</p>
             </li>
           ))}
-        </ul>
+        </Rail>
       </section>
+
+      <Moods />
 
       <PlannerTeaser />
 
@@ -144,8 +147,7 @@ export function Home() {
       </section>}
 
       <section className="bg-sand-soft py-10 md:py-24">
-        <div className="wrap flex flex-wrap items-end justify-between gap-4"><h2>{t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')}</h2><A to="/routes/" className="link">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A></div>
-        <ul className="scroll-x mx-auto mt-5 snap-x gap-3! px-4 md:mt-8 md:gap-5! xl:w-[78rem] xl:px-0" tabIndex={0} aria-label={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')}>{TOURS.map((r) => <RouteCard key={r.slug} route={r} className="w-68 flex-none snap-start md:w-80" />)}</ul>
+        <Rail title={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')} label={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')} link={<A to="/routes/" className="link">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A>}>{TOURS.map((r) => <RouteCard key={r.slug} route={r} className="w-68 flex-none snap-start md:w-80" />)}</Rail>
         <div className="wrap mt-10 grid gap-4 md:mt-20 lg:grid-cols-[1fr_2.2fr] lg:items-center lg:gap-12"><div><h2 className="text-3xl! md:text-4xl!">{t('Qachon borish', 'Когда ехать', 'When to go')}</h2><p className="mt-2">{t('Oyni tanlang: harorat, bayram va festivallarni ko‘rasiz.', 'Выберите месяц: температура, праздники и фестивали.', 'Pick a month for temperatures, holidays and festivals.')}</p></div><MonthStrip /></div>
       </section>
 
