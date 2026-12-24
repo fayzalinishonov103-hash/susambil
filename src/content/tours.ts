@@ -35,7 +35,7 @@ export const TOURS: Tour[] = [
     stops: [['tashkent', 1], ['fergana', 2], ['samarkand', 3], ['bukhara', 2]],
   },
   {
-    slug: 'aral', photo: 'khivaDusk',
+    slug: 'aral', photo: 'moynaqShips',
     name: { uz: 'Xorazm va Orol', ru: 'Хорезм и Арал', en: 'Khorezm and the Aral' },
     about: { uz: 'Xiva devorlaridan qumdagi kemalargacha. Uzoq yo‘l, kam odam.', ru: 'От стен Хивы до кораблей на песке. Долгая дорога и мало людей.', en: 'From the walls of Khiva to ships in the sand. Long roads and few people.' },
     for: { uz: 'O‘zbekistonni avval ko‘rganlar uchun', ru: 'Для тех, кто уже был в Узбекистане', en: 'For a second visit' },

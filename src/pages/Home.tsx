@@ -6,6 +6,7 @@ import { RouteCard } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, CitySelect, DateField, Icon, Picture, Stepper, type IconName } from '../components/ui.tsx';
 import { CITIES } from '../content/cities.ts';
+import { COVER } from '../content/photos.ts';
 import { HIDDEN } from '../content/hidden.ts';
 import { INTEREST, INTEREST_ICON } from '../content/labels.ts';
 import { TOURS } from '../content/tours.ts';
@@ -120,7 +121,7 @@ export function Home() {
 
       <section className="bg-sand-soft py-10 md:py-24">
         <Rail title={t('Yo‘nalishlar', 'Направления', 'Destinations')} label={t('Yo‘nalishlar', 'Направления', 'Destinations')} link={<A to="/destinations/" className="link">{t('Barcha yo‘nalishlar', 'Все направления', 'All destinations')}</A>}>
-          {CITIES.filter((c) => c.id !== 'zaamin' && c.id !== 'muynak').map((c) => (
+          {CITIES.filter((c) => COVER[c.id]).map((c) => (
             <li key={c.id} className="group relative w-36 flex-none snap-start text-center md:w-64">
               <div className="gate aspect-[3/4] overflow-hidden"><CityPicture city={c.id} alt={false} sizes="(max-width: 48rem) 9rem, 16rem" className="transition-transform duration-500 group-hover:scale-105" /></div>
               <h3 className="mt-2 md:mt-4"><A to={`/destinations/${c.id}/`} className="after:absolute after:inset-0">{tx(c.name)}</A></h3>

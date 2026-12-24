@@ -22,7 +22,7 @@ export const HIDDEN: HiddenPlace[] = [
     name: { uz: 'Elliqal’a: cho‘l qal’alari', ru: 'Элликкала: крепости пустыни', en: 'Elliqala: the desert fortresses' }, region: { uz: 'Qoraqalpog‘iston', ru: 'Каракалпакстан', en: 'Karakalpakstan' },
     text: { uz: 'Ayozqal’a, Tuproqqal’a va Qizilqal’a: qadimgi Xorazmning paxsadan qurilgan qal’alari.', ru: 'Аяз-Кала, Топрак-Кала и Кызыл-Кала: глинобитные крепости древнего Хорезма.', en: 'Ayaz Kala, Toprak Kala and Qyzyl Qala: mud-brick strongholds of ancient Khorezm.' },
     tip: { uz: 'Xivadan mashinada bir kunlik safar. Suv oling.', ru: 'Поездка на день из Хивы на машине. Возьмите воду.', en: 'A day trip by car from Khiva. Take water.' } },
-  { id: 'aral', near: 'muynak', type: 'heritage', photo: 'savitsky',
+  { id: 'aral', near: 'muynak', type: 'heritage', photo: 'moynaqShips',
     name: { uz: 'Nukus va Mo‘ynoq', ru: 'Нукус и Муйнак', en: 'Nukus and Moynaq' }, region: { uz: 'Qoraqalpog‘iston', ru: 'Каракалпакстан', en: 'Karakalpakstan' },
     text: { uz: 'Savitskiy muzeyidagi avangard to‘plami va sobiq dengiz tubida qolgan kemalar.', ru: 'Авангард в музее Савицкого и корабли на дне бывшего моря.', en: 'The avant-garde collection of the Savitsky Museum and ships stranded on a former seabed.' },
     tip: { uz: 'Yo‘l uzoq: kamida ikki kun ajrating.', ru: 'Дорога долгая: заложите минимум два дня.', en: 'It is a long road, so allow at least two days.' } },

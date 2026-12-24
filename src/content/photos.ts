@@ -40,6 +40,7 @@ export const PHOTOS = {
   khivaStall: photo('khiva-stall', 'Hunarmandlar rastasi, Xiva', 'Лавка ремесленников, Хива', 'A craft stall, Khiva', 'Jean-Pierre Dalbéra', 'CC BY 2.0', flickr('dalbera/5606332177')),
   yurts: photo('yurts', 'O‘tovlar tunda, Qizilqum', 'Юрты ночью, Кызылкум', 'Yurts at night, Kyzylkum desert', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10100464923')),
   camels: photo('camels', 'Tuyada sayr, Qizilqum', 'Прогулка на верблюдах, Кызылкум', 'Riding camels in the Kyzylkum desert', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10100443326')),
+  moynaqShips: photo('moynaq-ships', 'Kemalar qabristoni, Mo‘ynoq', 'Кладбище кораблей, Муйнак', 'Ship graveyard, Moynaq', 'Arian Zwegers', 'CC BY 2.0', commons('Moynaq, Aral Sea (6226807306).jpg')),
   savitsky: photo('savitsky', 'Savitskiy muzeyi, Nukus', 'Музей Савицкого, Нукус', 'Savitsky Museum, Nukus', 'Martijn Munneke', 'CC BY 2.0', commons('Savitsky Museum in Nukus.jpg')),
   qizilQala: photo('qizil-qala', 'Qizil qal’a xarobasi, Qoraqalpog‘iston', 'Руины Кызыл-Калы, Каракалпакстан', 'Ruins of Qyzyl Qala, Karakalpakstan', 'Arian Zwegers', 'CC BY 2.0', flickr('azwegers/6226406239')),
   aksaray: photo('aksaray', 'Oqsaroy peshtoqlari, Shahrisabz', 'Порталы дворца Аксарай, Шахрисабз', 'The Ak-Saray gateway, Shahrisabz', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10101084226')),
@@ -60,6 +61,7 @@ export const COVER: Partial<Record<CityId, Photo>> = {
   nurata: PHOTOS.yurts,
   bukhara: PHOTOS.poiKalon,
   khiva: PHOTOS.khivaGate,
+  muynak: PHOTOS.moynaqShips,
 };
 
 /** Pictures for the sights of a place, in the order of `sights` in cities.ts. */
@@ -71,7 +73,7 @@ export const SIGHT_PHOTOS: Record<CityId, (Photo | null)[]> = {
   nurata: [PHOTOS.yurts, null, null],
   bukhara: [PHOTOS.poiKalon, PHOTOS.ark, PHOTOS.lyabiHauz, null],
   khiva: [PHOTOS.kaltaMinor, PHOTOS.jumaKhiva, PHOTOS.islamKhodja, PHOTOS.tashKhauli],
-  muynak: [null, PHOTOS.savitsky, null],
+  muynak: [PHOTOS.moynaqShips, PHOTOS.savitsky, null],
 };
 
 /** More pictures of a place, shown with a caption. */
