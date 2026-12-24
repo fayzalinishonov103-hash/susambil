@@ -4,7 +4,7 @@ import type { CityId } from './cities.ts';
 export interface Photo { file: string; alt: L; author: string; licence: string; source: string }
 
 const files = import.meta.glob<string>('../assets/photos/*.webp', { eager: true, query: '?url', import: 'default' });
-export const photoUrl = (photo: Photo, size?: 'xs' | 'sm' | 'xl'): string | undefined => files[`../assets/photos/${photo.file}${size ? `.${size}` : ''}.webp`];
+export const photoUrl = (photo: Photo, size?: 'xs' | 'sm' | 'xl') => files[`../assets/photos/${photo.file}${size ? `.${size}` : ''}.webp`];
 
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name).replaceAll('%20', '_')}`;
 const flickr = (path: string) => `https://www.flickr.com/photos/${path}`;
