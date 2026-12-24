@@ -1,0 +1,74 @@
+import type { Listing } from '../lib/data/types.ts';
+import { SPOKEN, SUB, UNIT } from '../content/labels.ts';
+import { hours } from '../lib/i18n.ts';
+import { useStore } from '../lib/store.tsx';
+import { A, DemoTag, Icon, Picture, useCityName } from './ui.tsx';
+
+export function Price({ listing, big }: { listing: Listing; big?: boolean }) {
+  const { price, tx, t } = useStore();
+  if (listing.price === null) return <span className="font-semibold text-gold-ink">{t('Narx so‘rov bo‘yicha', 'Цена по запросу', 'Price on request')}</span>;
+  return <span><strong className={`font-display font-normal ${big ? 'text-4xl' : 'text-2xl'}`}>{price(listing.price)}</strong> <span className="text-mute">/ {tx(UNIT[listing.unit])}</span></span>;
+}
+export function Rating({ listing }: { listing: Listing }) {
+  const { t } = useStore();
+  if (!listing.rating) return <span className="text-mute">{t('Hali sharh yo‘q', 'Отзывов пока нет', 'No reviews yet')}</span>;
+  return <span className="font-semibold">★ {listing.rating} <span className="font-normal text-mute">({listing.reviews})</span></span>;
+}
+export function FavButton({ id, label, className = '' }: { id: string; label: string; className?: string }) {
+  const { favorites, toggleFavorite, t } = useStore();
+  const on = favorites.includes(id);
+  return <button type="button" aria-pressed={on} aria-label={`${t('Sevimlilar', 'Избранное', 'Favourite')}: ${label}`} onClick={() => toggleFavorite(id)} className={`grid size-11 place-items-center rounded-full bg-white text-pine shadow-sm ${className}`}><Icon name="heart" className={on ? 'fill-gold! stroke-gold-ink' : ''} /></button>;
+}
+
+export function ListingCard({ listing: l, query = '' }: { listing: Listing; query?: string }) {
+  const { tx, t, lang, compare, toggleCompare } = useStore();
+  const city = useCityName();
+  const url = `/listing/?id=${l.id}${query}`;
+  return (
+    <li className="card relative">
+      <A to={url} tabIndex={-1} aria-hidden className="block aspect-[3/2] overflow-hidden"><Picture photo={l.photo as never} alt={false} className="transition-transform duration-500 hover:scale-[1.03]" /></A>
+      <FavButton id={`listing:${l.id}`} label={tx(l.name)} className="absolute top-3 right-3" />
+      <div className="absolute top-3 left-3 flex gap-1.5">{l.demo && <DemoTag />}{l.featured && <span className="tag bg-gold text-pine-deep">{t('Tavsiya', 'Рекомендуем', 'Featured')}</span>}</div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <p className="text-[0.95rem] text-mute">{tx(SUB[l.sub])}, {city(l.city)}{l.hours && l.kind === 'experience' ? `, ${hours(lang, l.hours)}` : ''}</p>
+        <h3><A to={url} className="hover:text-pine">{tx(l.name)}</A></h3>
+        <p>{tx(l.about)}</p>
+        {l.languages.length > 0 && <p className="text-[0.95rem]"><span className="text-mute">{t('Tillar', 'Языки', 'Languages')}:</span> {l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')}</p>}
+        <p className="text-[0.95rem]"><Rating listing={l} /></p>
+        <div className="mt-auto grid gap-3 pt-3">
+          <Price listing={l} />
+          <div className="flex gap-2">
+            <A to={url} className="btn btn-pine btn-sm flex-1">{t('Tanlash', 'Выбрать', 'Choose')}</A>
+            <button type="button" className="btn btn-line btn-sm" aria-pressed={compare.includes(l.id)} onClick={() => toggleCompare(l.id)}><Icon name={compare.includes(l.id) ? 'check' : 'scales'} />{t('Solishtirish', 'Сравнить', 'Compare')}</button>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+export const Grid = ({ items, query }: { items: Listing[]; query?: string }) => <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((l) => <ListingCard key={l.id} listing={l} query={query} />)}</ul>;
+
+/** Appears once something is ticked and shows the choices side by side. */
+export function CompareBar({ kind }: { kind: Listing['kind'] }) {
+  const { compare, toggleCompare, listings, tx, t, lang } = useStore();
+  const city = useCityName();
+  const items = compare.map((id) => listings.find((l) => l.id === id)).filter((l): l is Listing => l?.kind === kind);
+  if (!items.length) return null;
+  const rows: [string, (l: Listing) => React.ReactNode][] = [
+    [t('Turi', 'Тип', 'Type'), (l) => tx(SUB[l.sub])],
+    [t('Joy', 'Место', 'Place'), (l) => city(l.city)],
+    [t('Narx', 'Цена', 'Price'), (l) => <Price listing={l} />],
+    [t('Baho', 'Оценка', 'Rating'), (l) => <Rating listing={l} />],
+    ...(items.some((l) => l.hours) ? [[t('Davomiyligi', 'Длительность', 'Duration'), (l: Listing) => (l.hours ? hours(lang, l.hours) : '')] as [string, (l: Listing) => React.ReactNode]] : []),
+    ...(items.some((l) => l.languages.length) ? [[t('Tillar', 'Языки', 'Languages'), (l: Listing) => l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')] as [string, (l: Listing) => React.ReactNode]] : []),
+  ];
+  return (
+    <section className="mb-8 overflow-x-auto rounded-xl border border-gold bg-sand-soft p-4 md:p-6" aria-label={t('Solishtirish', 'Сравнение', 'Comparison')} tabIndex={0}>
+      <table className="w-full min-w-[34rem] text-left">
+        <thead><tr><td className="w-32" />{items.map((l) => <th key={l.id} scope="col" className="p-2 align-top font-display text-xl font-normal"><A to={`/listing/?id=${l.id}`} className="link">{tx(l.name)}</A><button type="button" className="ml-2 inline-grid size-9 place-items-center align-middle" aria-label={`${t('Olib tashlash', 'Убрать', 'Remove')}: ${tx(l.name)}`} onClick={() => toggleCompare(l.id)}><Icon name="close" className="size-4!" /></button></th>)}</tr></thead>
+        <tbody>{rows.map(([label, cell]) => <tr key={label} className="border-t border-line"><th scope="row" className="py-2.5 pr-3 font-medium text-mute">{label}</th>{items.map((l) => <td key={l.id} className="p-2">{cell(l)}</td>)}</tr>)}</tbody>
+      </table>
+      {items.length < 2 && <p className="mt-3 text-mute">{t('Yana bittasini belgilang, yonma-yon ko‘rsatamiz.', 'Отметьте ещё один вариант, и мы покажем их рядом.', 'Tick one more to see them side by side.')}</p>}
+    </section>
+  );
+}

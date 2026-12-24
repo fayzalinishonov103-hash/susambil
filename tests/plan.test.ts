@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { buildPlan, decodeStops, encodeStops, route } from '../src/lib/plan.ts';
 import { CITIES, CITY_IDS } from '../src/content/cities.ts';
 import { TOURS } from '../src/content/tours.ts';
+import { DEMO_LISTINGS } from '../src/content/listings.ts';
+import type { Kind } from '../src/lib/data/types.ts';
+import { packageTotal } from '../src/lib/price.ts';
+import { servicesFor, suggest, type Interest } from '../src/lib/suggest.ts';
 import { money } from '../src/lib/money.ts';
 
 const opts = { people: 2, level: 'mid', guide: false } as const;
@@ -63,7 +67,36 @@ test('all content is translated', () => {
 
 test('money is shown in som or dollars', () => {
   const plain = (s: string) => s.replaceAll('\u00a0', ' ');
-  assert.equal(plain(money('uz', 'UZS', 1280, 1640)), '15,4–19,7 mln so‘m');
+  assert.equal(plain(money('uz', 'UZS', 1280)), '15,4 mln so‘m');
   assert.equal(plain(money('uz', 'UZS', 15)), '180 000 so‘m');
-  assert.equal(money('en', 'USD', 1280, 1640), '$1,280–1,640');
+  assert.equal(money('en', 'USD', 1280), '$1,280');
+});
+
+test('a suggestion keeps to the days and to the budget when it can', () => {
+  for (const interests of [[], ['history'], ['nature', 'adventure'], ['craft', 'food']] as Interest[][]) for (let days = 2; days <= 14; days++) {
+    const s = suggest({ days, interests, level: 'high', people: 2, guide: false, budget: null });
+    assert.ok(s.stops.length > 0);
+    assert.ok(s.plan.days.length <= days, `${interests} ${days}`);
+  }
+  const cheap = suggest({ days: 7, interests: ['history'], level: 'high', people: 2, guide: false, budget: 1000 });
+  assert.equal(cheap.fits, cheap.plan.costs.total <= 1000);
+  assert.notEqual(cheap.level, 'high');
+  assert.equal(suggest({ days: 7, interests: ['history'], level: 'mid', people: 2, guide: false, budget: 50 }).fits, false);
+  assert.ok(suggest({ days: 6, interests: ['nature', 'adventure'], level: 'mid', people: 2, guide: false, budget: null }).stops.some((x) => x.city === 'nurata'));
+});
+
+test('a plan finds a ride for every leg and a bed for every stop', () => {
+  for (const tour of TOURS) {
+    const plan = buildPlan(tour.stops.map(([city, nights]) => ({ city, nights })), { people: 2, level: 'mid', guide: true });
+    const picks = servicesFor(plan, DEMO_LISTINGS, 'mid', true, ['history']);
+    const legs = plan.days.flatMap((d) => d.legs).length;
+    assert.equal(picks.filter((p) => p.listing.kind === 'transport').length, legs, tour.slug);
+    assert.equal(picks.filter((p) => p.listing.kind === 'stay').length, plan.stops.length, tour.slug);
+  }
+});
+
+test('the package discount needs three kinds of service', () => {
+  const line = (kind: Kind, sum: number | null) => ({ kind, sum });
+  assert.equal(packageTotal([line('stay', 100), line('guide', 50)], 10).off, 0);
+  assert.deepEqual(packageTotal([line('stay', 100), line('guide', 50), line('transport', null)], 10), { subtotal: 150, off: 15, total: 135, open: true });
 });

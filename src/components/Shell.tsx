@@ -1,0 +1,73 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { isDemo } from '../lib/data/index.ts';
+import { LANGS, LANG_NAMES, href } from '../lib/i18n.ts';
+import { UZS_LABEL } from '../lib/money.ts';
+import { useQuery, useStore } from '../lib/store.tsx';
+import { A, Icon, type IconName } from './ui.tsx';
+
+export function Shell({ children }: { children: ReactNode }) {
+  const { t, lang, path, currency, setCurrency, user, trip, toast } = useStore();
+  const [query] = useQuery();
+  const search = query.size ? `?${query}` : '';
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+
+  const main: [string, string][] = [
+    ['/destinations/', t('Yo‘nalishlar', 'Направления', 'Destinations')], ['/transport/', t('Transport', 'Транспорт', 'Transport')], ['/hotels/', t('Turar joy', 'Отели', 'Hotels')],
+    ['/tours/', t('Turlar', 'Туры', 'Tours')], ['/guides/', t('Gidlar', 'Гиды', 'Guides')], ['/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden Uzbekistan')],
+  ];
+  const more: [string, string][] = [
+    ['/planner/', t('Aqlli reja', 'Умный план', 'Smart planner')], ['/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['/about/', t('Biz haqimizda', 'О нас', 'About us')], ['/contact/', t('Aloqa', 'Контакты', 'Contact')],
+    ['/partners/', t('Hamkorlik', 'Партнёрам', 'For partners')], ['/tips/', t('Foydali maslahatlar', 'Полезные советы', 'Travel tips')],
+  ];
+  const account = user ? { traveller: '/dashboard/', partner: '/partner/', admin: '/admin/' }[user.role] : '/login/';
+  const accountName = user ? t('Kabinet', 'Кабинет', 'Dashboard') : t('Kirish', 'Войти', 'Sign in');
+  const cur = (p: string) => (p !== '/' && path.startsWith(p) ? 'page' : path === p ? 'page' : undefined) as 'page' | undefined;
+  const tabs: [IconName, string, string][] = [['home', '/', t('Bosh sahifa', 'Главная', 'Home')], ['route', '/planner/', t('Reja', 'План', 'Plan')], ['bag', '/trip/', t('Safarim', 'Поездка', 'My trip')], ['user', account, accountName]];
+  const langLinks = <div className="flex" role="group" aria-label={t('Til', 'Язык', 'Language')}>{LANGS.map((l) => <Link key={l} to={href(l, path) + search} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined} className="px-2 py-2.5 text-sm uppercase aria-[current]:font-bold aria-[current]:text-gold">{l}</Link>)}</div>;
+  const money = <div className="flex overflow-hidden rounded-lg border border-white/40" role="group" aria-label={t('Valyuta', 'Валюта', 'Currency')}>{(['UZS', 'USD'] as const).map((c) => <button key={c} type="button" title={c} aria-pressed={currency === c} onClick={() => setCurrency(c)} className="min-h-9 px-2.5 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-pine-deep">{c === 'USD' ? '$' : UZS_LABEL[lang]}</button>)}</div>;
+
+  return (
+    <>
+      <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')!.focus(); }} className="absolute -top-20 left-4 z-50 rounded-b-lg bg-gold px-4 py-3 text-pine-deep focus:top-0">{t('Asosiy qismga o‘tish', 'К содержанию', 'Skip to content')}</a>
+      {isDemo && <aside aria-label="Demo" className="no-print bg-sand py-2 text-center text-[0.9rem] text-pine-deep"><span className="wrap block">{t('Demo rejim: takliflar namunaviy, so‘rovlar faqat shu brauzerda saqlanadi.', 'Демо-режим: предложения примерные, заявки хранятся только в этом браузере.', 'Demo mode: offers are samples and requests stay in this browser.')}</span></aside>}
+      <header className="sticky top-0 z-30 bg-pine-deep text-white">
+        <div className="wrap flex min-h-17 items-center gap-5">
+          <A to="/" className="font-display text-[1.7rem] tracking-[0.06em]">SUSAMBIL</A>
+          <nav className="ml-2 hidden gap-5 xl:flex" aria-label={t('Asosiy menyu', 'Главное меню', 'Main menu')}>
+            {main.map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="py-2 text-[0.97rem] decoration-gold decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{name}</A>)}
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden items-center gap-3 md:flex">{money}{langLinks}</div>
+            <A to="/trip/" className="relative hidden size-11 place-items-center md:grid" aria-label={`${t('Mening safarim', 'Моя поездка', 'My trip')}: ${trip.length}`}><Icon name="bag" />{trip.length > 0 && <span className="absolute top-0.5 right-0 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-pine-deep">{trip.length}</span>}</A>
+            <A to={account} className="btn btn-glass btn-sm hidden sm:inline-flex"><Icon name="user" />{accountName}</A>
+            <button type="button" className="grid size-11 place-items-center" aria-expanded={open} aria-controls="menu" aria-label={t('Menyu', 'Меню', 'Menu')} onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} className="size-7!" /></button>
+          </div>
+        </div>
+        <div id="menu" hidden={!open} className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-white/15 pb-24 xl:pb-6">
+          <nav className="wrap grid gap-x-8 py-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('Barcha bo‘limlar', 'Все разделы', 'All sections')}>
+            {[...main, ...more].map(([p, name]) => <A key={p} to={p} aria-current={cur(p)} className="border-b border-white/10 py-3 font-display text-2xl hover:text-gold aria-[current]:text-gold">{name}</A>)}
+          </nav>
+          <div className="wrap flex items-center gap-4 pt-2 md:hidden">{money}{langLinks}</div>
+        </div>
+      </header>
+      <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
+      <footer className="bg-pine-deep pb-24 text-white xl:pb-0">
+        <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
+          <div className="max-md:col-span-2">
+            <p className="font-display text-3xl tracking-[0.06em]">SUSAMBIL</p>
+            <p className="mt-3 max-w-[38ch] text-white/80">{t('O‘zbekistonni kashf eting. Butun safaringiz bitta platformada.', 'Откройте Узбекистан. Всё путешествие на одной платформе.', 'Discover Uzbekistan. Your Journey, One Platform.')}</p>
+          </div>
+          {[main, [...more, ['/privacy/', t('Maxfiylik', 'Конфиденциальность', 'Privacy')], ['/credits/', t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')]] as [string, string][]].map((list, i) => (
+            <nav key={i} aria-label={i ? t('Boshqa sahifalar', 'Другие страницы', 'More pages') : t('Xizmatlar', 'Услуги', 'Services')}>{list.map(([p, name]) => <A key={p} to={p} className="block py-1.5 text-white/85 hover:text-gold">{name}</A>)}</nav>
+          ))}
+        </div>
+      </footer>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label={t('Tezkor menyu', 'Быстрое меню', 'Quick menu')}>
+        {tabs.map(([icon, p, name]) => <A key={icon} to={p} aria-current={cur(p)} className="relative grid min-h-16 content-center justify-items-center gap-0.5 text-[0.8rem] aria-[current]:font-semibold aria-[current]:text-pine"><Icon name={icon} />{name}{icon === 'bag' && trip.length > 0 && <span className="absolute top-1.5 left-1/2 ml-2 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-pine-deep">{trip.length}</span>}</A>)}
+      </nav>
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-40 grid justify-items-center px-4 md:bottom-8">{toast && <p className="rounded-lg bg-pine-deep px-5 py-3 text-white shadow-lg ring-1 ring-gold">{toast}</p>}</div>
+    </>
+  );
+}

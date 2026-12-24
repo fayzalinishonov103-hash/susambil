@@ -1,0 +1,277 @@
+-- SUSAMBIL database. Run this once in the Supabase SQL editor, then supabase/seed.sql for the sample catalogue.
+-- Browsers talk to these tables directly, so every rule lives here and not in the site's code.
+
+create type public.role as enum ('traveller', 'partner', 'admin');
+create type public.kind as enum ('stay', 'transport', 'experience', 'guide');
+create type public.unit as enum ('night', 'person', 'day', 'car');
+create type public.listing_status as enum ('pending', 'published', 'hidden');
+create type public.booking_status as enum ('pending', 'confirmed', 'declined', 'cancelled', 'completed');
+create type public.partner_status as enum ('pending', 'approved', 'rejected');
+
+-- ---------------------------------------------------------------- people
+
+create table public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text not null,
+  full_name text not null default '' check (char_length(full_name) <= 120),
+  phone text not null default '' check (char_length(phone) <= 40),
+  lang text not null default 'uz' check (lang in ('uz', 'ru', 'en')),
+  role public.role not null default 'traveller',
+  created_at timestamptz not null default now()
+);
+
+create function public.new_user() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, email, full_name, phone, lang)
+  values (
+    new.id, coalesce(new.email, ''),
+    left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
+    left(coalesce(new.raw_user_meta_data ->> 'phone', ''), 40),
+    case when new.raw_user_meta_data ->> 'lang' in ('uz', 'ru', 'en') then new.raw_user_meta_data ->> 'lang' else 'uz' end
+  );
+  return new;
+end $$;
+create trigger new_user after insert on auth.users for each row execute function public.new_user();
+
+create function public.my_role() returns public.role language sql stable security definer set search_path = '' as
+$$ select role from public.profiles where id = auth.uid() $$;
+
+create table public.partners (
+  id uuid primary key references public.profiles on delete cascade,
+  company text not null check (char_length(company) between 2 and 120),
+  kind public.kind not null,
+  phone text not null check (char_length(phone) between 5 and 40),
+  about text not null default '' check (char_length(about) <= 2000),
+  status public.partner_status not null default 'pending',
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------- catalogue
+
+create table public.listings (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid references public.profiles on delete set null,
+  kind public.kind not null,
+  sub text not null,
+  city text not null,
+  "to" text,
+  name jsonb not null check (name ?& array['uz', 'ru', 'en']),
+  about jsonb not null check (about ?& array['uz', 'ru', 'en']),
+  price numeric(10, 2) check (price >= 0),
+  unit public.unit not null,
+  hours numeric(5, 1),
+  languages text[] not null default '{}',
+  photo text,
+  rating numeric(3, 1),
+  reviews integer not null default 0,
+  featured boolean not null default false,
+  status public.listing_status not null default 'pending',
+  demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (
+    (kind = 'stay' and sub in ('hotel', 'hostel', 'guesthouse', 'family')) or
+    (kind = 'transport' and sub in ('train', 'flight', 'bus', 'taxi', 'transfer', 'rental')) or
+    (kind = 'experience' and sub in ('culture', 'eco', 'food', 'adventure', 'workshop')) or
+    (kind = 'guide' and sub = 'guide')
+  )
+);
+create index on public.listings (kind, city) where status = 'published';
+create index on public.listings (partner_id);
+
+-- Partners write their own listings, but publishing, promotion and ratings are not theirs to set.
+create function public.guard_listing() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or public.my_role() = 'admin' or current_setting('susambil.internal', true) = 'on' then return new; end if;
+  new.partner_id := auth.uid();
+  new.status := 'pending';
+  new.demo := false;
+  new.featured := case when tg_op = 'UPDATE' then old.featured else false end;
+  new.rating := case when tg_op = 'UPDATE' then old.rating end;
+  new.reviews := case when tg_op = 'UPDATE' then old.reviews else 0 end;
+  return new;
+end $$;
+create trigger guard_listing before insert or update on public.listings for each row execute function public.guard_listing();
+
+create table public.settings (id integer primary key check (id = 1), value jsonb not null);
+insert into public.settings values (1, '{"commission":{"stay":10,"transport":5,"experience":15,"guide":15},"package_discount":10}');
+
+-- ---------------------------------------------------------------- bookings
+
+create table public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  code text not null,
+  user_id uuid not null references public.profiles on delete cascade,
+  listing_id uuid not null references public.listings,
+  partner_id uuid references public.profiles on delete set null,
+  title jsonb not null,
+  kind public.kind not null,
+  start_date date,
+  qty integer not null check (qty between 1 and 60),
+  people integer not null check (people between 1 and 50),
+  estimate numeric(12, 2),
+  final_price numeric(12, 2) check (final_price >= 0),
+  commission_rate numeric(5, 2) not null,
+  status public.booking_status not null default 'pending',
+  contact_name text not null,
+  phone text not null,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+create index on public.bookings (user_id, created_at desc);
+create index on public.bookings (partner_id, created_at desc);
+
+-- Same rule as estimate() in src/lib/price.ts.
+create function public.estimate(price numeric, unit public.unit, qty integer, people integer) returns numeric language sql immutable set search_path = '' as $$
+  select round(price * case unit when 'night' then qty * ceil(people / 2.0) when 'day' then qty when 'person' then people else ceil(people / 3.0) end, 2)
+$$;
+
+-- The site sends only what was chosen. Prices, partner and commission are read from the database.
+create function public.request_bookings(items jsonb, contact_name text, phone text, note text default '') returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  new_code text := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+  rates jsonb := (select value -> 'commission' from public.settings where id = 1);
+  made integer;
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if char_length(trim(contact_name)) not between 2 and 120 or char_length(trim(phone)) not between 5 and 40 or char_length(note) > 2000 then raise exception 'check the contact details'; end if;
+  if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) not between 1 and 40 then raise exception 'nothing to book'; end if;
+  if (select count(*) from public.bookings b where b.user_id = auth.uid() and b.created_at > now() - interval '1 hour') > 100 then raise exception 'too many requests'; end if;
+  insert into public.bookings (code, user_id, listing_id, partner_id, title, kind, start_date, qty, people, estimate, commission_rate, contact_name, phone, note)
+  select new_code, auth.uid(), l.id, l.partner_id, l.name, l.kind, (i ->> 'start_date')::date, (i ->> 'qty')::integer, (i ->> 'people')::integer,
+    public.estimate(l.price, l.unit, (i ->> 'qty')::integer, (i ->> 'people')::integer),
+    coalesce((rates ->> l.kind::text)::numeric, 0), trim(request_bookings.contact_name), trim(request_bookings.phone), request_bookings.note
+  from jsonb_array_elements(items) i join public.listings l on l.id = (i ->> 'listing_id')::uuid and l.status = 'published';
+  get diagnostics made = row_count;
+  if made = 0 then raise exception 'nothing to book'; end if;
+  return new_code;
+end $$;
+
+create function public.set_booking(booking uuid, new_status public.booking_status, price numeric default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings;
+begin
+  select * into b from public.bookings where id = booking for update;
+  if public.my_role() = 'admin' or (b.partner_id = auth.uid() and public.my_role() = 'partner') then
+    update public.bookings set status = new_status, final_price = coalesce(price, final_price) where id = booking;
+  elsif b.user_id = auth.uid() and new_status = 'cancelled' and b.status in ('pending', 'confirmed') then
+    update public.bookings set status = 'cancelled' where id = booking;
+  else
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------- traveller's own things
+
+create table public.favorites (
+  user_id uuid not null references public.profiles on delete cascade,
+  item text not null check (char_length(item) <= 80),
+  primary key (user_id, item)
+);
+
+create table public.itineraries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles on delete cascade,
+  title text not null check (char_length(title) between 1 and 160),
+  stops jsonb not null,
+  people integer not null check (people between 1 and 50),
+  level text not null check (level in ('budget', 'mid', 'high')),
+  guide boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- One review per completed booking, so nobody can rate a service they did not use.
+create table public.reviews (
+  id uuid primary key references public.bookings on delete cascade,
+  listing_id uuid not null references public.listings on delete cascade,
+  author text not null,
+  rating integer not null check (rating between 1 and 5),
+  text text not null default '' check (char_length(text) <= 1000),
+  created_at timestamptz not null default now()
+);
+create index on public.reviews (listing_id);
+
+create function public.add_review(booking uuid, stars integer, words text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare place uuid;
+begin
+  select listing_id into place from public.bookings where id = booking and user_id = auth.uid() and status = 'completed';
+  if place is null then raise exception 'not allowed' using errcode = '42501'; end if;
+  insert into public.reviews (id, listing_id, author, rating, text)
+  values (booking, place, (select full_name from public.profiles where id = auth.uid()), stars, words)
+  on conflict (id) do update set rating = excluded.rating, text = excluded.text;
+  perform set_config('susambil.internal', 'on', true);
+  update public.listings l set (rating, reviews) = (select round(avg(r.rating), 1), count(*) from public.reviews r where r.listing_id = place) where l.id = place;
+  perform set_config('susambil.internal', 'off', true);
+end $$;
+
+create table public.messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 120),
+  contact text not null check (char_length(contact) between 3 and 160),
+  topic text not null default '' check (char_length(topic) <= 80),
+  text text not null check (char_length(text) between 1 and 3000),
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------- partners
+
+create function public.apply_partner(company_name text, service public.kind, contact_phone text, details text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  insert into public.partners (id, company, kind, phone, about) values (auth.uid(), company_name, service, contact_phone, details)
+  on conflict (id) do update set company = excluded.company, kind = excluded.kind, phone = excluded.phone, about = excluded.about,
+    status = case when public.partners.status = 'approved' then 'approved'::public.partner_status else 'pending' end;
+end $$;
+
+create function public.set_partner(partner uuid, new_status public.partner_status) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() is distinct from 'admin' then raise exception 'not allowed' using errcode = '42501'; end if;
+  update public.partners set status = new_status where id = partner;
+  update public.profiles set role = case when new_status = 'approved' then 'partner'::public.role else 'traveller' end where id = partner and role <> 'admin';
+end $$;
+
+-- ---------------------------------------------------------------- who may do what
+
+alter table public.profiles enable row level security;
+alter table public.partners enable row level security;
+alter table public.listings enable row level security;
+alter table public.settings enable row level security;
+alter table public.bookings enable row level security;
+alter table public.favorites enable row level security;
+alter table public.itineraries enable row level security;
+alter table public.reviews enable row level security;
+alter table public.messages enable row level security;
+
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.listings, public.reviews, public.settings to anon, authenticated;
+grant insert (name, contact, topic, text) on public.messages to anon, authenticated;
+grant select on public.profiles, public.partners, public.bookings, public.messages to authenticated;
+grant update (full_name, phone, lang) on public.profiles to authenticated;
+grant insert, update on public.listings, public.settings to authenticated;
+grant select, insert, update, delete on public.favorites, public.itineraries to authenticated;
+grant update (done) on public.messages to authenticated;
+
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.my_role() to anon, authenticated;
+grant execute on function public.request_bookings, public.set_booking, public.add_review, public.apply_partner, public.set_partner to authenticated;
+
+create policy "own profile or admin" on public.profiles for select using (id = (select auth.uid()) or public.my_role() = 'admin');
+create policy "edit own profile" on public.profiles for update using (id = (select auth.uid()));
+create policy "own application or admin" on public.partners for select using (id = (select auth.uid()) or public.my_role() = 'admin');
+create policy "published, own or admin" on public.listings for select using (status = 'published' or partner_id = (select auth.uid()) or public.my_role() = 'admin');
+create policy "partners add" on public.listings for insert with check (public.my_role() in ('partner', 'admin') and (partner_id = (select auth.uid()) or public.my_role() = 'admin'));
+create policy "partners edit own" on public.listings for update using (public.my_role() = 'admin' or (public.my_role() = 'partner' and partner_id = (select auth.uid())));
+create policy "everyone reads settings" on public.settings for select using (true);
+create policy "admin adds settings" on public.settings for insert with check (public.my_role() = 'admin');
+create policy "admin edits settings" on public.settings for update using (public.my_role() = 'admin');
+create policy "traveller, partner or admin" on public.bookings for select using ((select auth.uid()) in (user_id, partner_id) or public.my_role() = 'admin');
+create policy "own favorites" on public.favorites for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own itineraries" on public.itineraries for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "everyone reads reviews" on public.reviews for select using (true);
+create policy "anyone writes to us" on public.messages for insert with check (true);
+create policy "admin reads messages" on public.messages for select using (public.my_role() = 'admin');
+create policy "admin closes messages" on public.messages for update using (public.my_role() = 'admin');

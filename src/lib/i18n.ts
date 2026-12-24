@@ -7,9 +7,11 @@ export const LANG_NAMES: L = { uz: 'O‘zbekcha', ru: 'Русский', en: 'Eng
 /** Uzbek lives at the root; other languages get a prefix. */
 export const href = (lang: Lang, path: string) => (lang === 'uz' ? path : `/${lang}${path}`);
 
-/** Route params for pages under src/pages/[...lang]. */
-export const langParams = () =>
-  LANGS.map((lang) => ({ params: { lang: lang === 'uz' ? undefined : lang }, props: { lang } }));
+/** "/ru/hotels/" → ['ru', '/hotels/'] */
+export function splitPath(pathname: string): [Lang, string] {
+  const m = pathname.match(/^\/(ru|en)(\/.*|$)/);
+  return m ? [m[1] as Lang, m[2] || '/'] : ['uz', pathname];
+}
 
 export function plural(lang: Lang, n: number, forms: { uz: string; ru: [string, string, string]; en: [string, string] }) {
   if (lang === 'uz') return `${n} ${forms.uz}`;
@@ -21,4 +23,9 @@ export function plural(lang: Lang, n: number, forms: { uz: string; ru: [string, 
 export const days = (l: Lang, n: number) => plural(l, n, { uz: 'kun', ru: ['день', 'дня', 'дней'], en: ['day', 'days'] });
 export const nights = (l: Lang, n: number) => plural(l, n, { uz: 'kecha', ru: ['ночь', 'ночи', 'ночей'], en: ['night', 'nights'] });
 export const people = (l: Lang, n: number) => plural(l, n, { uz: 'kishi', ru: ['человек', 'человека', 'человек'], en: ['person', 'people'] });
-export const cityCount = (l: Lang, n: number) => plural(l, n, { uz: 'manzil', ru: ['место', 'места', 'мест'], en: ['stop', 'stops'] });
+export const results = (l: Lang, n: number) => plural(l, n, { uz: 'ta variant', ru: ['вариант', 'варианта', 'вариантов'], en: ['option', 'options'] });
+export const hours = (l: Lang, h: number) => `~${h.toLocaleString(l === 'en' ? 'en' : 'ru')}\u00a0${{ uz: 'soat', ru: 'ч', en: 'h' }[l]}`;
+
+const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
+/** Browsers do not all know Uzbek month names, so those are written out here. */
+export const dayMonth = (l: Lang, d: Date) => (l === 'uz' ? `${d.getDate()}-${UZ_MONTHS[d.getMonth()]}` : d.toLocaleDateString(l === 'ru' ? 'ru' : 'en-GB', { day: 'numeric', month: 'long' }));

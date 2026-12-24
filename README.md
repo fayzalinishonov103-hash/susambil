@@ -1,40 +1,44 @@
-# Susambil
+# SUSAMBIL
 
-O‘zbekiston bo‘ylab sayohat rejasini tuzish va so‘rov yuborish sayti. Uch tilda: o‘zbek, rus, ingliz.
-
-- **Sayt** (`src/`): Astro bilan yig‘iladigan statik sahifalar. Render’da `susambil-travel`.
-- **Server** (`main.py`, `backend/`): FastAPI. So‘rovlarni bazaga yozadi, Telegram’ga xabar yuboradi, admin panelga ma’lumot beradi. Render’da `susambil`.
-- **Admin panel**: `/admin/`.
+O‘zbekiston bo‘ylab sayohatni rejalash va bron so‘rovi yuborish platformasi. Uch tilda: o‘zbek, rus, ingliz.
+React, TypeScript, Tailwind CSS va Supabase.
 
 ## Ishga tushirish
 
 ```bash
 npm install
-PUBLIC_API_URL=http://localhost:8000 npm run dev      # http://localhost:4321
-
-pip install -r requirements.txt
-ADMIN_PASSWORD=sinov uvicorn main:app --port 8000
+npm run dev        # http://localhost:5173
+npm test           # reja, narx va baza ruxsatlari testlari
+npm run build      # tayyor sahifalar dist/ ichida
 ```
 
-## Tekshirish
+Supabase kalitlari bo‘lmasa sayt **demo rejimda** ishlaydi: hamma yozuv tashrif buyuruvchining o‘z brauzerida turadi, hech kimga yuborilmaydi. Demo hisoblar kirish sahifasida ko‘rsatilgan va faqat shu rejimda bor.
 
-```bash
-npm test && npm run build
-pip install pytest && PYTHONPATH=. pytest tests
+## Supabase ulash
+
+1. Supabase’da loyiha oching, SQL Editor’da `supabase/schema.sql` ni ishga tushiring. Namuna takliflar kerak bo‘lsa, keyin `supabase/seed.sql` ni ham.
+2. Render’dagi `susambil-travel` xizmatiga `VITE_SUPABASE_URL` va `VITE_SUPABASE_ANON_KEY` ni kiriting (Supabase: Settings, API) va qayta yig‘ing. `service_role` kalitini bu yerga hech qachon qo‘ymang.
+3. Supabase’da Authentication, URL Configuration bo‘limiga sayt manzilini yozing.
+4. Saytda oddiy hisob oching, keyin o‘zingizga admin huquqini bering:
+
+```sql
+update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'SIZNING-EMAIL');
 ```
 
-## Render sozlamalari (`susambil` servisi, Environment)
+## Tuzilishi
 
-| Kalit | Nima uchun |
+| Joy | Nima |
 | --- | --- |
-| `ADMIN_USER` | Admin panel logini. Kiritilmasa: `admin`. |
-| `ADMIN_PASSWORD` | Admin panel paroli, kamida 12 belgi. Bo‘lmasa, panelga kirib bo‘lmaydi. |
-| `DATABASE_URL` | PostgreSQL manzili. Bo‘lmasa, so‘rovlar vaqtinchalik faylga yoziladi va server uxlaganda yo‘qoladi. |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Yangi so‘rov haqida xabar. |
+| `src/pages` | Sahifalar, `dash/` ichida sayohatchi, hamkor va admin kabinetlari |
+| `src/lib/plan.ts`, `suggest.ts`, `price.ts` | Marshrut, tavsiya va narx hisobi |
+| `src/lib/data` | Ma’lumot qatlami: `supabase.ts` va `demo.ts` bitta `Api` shartnomasini bajaradi |
+| `src/lib/integrations.ts` | Temir yo‘l, avia, avtobus va to‘lov xizmatlari ulanadigan joy. Hozir hech biri ulanmagan |
+| `src/content` | Shaharlar, yashirin joylar, marshrutlar, suratlar va namuna takliflar |
+| `supabase/schema.sql` | Jadvallar, ruxsatlar (RLS) va bron qoidalari |
+| `main.py` | Eski server manzilidan saytga yo‘naltiradi |
 
-## Nimani qayerda o‘zgartirish
+## Bilib qo‘ying
 
-- Shaharlar: `src/content/cities.ts`
-- Tayyor yo‘nalishlar: `src/content/tours.ts`
-- Narxlar va yo‘l vaqtlari: `src/lib/plan.ts` (2026-yil oktyabr–noyabrda tekshirilgan)
-- Telefon, Telegram va boshqa kontaktlar: admin panelda
+- `demo: true` takliflar namuna, saytda «Namuna» belgisi bilan chiqadi. Haqiqiy hamkorlar qo‘shilgach o‘chiring: `delete from listings where demo;`
+- Poyezd narxlari 2026-yil oktyabrdagi ochiq manbalardan, `src/lib/plan.ts` va `src/content/listings.ts` ichida.
+- Suratlar ochiq litsenziyada, mualliflari `/credits/` sahifasida ko‘rsatilishi shart.

@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+@import '@fontsource/forum/index.css';
+@import '@fontsource-variable/golos-text/index.css';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-pine: #124c3a;
+  --color-pine-deep: #0b3327;
+  --color-pine-soft: #e4eee9;
+  --color-sand: #e9dcc5;
+  --color-sand-soft: #f7f2e8;
+  --color-gold: #c8a66a;
+  --color-gold-ink: #7a5a1e;
+  --color-ink: #16241e;
+  --color-mute: #55655d;
+  --color-line: #d9d2c2;
+  --color-bad: #a13325;
+  --font-display: 'Forum', Georgia, serif;
+  --font-sans: 'Golos Text Variable', system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans leading-relaxed; overflow-wrap: break-word; }
+  h1, h2, h3 { @apply font-display; line-height: 1.08; text-wrap: balance; }
+  h1 { font-size: clamp(2.5rem, 6.4vw, 4.75rem); }
+  h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  h3 { font-size: 1.5rem; line-height: 1.15; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+  summary::-webkit-details-marker { display: none; }
+  input, select, textarea { @apply bg-white text-ink; }
+}
+
+@layer components {
+  .wrap { width: min(100% - 2.5rem, 78rem); margin-inline: auto; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold leading-tight transition-colors; }
+  .btn:disabled { @apply cursor-not-allowed opacity-50; }
+  .btn-gold { @apply bg-gold text-pine-deep hover:bg-[#d8b981]; }
+  .btn-pine { @apply bg-pine text-white hover:bg-pine-deep; }
+  .btn-line { @apply border border-pine/40 text-pine hover:border-pine hover:bg-pine-soft; }
+  .btn-glass { @apply border border-white/50 text-white hover:bg-white/10; }
+  .btn-sm { @apply min-h-11 px-3.5 py-1.5 text-[0.95rem]; }
+  .field { @apply grid gap-1.5 text-[0.95rem] font-medium; }
+  .field > :is(input, select, textarea) { @apply min-h-12 w-full min-w-0 rounded-lg border border-[#8d9a92] px-3 py-2 text-base font-normal; }
+  .card { @apply flex flex-col overflow-hidden rounded-xl border border-line bg-white; }
+  .chip { @apply inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-3.5 text-[0.95rem] whitespace-nowrap transition-colors hover:border-pine; }
+  .chip[aria-pressed='true'], .chip[aria-current='page'] { @apply border-pine bg-pine text-white; }
+  .tag { @apply inline-flex items-center rounded-md px-2 py-0.5 text-[0.82rem] font-medium; }
+  .icon { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .link { @apply underline decoration-gold decoration-2 underline-offset-4 hover:text-pine; }
+
+  /* the pointed gate of a madrasa, used as the frame for the main photographs */
+  .gate { --gate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V46C3 24 27 17 50 0C73 17 97 24 100 46V140Z'/%3E%3C/svg%3E"); mask: var(--gate) center / 100% 100% no-repeat; -webkit-mask: var(--gate) center / 100% 100% no-repeat; }
+  .scroll-x { @apply flex gap-2 overflow-x-auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(2.5rem); } }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media print { header, footer, .no-print { display: none !important; } }

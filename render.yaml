@@ -4,6 +4,11 @@ services:
     runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
+    envVars: # leave empty to run in demo mode
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
 
   - type: web
     name: susambil
@@ -15,11 +20,3 @@ services:
     envVars:
       - key: SITE_URL
         value: https://susambil-travel.onrender.com
-      - key: ADMIN_PASSWORD
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false

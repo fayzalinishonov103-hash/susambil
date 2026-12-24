@@ -1,0 +1,74 @@
+import { useState, type FormEvent } from 'react';
+import { Price } from '../../components/ListingCard.tsx';
+import { A, CitySelect, Empty, Field, Notice, useCityName } from '../../components/ui.tsx';
+import { KIND, SPOKEN, SUB, UNIT } from '../../content/labels.ts';
+import type { CityId } from '../../content/cities.ts';
+import { SUBS, type Booking, type Kind, type Listing, type ListingInput, type Sub, type Unit } from '../../lib/data/types.ts';
+import { useData, useStore } from '../../lib/store.tsx';
+import { BookingRow, Dash, Manage, Stat, useAct } from './common.tsx';
+
+export const earned = (list: Booking[]) => list.filter((b) => b.status === 'completed').reduce((s, b) => { const v = b.final_price ?? b.estimate ?? 0; return { turnover: s.turnover + v, commission: s.commission + (v * b.commission_rate) / 100 }; }, { turnover: 0, commission: 0 });
+
+function Requests() {
+  const { t, price } = useStore();
+  const list = useData((api) => api.bookings('partner'));
+  const act = useAct(list.reload);
+  if (!list.data) return null;
+  const { turnover, commission } = earned(list.data);
+  return <>
+    <dl className="mb-8 grid grid-cols-2 gap-6 lg:grid-cols-4"><Stat label={t('Yangi so‘rovlar', 'Новые заявки', 'New requests')} value={list.data.filter((b) => b.status === 'pending').length} /><Stat label={t('Tasdiqlangan', 'Подтверждено', 'Confirmed')} value={list.data.filter((b) => b.status === 'confirmed').length} /><Stat label={t('Yakunlangan savdo', 'Завершённые продажи', 'Completed sales')} value={price(turnover)} /><Stat label={t('Platforma komissiyasi', 'Комиссия платформы', 'Platform commission')} value={price(commission)} /></dl>
+    {list.data.length ? <ul>{list.data.map((b) => <BookingRow key={b.id} b={b} contact actions={<Manage b={b} act={(s, p) => void act((api) => api.setBooking(b.id, s, p))} />} />)}</ul> : <Empty><p className="text-lg">{t('Hali so‘rov kelmagan. Taklifingiz to‘liq va narxi aniq bo‘lsa, so‘rov tezroq keladi.', 'Заявок пока нет. Полное описание и понятная цена помогают получить первую.', 'No requests yet. A full description and a clear price help bring the first one.')}</p></Empty>}
+  </>;
+}
+
+const UNITS: Record<Kind, Unit[]> = { stay: ['night'], transport: ['person', 'car', 'day'], experience: ['person'], guide: ['day'] };
+export function ListingForm({ old, done }: { old?: Listing; done: () => void }) {
+  const { t, tx, lang, reloadListings } = useStore();
+  const [kind, setKind] = useState<Kind>(old?.kind ?? 'stay');
+  const [city, setCity] = useState<string>(old?.city ?? 'samarkand');
+  const [dest, setDest] = useState<string>(old?.to ?? '');
+  const act = useAct(reloadListings);
+  const send = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k) ?? '').trim();
+    const three = (k: string) => { const base = v(`${k}.uz`) || v(`${k}.ru`) || v(`${k}.en`); return { uz: v(`${k}.uz`) || base, ru: v(`${k}.ru`) || base, en: v(`${k}.en`) || base }; };
+    const input: ListingInput = { id: old?.id, kind, sub: v('sub') as Sub, city: city as CityId, to: kind === 'transport' && dest ? (dest as CityId) : null, name: three('name'), about: three('about'), price: v('price') === '' ? null : Number(v('price')), unit: v('unit') as Unit, hours: v('hours') === '' ? null : Number(v('hours')), languages: f.getAll('languages').map(String) };
+    if (await act((api) => api.saveListing(input))) done();
+  };
+  return (
+    <form className="grid max-w-3xl gap-5 rounded-xl bg-sand-soft p-5 sm:grid-cols-2 md:p-8" onSubmit={(e) => void send(e)}>
+      <h2 className="text-3xl! sm:col-span-2">{old ? t('Taklifni tahrirlash', 'Изменить предложение', 'Edit listing') : t('Yangi taklif', 'Новое предложение', 'New listing')}</h2>
+      <label className="field">{t('Xizmat', 'Услуга', 'Service')}<select value={kind} disabled={Boolean(old)} onChange={(e) => setKind(e.target.value as Kind)}>{(Object.keys(SUBS) as Kind[]).map((k) => <option key={k} value={k}>{tx(KIND[k])}</option>)}</select></label>
+      <label key={kind} className="field">{t('Turi', 'Тип', 'Type')}<select name="sub" defaultValue={old?.sub}>{SUBS[kind].map((s) => <option key={s} value={s}>{tx(SUB[s])}</option>)}</select></label>
+      <CitySelect label={t('Shahar', 'Город', 'City')} value={city} onChange={setCity} />
+      {kind === 'transport' && <CitySelect label={t('Qayerga', 'Куда', 'To')} value={dest} onChange={setDest} all={t('Yo‘nalishsiz', 'Без маршрута', 'No route')} />}
+      {(['uz', 'ru', 'en'] as const).map((l) => <Field key={l} label={`${t('Nomi', 'Название', 'Name')} (${l})`} name={`name.${l}`} required={l === lang} maxLength={120} defaultValue={old?.name[l]} />)}
+      {(['uz', 'ru', 'en'] as const).map((l) => <label key={l} className="field">{`${t('Tavsif', 'Описание', 'Description')} (${l})`}<textarea name={`about.${l}`} rows={3} required={l === lang} maxLength={600} defaultValue={old?.about[l]} /></label>)}
+      <p className="text-mute sm:col-span-2">{t('Bitta til yetadi. Bo‘sh qolgan tillarda shu matn ko‘rinadi.', 'Достаточно одного языка. В остальных покажем тот же текст.', 'One language is enough. The others will show the same text.')}</p>
+      <Field label={t('Narx, $', 'Цена, $', 'Price, $')} name="price" type="number" min={0} step="0.01" defaultValue={old?.price ?? ''} hint={t('Bo‘sh qolsa «so‘rov bo‘yicha» chiqadi.', 'Пусто: покажем «по запросу».', 'Leave empty to show “on request”.')} />
+      <label key={`u${kind}`} className="field">{t('Nima uchun', 'За что', 'Per')}<select name="unit" defaultValue={old?.unit}>{UNITS[kind].map((u) => <option key={u} value={u}>{tx(UNIT[u])}</option>)}</select></label>
+      {(kind === 'transport' || kind === 'experience') && <Field label={t('Davomiyligi, soat', 'Длительность, ч', 'Duration, hours')} name="hours" type="number" min={0} step="0.1" defaultValue={old?.hours ?? ''} />}
+      {kind === 'guide' && <fieldset className="sm:col-span-2"><legend className="mb-2 font-medium">{t('Tillar', 'Языки', 'Languages')}</legend><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(SPOKEN).map(([k, n]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="languages" value={k} defaultChecked={old?.languages.includes(k)} className="size-5 accent-pine" />{tx(n)}</label>)}</div></fieldset>}
+      <div className="flex gap-3 sm:col-span-2"><button className="btn btn-gold">{t('Saqlash', 'Сохранить', 'Save')}</button><button type="button" className="btn btn-line" onClick={done}>{t('Bekor qilish', 'Отмена', 'Cancel')}</button></div>
+    </form>
+  );
+}
+export const ListingStatus = ({ l }: { l: Listing }) => { const { t } = useStore(); return <span className={`tag ${l.status === 'published' ? 'bg-pine text-white' : 'bg-sand text-pine-deep'}`}>{{ published: t('Saytda', 'На сайте', 'Live'), pending: t('Tekshiruvda', 'На проверке', 'In review'), hidden: t('Yashirilgan', 'Скрыто', 'Hidden') }[l.status]}</span>; };
+
+function Offers() {
+  const { t, tx } = useStore();
+  const city = useCityName();
+  const list = useData((api) => api.listings('partner'));
+  const [edit, setEdit] = useState<Listing | 'new' | null>(null);
+  if (edit) return <ListingForm old={edit === 'new' ? undefined : edit} done={() => { setEdit(null); list.reload(); }} />;
+  return <><div className="flex flex-wrap items-center gap-5"><button type="button" className="btn btn-gold" onClick={() => setEdit('new')}>{t('Taklif qo‘shish', 'Добавить предложение', 'Add a listing')}</button><p className="max-w-[50ch] text-mute">{t('Har bir o‘zgarish administrator tekshiruvidan keyin saytda chiqadi.', 'Каждое изменение появляется на сайте после проверки.', 'Every change goes live after an administrator checks it.')}</p></div>
+    <ul className="mt-6">{list.data?.map((l) => <li key={l.id} className="grid gap-3 border-b border-line py-4 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6"><div><p className="mb-1"><ListingStatus l={l} /></p><strong className="font-semibold">{tx(l.name)}</strong><br /><span className="text-mute">{tx(SUB[l.sub])}, {city(l.city)}</span></div><Price listing={l} /><button type="button" className="btn btn-line btn-sm" onClick={() => setEdit(l)}>{t('Tahrirlash', 'Изменить', 'Edit')}</button></li>)}</ul></>;
+}
+
+export function Partner() {
+  const { t } = useStore();
+  return <Dash role="partner" title={t('Hamkor kabineti', 'Кабинет партнёра', 'Partner dashboard')} tabs={[
+    ['requests', t('So‘rovlar', 'Заявки', 'Requests'), () => <Requests />], ['offers', t('Takliflarim', 'Мои предложения', 'My listings'), () => <Offers />],
+    ['featured', t('Reklama', 'Реклама', 'Advertising'), () => <div className="grid max-w-2xl gap-5"><h2>{t('Bosh sahifada ko‘rining', 'Появитесь на главной', 'Appear on the home page')}</h2><p className="text-lg">{t('«Tavsiya» belgisi taklifingizni bosh sahifaga va ro‘yxat boshiga chiqaradi. Shartlarni administrator bilan kelishasiz.', 'Пометка «Рекомендуем» поднимает предложение на главную и в начало списка. Условия согласует администратор.', 'The featured mark puts your listing on the home page and at the top of its list. Terms are agreed with the administrator.')}</p><Notice>{t('Reklama uchun onlayn to‘lov hali ulanmagan.', 'Онлайн-оплата рекламы пока не подключена.', 'Online payment for advertising is not connected yet.')}</Notice><A to="/contact/?topic=ads" className="btn btn-gold justify-self-start">{t('So‘rov yuborish', 'Отправить запрос', 'Send a request')}</A></div>],
+  ]} />;
+}

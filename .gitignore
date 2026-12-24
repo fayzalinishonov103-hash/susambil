@@ -1,6 +1,6 @@
 node_modules/
 dist/
-.astro/
+.ssr/
 __pycache__/
 .pytest_cache/
 .venv/

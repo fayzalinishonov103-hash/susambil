@@ -1,11 +1,10 @@
-import type { ImageMetadata } from 'astro';
 import type { L } from '../lib/i18n.ts';
 import type { CityId } from './cities.ts';
 
 export interface Photo { file: string; alt: L; author: string; licence: string; source: string }
 
-const files = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/*.jpg', { eager: true });
-export const image = (photo: Photo) => files[`../assets/photos/${photo.file}.jpg`].default;
+const files = import.meta.glob<string>('../assets/photos/*.webp', { eager: true, query: '?url', import: 'default' });
+export const photoUrl = (photo: Photo, small = false) => files[`../assets/photos/${photo.file}${small ? '.sm' : ''}.webp`];
 
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name).replaceAll('%20', '_')}`;
 const flickr = (path: string) => `https://www.flickr.com/photos/${path}`;
@@ -43,7 +42,15 @@ export const PHOTOS = {
   camels: photo('camels', 'Tuyada sayr, Qizilqum', 'Прогулка на верблюдах, Кызылкум', 'Riding camels in the Kyzylkum desert', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10100443326')),
   savitsky: photo('savitsky', 'Savitskiy muzeyi, Nukus', 'Музей Савицкого, Нукус', 'Savitsky Museum, Nukus', 'Martijn Munneke', 'CC BY 2.0', commons('Savitsky Museum in Nukus.jpg')),
   qizilQala: photo('qizil-qala', 'Qizil qal’a xarobasi, Qoraqalpog‘iston', 'Руины Кызыл-Калы, Каракалпакстан', 'Ruins of Qyzyl Qala, Karakalpakstan', 'Arian Zwegers', 'CC BY 2.0', flickr('azwegers/6226406239')),
+  aksaray: photo('aksaray', 'Oqsaroy peshtoqlari, Shahrisabz', 'Порталы дворца Аксарай, Шахрисабз', 'The Ak-Saray gateway, Shahrisabz', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10101084226')),
+  timur: photo('timur', 'Amir Temur haykali, Shahrisabz', 'Памятник Амиру Темуру, Шахрисабз', 'Amir Temur monument, Shahrisabz', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10101090746')),
+  chimganSunset: photo('chimgan-sunset', 'Katta Chimyon quyosh botishida', 'Большой Чимган на закате', 'Greater Chimgan at sunset', 'vit5112', 'CC BY 3.0', commons('Большой Чимган на закате - panoramio.jpg')),
+  desertSunset: photo('desert-sunset', 'Qizilqumda quyosh botishi', 'Закат в Кызылкумах', 'Sunset in the Kyzylkum desert', 'stefan_fotos', 'CC BY 2.0', flickr('31223088@N08/10100341164')),
+  instruments: photo('instruments', 'Milliy cholg‘ular do‘koni, Toshkent', 'Лавка национальных инструментов, Ташкент', 'A shop of traditional instruments, Tashkent', 'w0zny', 'CC BY-SA 3.0', commons('Tashkent Chorsu bazaar IGP3163.jpg')),
+  makhmud: photo('makhmud', 'Pahlavon Mahmud maqbarasi ichi, Xiva', 'Внутри мавзолея Пахлаван-Махмуда, Хива', 'Inside the Pahlavon Mahmud mausoleum, Khiva', 'Jean-Pierre Dalbéra', 'CC BY 2.0', flickr('dalbera/5587014228')),
+  festival: photo('festival', '«Ipak va ziravorlar» festivali, Buxoro', 'Фестиваль «Шёлк и специи», Бухара', 'Silk and Spices festival, Bukhara', 'Arian Zwegers', 'CC BY 2.0', flickr('azwegers/6231864174')),
 } satisfies Record<string, Photo>;
+export type PhotoKey = keyof typeof PHOTOS;
 
 /** The main picture of a place. Zaamin and Moynaq have no free photo yet, so they keep the drawing. */
 export const COVER: Partial<Record<CityId, Photo>> = {
@@ -75,12 +82,4 @@ export const GALLERY: Partial<Record<CityId, Photo[]>> = {
   bukhara: [PHOTOS.boloHauz, PHOTOS.samanid],
   khiva: [PHOTOS.khivaDusk, PHOTOS.khivaStall],
   muynak: [PHOTOS.qizilQala],
-};
-
-export const TOUR_PHOTO: Record<string, Photo> = {
-  classic: PHOTOS.kaltaMinor,
-  weekend: PHOTOS.gurEmir,
-  desert: PHOTOS.camels,
-  crafts: PHOTOS.kokandCeiling,
-  aral: PHOTOS.khivaDusk,
 };
