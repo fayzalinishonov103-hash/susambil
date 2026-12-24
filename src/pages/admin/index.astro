@@ -14,6 +14,7 @@ import '../../styles/global.css';
     <main class="wrap">
       <form id="login" hidden>
         <h1>Boshqaruv</h1>
+        <div class="field"><label for="username">Login</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required /></div>
         <div class="field"><label for="password">Parol</label><input id="password" type="password" autocomplete="current-password" required /></div>
         <button class="btn">Kirish</button>
         <p class="error" role="alert"></p>
@@ -28,7 +29,7 @@ import '../../styles/global.css';
         </header>
         <ul id="warnings"></ul>
         <form id="filters">
-          <div class="field"><label for="f-status">Holati</label><select id="f-status" name="status"><option value="">Hammasi</option></select></div>
+          <fieldset><legend class="sr">Holati</legend><div class="seg" id="f-status"></div></fieldset>
           <div class="field"><label for="f-kind">Turi</label><select id="f-kind" name="kind"><option value="">Hammasi</option></select></div>
           <div class="field"><label for="f-q">Qidirish</label><input id="f-q" name="q" type="search" placeholder="Ism, telefon yoki kod" /></div>
         </form>
@@ -59,6 +60,7 @@ import '../../styles/global.css';
         <div class="head"><h2></h2><span class="kind"></span><span class="code"></span><time></time></div>
         <dl></dl>
         <p class="message"></p>
+        <div class="reach"></div>
         <div class="edit">
           <div class="field"><label>Holati<select></select></label></div>
           <div class="field grow"><label>Ichki izoh<input maxlength="2000" /></label></div>
@@ -71,6 +73,7 @@ import '../../styles/global.css';
     <script>
       import { ApiError, api, API } from '../../lib/api.ts';
       import { cityById } from '../../content/cities.ts';
+      import { money } from '../../lib/money.ts';
 
       interface Row { id: number; code: string; kind: string; status: string; name: string; phone: string; channel: string; contact: string; lang: string; start_date: string | null; people: number | null; message: string; note: string; created_at: string; plan: { stops: { city: string; nights: number }[]; level: string; guide: boolean; low: number; high: number } | null }
 
@@ -84,13 +87,44 @@ import '../../styles/global.css';
       let page = 1;
       let latest = 0;
 
-      const signOut = () => { token = ''; sessionStorage.removeItem(KEY); $('#list').replaceChildren(); panel.hidden = true; loginForm.hidden = false; $('#password').focus(); };
+      const signOut = () => { token = ''; sessionStorage.removeItem(KEY); $('#list').replaceChildren(); panel.hidden = true; loginForm.hidden = false; $('#username').focus(); };
       async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
         try { return await api<T>(`/api/admin/${path}`, { method, body, token }); }
         catch (error) { if (error instanceof ApiError && error.status === 401) signOut(); throw error; }
       }
 
-      for (const [v, l] of Object.entries(STATUS)) $<HTMLSelectElement>('#f-status').add(new Option(l, v));
+      for (const [v, l] of [['', 'Hammasi'], ...Object.entries(STATUS)]) {
+        const label = document.createElement('label'), span = document.createElement('span');
+        const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'status', value: v, defaultChecked: v === '' });
+        span.dataset.label = span.textContent = l;
+        label.append(input, span);
+        $('#f-status').append(label);
+      }
+      const showCounts = (counts: Record<string, number>) => {
+        for (const input of filters.querySelectorAll<HTMLInputElement>('[name=status]')) {
+          const n = input.value ? counts[input.value] ?? 0 : Object.values(counts).reduce((a, b) => a + b, 0);
+          const span = input.nextElementSibling as HTMLElement;
+          span.textContent = `${span.dataset.label} ${n}`;
+        }
+      };
+      const GREETING: Record<string, (name: string, code: string) => string> = {
+        uz: (n, c) => `Assalomu alaykum, ${n}! Susambil saytidagi ${c} so‘rovingiz bo‘yicha yozyapman.`,
+        ru: (n, c) => `Здравствуйте, ${n}! Пишу по вашей заявке ${c} на сайте Susambil.`,
+        en: (n, c) => `Hello ${n}! I am writing about your request ${c} on Susambil.`,
+      };
+      /** One tap to reach the customer the way they asked for; other ways follow. */
+      function contactLinks(row: Row): [string, string][] {
+        const digits = row.phone.replace(/\D/g, '');
+        const text = encodeURIComponent((GREETING[row.lang] ?? GREETING.uz)(row.name, row.code));
+        const user = row.contact.replace(/^@|^https?:\/\/t\.me\//, '');
+        const links: Record<string, [string, string]> = {
+          telegram: ['Telegram', /^\w{4,}$/.test(user) && row.channel === 'telegram' ? `https://t.me/${user}` : `https://t.me/+${digits}`],
+          whatsapp: ['WhatsApp', `https://wa.me/${digits}?text=${text}`],
+          phone: ['Qo‘ng‘iroq', `tel:+${digits}`],
+        };
+        if (/^\S+@\S+\.\S+$/.test(row.contact)) links.email = ['Email', `mailto:${encodeURIComponent(row.contact)}?subject=Susambil%20${row.code}&body=${text}`];
+        return Object.entries(links).sort(([a], [b]) => Number(b === row.channel) - Number(a === row.channel)).map(([, l]) => l);
+      }
       for (const [v, l] of Object.entries(KIND)) $<HTMLSelectElement>('#f-kind').add(new Option(l, v));
 
       function card(row: Row) {
@@ -109,15 +143,18 @@ import '../../styles/global.css';
         add('Aloqa', `${{ telegram: 'Telegram', whatsapp: 'WhatsApp', phone: 'qo‘ng‘iroq', email: 'email' }[row.channel]}${row.contact ? `: ${row.contact}` : ''}, til: ${row.lang}`);
         if (row.start_date) add('Sana', row.start_date.split('-').reverse().join('.'));
         if (row.people) add('Odam', String(row.people));
-        if (row.plan) add('Reja', `${row.plan.stops.map((s) => `${cityById(s.city)?.name.uz ?? s.city} ${s.nights} kecha`).join(', ')}; ${LEVEL[row.plan.level]}${row.plan.guide ? ', gid bilan' : ''}; $${row.plan.low}–${row.plan.high}`);
+        if (row.plan) add('Reja', `${row.plan.stops.map((s) => `${cityById(s.city)?.name.uz ?? s.city} ${s.nights} kecha`).join(', ')}; ${LEVEL[row.plan.level]}${row.plan.guide ? ', gid bilan' : ''}; ${money('uz', 'UZS', row.plan.low, row.plan.high)} (${money('uz', 'USD', row.plan.low, row.plan.high)})`);
         $('.message', li).textContent = row.message;
+        contactLinks(row).forEach(([text, url], i) => {
+          $('.reach', li).append(Object.assign(document.createElement('a'), { href: url, textContent: text, className: i ? 'btn plain' : 'btn', target: '_blank', rel: 'noopener' }));
+        });
 
         const select = $<HTMLSelectElement>('select', li), note = $<HTMLInputElement>('input', li), saved = $('.saved', li);
         for (const [v, l] of Object.entries(STATUS)) select.add(new Option(l, v, false, v === row.status));
         note.value = row.note;
         const save = async (change: Partial<Row>) => {
           saved.textContent = 'Saqlanmoqda…';
-          try { Object.assign(row, await call<Row>(`requests/${row.id}`, 'PATCH', change)); mark(); saved.textContent = 'Saqlandi'; }
+          try { Object.assign(row, await call<Row>(`requests/${row.id}`, 'PATCH', change)); mark(); saved.textContent = 'Saqlandi'; refreshCounts(); }
           catch { select.value = row.status; saved.textContent = 'Saqlanmadi, qayta urinib ko‘ring'; }
         };
         select.addEventListener('change', () => save({ status: select.value }));
@@ -134,6 +171,10 @@ import '../../styles/global.css';
         return li;
       }
 
+      async function refreshCounts() {
+        try { showCounts((await call<{ counts: Record<string, number> }>('requests')).counts); } catch { /* the list itself reports problems */ }
+      }
+
       async function load() {
         const mine = ++latest;
         const params = new URLSearchParams({ page: String(page) });
@@ -143,8 +184,9 @@ import '../../styles/global.css';
           const data = await call<{ items: Row[]; total: number; per_page: number; counts: Record<string, number> }>(`requests?${params}`);
           if (mine !== latest) return; // a newer search has started
           $('#list').replaceChildren(...data.items.map(card));
+          showCounts(data.counts);
           const filtered = params.size > 1;
-          $('#note').textContent = data.total ? `${data.total} ta so‘rov${data.counts.new ? `, yangi: ${data.counts.new}` : ''}` : filtered ? 'Bu filtr bo‘yicha hech narsa topilmadi.' : 'Hali so‘rov yo‘q. Mijoz forma to‘ldirsa, shu yerda chiqadi.';
+          $('#note').textContent = data.total ? `${data.total} ta so‘rov` : filtered ? 'Bu filtr bo‘yicha hech narsa topilmadi.' : 'Hali so‘rov yo‘q. Mijoz forma to‘ldirsa, shu yerda chiqadi.';
           const last = Math.max(1, Math.ceil(data.total / data.per_page));
           if (page > last) { page = last; return load(); }
           $('#pages').hidden = last === 1;
@@ -172,9 +214,10 @@ import '../../styles/global.css';
         $('#warnings').replaceChildren();
         load();
         try {
-          const [sys, contacts] = await Promise.all([call<{ permanent_database: boolean; telegram: boolean }>('system'), api<Record<string, string>>('/api/settings')]);
+          const [sys, contacts] = await Promise.all([call<{ permanent_database: boolean; telegram: boolean; weak_password: boolean }>('system'), api<Record<string, string>>('/api/settings')]);
           for (const [k, v] of Object.entries(contacts)) { const input = settings.elements.namedItem(k); if (input instanceof HTMLInputElement) input.value = v; }
           if (!sys.permanent_database) warn('Doimiy baza ulanmagan: server o‘chib yonganda so‘rovlar yo‘qoladi. Render’da DATABASE_URL ni kiriting.');
+          if (sys.weak_password) warn('Admin paroli juda oddiy. Sayt internetga chiqishidan oldin uzunroq parol qo‘ying.');
           if (!sys.telegram) warn('Telegram xabarlari yoqilmagan. Render’da TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID ni kiriting.');
           else warn('Telegram ulangan.', ['Sinov xabari yuborish', async (say) => {
             try { say((await call<{ sent: boolean }>('telegram-test', 'POST')).sent ? 'Sinov xabari yuborildi.' : 'Telegram xabarni qabul qilmadi. Token va chat ID ni tekshiring.'); } catch { say('Sinov xabari yuborilmadi.'); }
@@ -188,13 +231,13 @@ import '../../styles/global.css';
         error.textContent = '';
         status.textContent = 'Tekshirilmoqda. Server uyg‘onishi bir daqiqagacha cho‘zilishi mumkin.';
         try {
-          token = (await api<{ token: string }>('/api/admin/login', { method: 'POST', body: { password: input.value } })).token;
+          token = (await api<{ token: string }>('/api/admin/login', { method: 'POST', body: { username: $<HTMLInputElement>('#username').value, password: input.value } })).token;
           sessionStorage.setItem(KEY, token);
           input.value = '';
           open();
         } catch (err) {
           const code = err instanceof ApiError ? err.status : 0;
-          error.textContent = code === 401 ? 'Parol noto‘g‘ri.' : code === 429 ? 'Juda ko‘p urinish. 5 daqiqadan keyin qayta kiring.' : code === 503 ? 'Serverda ADMIN_PASSWORD kiritilmagan.' : 'Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.';
+          error.textContent = code === 401 ? 'Login yoki parol noto‘g‘ri.' : code === 429 ? 'Juda ko‘p urinish. 5 daqiqadan keyin qayta kiring.' : code === 503 ? 'Serverda ADMIN_PASSWORD kiritilmagan.' : 'Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.';
         } finally { status.textContent = ''; }
       });
       $('#logout').addEventListener('click', signOut);
@@ -231,7 +274,9 @@ import '../../styles/global.css';
       #panel .btn { min-height: 2.75rem; }
       #warnings { display: grid; gap: 0.5rem; margin-block: 1.25rem; }
       #warnings li { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.8rem 1.1rem; background: var(--clay); border-radius: 6px; }
-      #filters { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+      #filters { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+      #filters fieldset { grid-column: 1 / -1; }
+      .row .reach { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
       #note { font-weight: 600; margin-bottom: 1rem; }
       .row { background: #fff; border-left: 5px solid var(--rule); padding: 1.2rem 1.4rem; margin-bottom: 0.9rem; }
       .row[data-status='new'] { border-color: var(--pom); }
@@ -253,7 +298,7 @@ import '../../styles/global.css';
       #panel section { margin-top: 3.5rem; }
       #settings { display: grid; gap: 1.2rem; margin-top: 1.2rem; justify-items: start; }
       #settings .form-grid { width: 100%; }
-      @media (max-width: 40rem) { #filters { grid-template-columns: 1fr 1fr; } #filters > :last-child { grid-column: 1 / -1; } .row time { margin-left: 0; } }
+      @media (max-width: 40rem) { #filters { grid-template-columns: 1fr; } .row time { margin-left: 0; } }
     </style>
   </body>
 </html>

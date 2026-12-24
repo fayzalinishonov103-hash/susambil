@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildPlan, decodeStops, encodeStops, route } from '../src/lib/plan.ts';
 import { CITIES, CITY_IDS } from '../src/content/cities.ts';
 import { TOURS } from '../src/content/tours.ts';
+import { money } from '../src/lib/money.ts';
 
 const opts = { people: 2, level: 'mid', guide: false } as const;
 
@@ -58,4 +59,11 @@ test('all content is translated', () => {
   };
   walk(CITIES);
   walk(TOURS);
+});
+
+test('money is shown in som or dollars', () => {
+  const plain = (s: string) => s.replaceAll('\u00a0', ' ');
+  assert.equal(plain(money('uz', 'UZS', 1280, 1640)), '15,4–19,7 mln so‘m');
+  assert.equal(plain(money('uz', 'UZS', 15)), '180 000 so‘m');
+  assert.equal(money('en', 'USD', 1280, 1640), '$1,280–1,640');
 });

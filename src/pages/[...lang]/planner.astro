@@ -13,7 +13,7 @@ const T = {
   level: { uz: 'Turar joy va ovqat', ru: 'Проживание и еда', en: 'Rooms and food' },
   guide: { uz: 'Har kuni gid kerak', ru: 'Нужен гид на каждый день', en: 'A guide for every day' },
   send: { uz: 'Shu reja bilan so‘rov yuborish', ru: 'Отправить заявку с этим планом', en: 'Send a request with this plan' },
-  share: { uz: 'Havolani nusxalash', ru: 'Скопировать ссылку', en: 'Copy link' },
+  share: { uz: 'Ulashish', ru: 'Поделиться', en: 'Share' },
   copied: { uz: 'Havola nusxalandi', ru: 'Ссылка скопирована', en: 'Link copied' },
   copyFail: { uz: 'Havolani manzil satridan oling', ru: 'Скопируйте ссылку из адресной строки', en: 'Copy the link from the address bar' },
   print: { uz: 'Chop etish', ru: 'Распечатать', en: 'Print' },
@@ -65,7 +65,7 @@ const T = {
         <p class="empty">{T.empty[lang]}</p>
         <div class="filled" hidden>
           <p aria-live="polite" class="meta"></p>
-          <p class="sum"></p>
+          <p class="sum total"></p>
           <table class="costs"><tbody></tbody></table>
           <p class="small">{UI.priceNote[lang]}</p>
           <div class="actions no-print">
@@ -77,6 +77,10 @@ const T = {
           <ol class="days"></ol>
         </div>
       </section>
+      <div class="dock no-print" hidden>
+        <p><span class="count"></span><strong class="total"></strong></p>
+        <a class="btn" href={href(lang, '/request/')}>{UI.request[lang]}</a>
+      </div>
     </div>
   </div>
 </Layout>
@@ -85,7 +89,8 @@ const T = {
   import { CITIES } from '../../content/cities.ts';
   import { cityCount, days, nights, people, type Lang } from '../../lib/i18n.ts';
   import { buildPlan, decodeStops, encodeStops, type Level } from '../../lib/plan.ts';
-  import { costsHtml, daysHtml, usdRange } from '../../lib/days.ts';
+  import { costsHtml, daysHtml } from '../../lib/days.ts';
+  import { moneyHtml, savedCurrency } from '../../lib/money.ts';
   import { saveDraft } from '../../lib/draft.ts';
 
   const root = document.querySelector<HTMLElement>('#planner')!;
@@ -121,6 +126,7 @@ const T = {
     const plan = buildPlan([...chosen].map(([city, n]) => ({ city, nights: n })), opts);
     $('.empty').hidden = chosen.size > 0;
     $('.filled').hidden = chosen.size === 0;
+    $('.dock').hidden = chosen.size === 0;
     $('#shared').textContent = '';
 
     const params = new URLSearchParams();
@@ -131,9 +137,11 @@ const T = {
     history.replaceState(null, '', params.size ? `?${params.toString().replaceAll('%2C', ',')}` : location.pathname);
     if (!chosen.size) return;
 
+    $('.count').textContent = `${days(lang, plan.days.length)}, ${people(lang, count)}`;
     $('.meta').textContent = `${cityCount(lang, plan.stops.length)}, ${days(lang, plan.days.length)}, ${people(lang, count)}`;
-    $('.sum').textContent = usdRange(plan.costs);
-    $('.costs tbody').innerHTML = costsHtml(plan, lang);
+    const currency = savedCurrency(lang);
+    for (const el of root.querySelectorAll('.total')) el.innerHTML = moneyHtml(lang, currency, plan.costs.low, plan.costs.high);
+    $('.costs tbody').innerHTML = costsHtml(plan, lang, currency);
     $('.days').innerHTML = daysHtml(plan.days, lang);
     saveDraft({ stops: plan.stops, people: count, level: opts.level, guide: opts.guide, low: plan.costs.low, high: plan.costs.high });
   }
@@ -156,6 +164,10 @@ const T = {
     render();
   });
   $('#share').addEventListener('click', async () => {
+    if (navigator.share) {
+      try { return await navigator.share({ title: document.title, url: location.href }); }
+      catch (error) { if ((error as Error).name === 'AbortError') return; }
+    }
     try { await navigator.clipboard.writeText(location.href); $('#shared').textContent = root.dataset.copied!; }
     catch { $('#shared').textContent = root.dataset.copyfail!; }
   });
@@ -178,6 +190,14 @@ const T = {
   .costs + .small { margin-top: 0.9rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.5rem 0.5rem; }
   .days { margin-top: 2rem; }
-  @media (max-width: 60rem) { .cols { grid-template-columns: 1fr; } }
+  .dock { display: none; }
+  @media (max-width: 60rem) {
+    .cols { grid-template-columns: 1fr; padding-bottom: 8rem; }
+    .dock:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.25rem calc(0.7rem + env(safe-area-inset-bottom)); background: var(--night); color: #fff; }
+    .dock span { font-size: 0.88rem; }
+    .dock p { line-height: 1.3; }
+    .dock .count { display: block; }
+    .dock .btn { flex: none; padding-inline: 1.1rem; }
+  }
   @media print { .cols { display: block; } }
 </style>

@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 
 from backend import telegram
 from backend.db import IS_SQLITE, Base, SessionLocal, Setting, TripRequest, engine
-from backend.security import (admin_password, make_token, password_matches,
-                              rate_limit, require_admin)
+from backend.security import (admin_password, login_matches, make_token,
+                              password_is_weak, rate_limit, require_admin)
 
 SITE_URL = os.getenv("SITE_URL", "https://susambil-travel.onrender.com").rstrip("/")
 ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.getenv(
@@ -180,6 +180,7 @@ def public_settings(db: Db) -> dict[str, str]:
 # ------------------------------------------------------------------- admin
 
 class LoginIn(BaseModel):
+    username: str = Field(max_length=100)
     password: str = Field(max_length=200)
 
 
@@ -187,8 +188,8 @@ class LoginIn(BaseModel):
 def login(data: LoginIn) -> dict:
     if not admin_password():
         raise HTTPException(503, "admin_password_not_set")
-    if not password_matches(data.password):
-        raise HTTPException(401, "wrong_password")
+    if not login_matches(data.username, data.password):
+        raise HTTPException(401, "wrong_login")
     return {"token": make_token()}
 
 
@@ -288,7 +289,8 @@ def save_settings(data: SettingsIn, db: Db) -> dict[str, str]:
 
 @app.get("/api/admin/system", dependencies=[admin])
 def system() -> dict:
-    return {"permanent_database": not IS_SQLITE, "telegram": telegram.configured()}
+    return {"permanent_database": not IS_SQLITE, "telegram": telegram.configured(),
+            "weak_password": password_is_weak()}
 
 
 @app.post("/api/admin/telegram-test", dependencies=[admin])

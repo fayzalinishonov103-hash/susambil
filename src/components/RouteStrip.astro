@@ -4,7 +4,7 @@ import { UI } from '../content/ui.ts';
 import { scene } from '../lib/scenes.ts';
 import { cityCount, days, href, type Lang } from '../lib/i18n.ts';
 import { buildPlan, encodeStops } from '../lib/plan.ts';
-import { usdRange } from '../lib/days.ts';
+import { defaultCurrency, moneyHtml } from '../lib/money.ts';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -24,7 +24,7 @@ const plan = buildPlan(CITIES.filter((c) => start.includes(c.id)).map((c) => ({ 
     ))}
   </ul>
   <div class="wrap result">
-    <p aria-live="polite"><strong class="what">{cityCount(lang, plan.stops.length)}, {days(lang, plan.days.length)}</strong> <span class="price">{UI.forTwo[lang]} {UI.approx[lang]} {usdRange(plan.costs)}</span></p>
+    <p aria-live="polite"><strong class="what">{cityCount(lang, plan.stops.length)}, {days(lang, plan.days.length)}</strong> <span class="price">{UI.forTwo[lang]} {UI.approx[lang]} <Fragment set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} /></span></p>
     <a class="btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`}>{UI.openPlan[lang]}</a>
   </div>
 </div>
@@ -34,7 +34,7 @@ const plan = buildPlan(CITIES.filter((c) => start.includes(c.id)).map((c) => ({ 
   import { UI } from '../content/ui.ts';
   import { cityCount, days, type Lang } from '../lib/i18n.ts';
   import { buildPlan, encodeStops } from '../lib/plan.ts';
-  import { usdRange } from '../lib/days.ts';
+  import { moneyHtml, savedCurrency } from '../lib/money.ts';
 
   const root = document.querySelector<HTMLElement>('.strip')!;
   const lang = root.dataset.lang as Lang;
@@ -47,7 +47,7 @@ const plan = buildPlan(CITIES.filter((c) => start.includes(c.id)).map((c) => ({ 
     const on = new Set(buttons.filter((b) => b.ariaPressed === 'true').map((b) => b.dataset.city));
     const plan = buildPlan(CITIES.filter((c) => on.has(c.id)).map((c) => ({ city: c.id, nights: c.nights })), { people: 2, level: 'mid', guide: false });
     what.textContent = on.size ? `${cityCount(lang, on.size)}, ${days(lang, plan.days.length)}` : UI.pickOne[lang];
-    price.textContent = on.size ? `${UI.forTwo[lang]} ${UI.approx[lang]} ${usdRange(plan.costs)}` : '';
+    price.innerHTML = on.size ? `${UI.forTwo[lang]} ${UI.approx[lang]} ${moneyHtml(lang, savedCurrency(lang), plan.costs.low, plan.costs.high)}` : '';
     link.href = on.size ? `${base}?r=${encodeStops(plan.stops)}` : base;
   }
   for (const button of buttons) button.addEventListener('click', () => {

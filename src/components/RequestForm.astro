@@ -12,11 +12,12 @@ const T = {
   phone: { uz: 'Telefon raqamingiz', ru: 'Номер телефона', en: 'Phone number' },
   channel: { uz: 'Qanday bog‘lanaylik?', ru: 'Как с вами связаться?', en: 'How should we reach you?' },
   call: { uz: 'Qo‘ng‘iroq', ru: 'Звонок', en: 'Call' },
-  contact: { uz: 'Telegram nomi yoki email (ixtiyoriy)', ru: 'Имя в Telegram или email (необязательно)', en: 'Telegram name or email (optional)' },
+  contact: { uz: 'Telegram nomingiz (ixtiyoriy)', ru: 'Имя в Telegram (необязательно)', en: 'Telegram name (optional)' },
+  extra: { uz: 'Sana, odam soni va istaklarni qo‘shish', ru: 'Добавить дату, число людей и пожелания', en: 'Add a date, number of people or wishes' },
   email: { uz: 'Email manzilingiz', ru: 'Ваш email', en: 'Your email' },
-  date: { uz: 'Boshlanish sanasi (ixtiyoriy)', ru: 'Дата начала (необязательно)', en: 'Start date (optional)' },
-  people: { uz: 'Necha kishi (ixtiyoriy)', ru: 'Сколько человек (необязательно)', en: 'How many people (optional)' },
-  message: { uz: 'Qo‘shimcha istaklar (ixtiyoriy)', ru: 'Пожелания (необязательно)', en: 'Anything else (optional)' },
+  date: { uz: 'Boshlanish sanasi', ru: 'Дата начала', en: 'Start date' },
+  people: { uz: 'Necha kishi', ru: 'Сколько человек', en: 'How many people' },
+  message: { uz: 'Istaklaringiz', ru: 'Пожелания', en: 'Your wishes' },
   offer: { uz: 'Taklifingiz haqida: shahar, xizmat turi, tajriba', ru: 'О вашем предложении: город, услуга, опыт', en: 'About your offer: town, type of service, experience' },
   consent: { uz: 'Yuborish orqali siz ma’lumotlaringiz faqat shu so‘rovga javob berish uchun ishlatilishiga rozilik bildirasiz.', ru: 'Отправляя форму, вы соглашаетесь, что данные будут использованы только для ответа на эту заявку.', en: 'By sending this form you agree that your details are used only to answer this request.' },
   sending: { uz: 'Yuborilmoqda…', ru: 'Отправляем…', en: 'Sending…' },
@@ -66,14 +67,19 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
           <label><input type="radio" name="channel" value="email" /><span>Email</span></label>
         </div>
       </fieldset>
-      <div class="field full"><label for="contact">{T.contact[lang]}</label><input id="contact" name="contact" maxlength="120" aria-describedby="e-contact" /><p class="error" id="e-contact"></p></div>
-      {!partner && (
-        <Fragment>
-          <div class="field"><label for="start_date">{T.date[lang]}</label><input id="start_date" name="start_date" type="date" /></div>
-          <div class="field"><label for="people">{T.people[lang]}</label><input id="people" name="people" type="number" inputmode="numeric" min="1" max="200" /></div>
-        </Fragment>
+      <div class="field full" id="contact-field"><label for="contact">{T.contact[lang]}</label><input id="contact" name="contact" maxlength="120" autocapitalize="none" aria-describedby="e-contact" /><p class="error" id="e-contact"></p></div>
+      {partner ? (
+        <div class="field full"><label for="message">{T.offer[lang]}</label><textarea id="message" name="message" maxlength="2000"></textarea></div>
+      ) : (
+        <details class="full">
+          <summary>{T.extra[lang]}</summary>
+          <div class="form-grid">
+            <div class="field"><label for="start_date">{T.date[lang]}</label><input id="start_date" name="start_date" type="date" /></div>
+            <div class="field"><label for="people">{T.people[lang]}</label><input id="people" name="people" type="number" inputmode="numeric" min="1" max="200" /></div>
+            <div class="field full"><label for="message">{T.message[lang]}</label><textarea id="message" name="message" maxlength="2000"></textarea></div>
+          </div>
+        </details>
       )}
-      <div class="field full"><label for="message">{partner ? T.offer[lang] : T.message[lang]}</label><textarea id="message" name="message" maxlength="2000"></textarea></div>
       <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
     </div>
     <p class="small">{T.consent[lang]} <a href={href(lang, '/privacy/')}>{UI.privacy[lang]}</a></p>
@@ -94,6 +100,7 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
   import { nights, type Lang } from '../lib/i18n.ts';
   import { ApiError, api, wake } from '../lib/api.ts';
   import { clearDraft, loadDraft } from '../lib/draft.ts';
+  import { moneyHtml, savedCurrency } from '../lib/money.ts';
 
   const root = document.querySelector<HTMLElement>('#request')!;
   const lang = root.dataset.lang as Lang;
@@ -113,14 +120,21 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
   let draft = isPartner ? null : loadDraft();
   if (draft) {
     $('.attached').hidden = false;
-    $('.attached span').textContent = `${draft.stops.map((s) => `${cityById(s.city)?.name[lang]} (${nights(lang, s.nights)})`).join(', ')}. $${draft.low}–${draft.high}`;
+    $('.attached span').textContent = `${draft.stops.map((s) => `${cityById(s.city)?.name[lang]} (${nights(lang, s.nights)})`).join(', ')}. `;
+    $('.attached span').insertAdjacentHTML('beforeend', moneyHtml(lang, savedCurrency(lang), Number(draft.low), Number(draft.high)));
     form.querySelector<HTMLInputElement>('#people')!.value = String(draft.people);
-    $('.attached button').addEventListener('click', () => { draft = null; clearDraft(); $('.attached').hidden = true; form.querySelector<HTMLInputElement>('#people')!.focus(); });
+    $('.attached button').addEventListener('click', () => { draft = null; clearDraft(); $('.attached').hidden = true; form.querySelector<HTMLInputElement>('#name')!.focus(); });
   }
   const dateInput = form.querySelector<HTMLInputElement>('#start_date');
   if (dateInput) { const d = new Date(); dateInput.min = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
-  const relabel = () => { root.querySelector('label[for=contact]')!.textContent = value('channel') === 'email' ? words.email : words.contact; };
+  // A phone number is enough for a call or WhatsApp, so the extra field only shows when it helps.
+  const relabel = () => {
+    const channel = value('channel');
+    $('#contact-field').hidden = channel === 'phone' || channel === 'whatsapp';
+    root.querySelector('label[for=contact]')!.textContent = channel === 'email' ? words.email : words.contact;
+    setError('contact', '');
+  };
   form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'channel') relabel(); });
   relabel();
 
@@ -157,7 +171,7 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
     try {
       const { code } = await api<{ code: string }>('/api/requests', { method: 'POST', body: {
         client_key: clientKey, kind: value('kind'), name: value('name'), phone: value('phone'), channel: value('channel'),
-        contact: value('contact'), lang, start_date: value('start_date') || null, people: Number(value('people')) || null,
+        contact: $('#contact-field').hidden ? '' : value('contact'), lang, start_date: value('start_date') || null, people: Number(value('people')) || null,
         message: value('message'), website: value('website'),
         plan: draft && { stops: draft.stops, level: draft.level, guide: draft.guide, low: draft.low, high: draft.high },
       } });
@@ -182,6 +196,8 @@ const words = Object.fromEntries((['sending', 'slow', 'eName', 'ePhone', 'eConta
 <style>
   form { display: grid; gap: 1.6rem; }
   .attached { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.1rem 1.3rem; background: #fff; border-left: 4px solid var(--turq); }
+  summary { cursor: pointer; font-weight: 600; padding-block: 0.6rem; }
+  details[open] summary { margin-bottom: 0.8rem; }
   .trap { position: absolute; left: -9999px; }
   .error:empty, #progress:empty { display: none; }
   .done { padding: 2rem; background: #fff; border-left: 4px solid var(--turq); display: grid; gap: 0.8rem; outline: none; }

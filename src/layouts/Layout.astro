@@ -3,6 +3,7 @@ import '../styles/global.css';
 import golos from '@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2?url';
 import { LANGS, LANG_NAMES, href, type Lang } from '../lib/i18n.ts';
 import { UI } from '../content/ui.ts';
+import { CURRENCIES, CURRENCY_LABEL, defaultCurrency } from '../lib/money.ts';
 
 interface Props { lang: Lang; path: string; title: string; description: string; noindex?: boolean; night?: boolean }
 const { lang, path, title, description, noindex = false, night = false } = Astro.props;
@@ -45,6 +46,9 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
         <nav class="wide" aria-label={UI.menu[lang]}>
           {nav.map(([key, p]) => <a href={href(lang, p)} aria-current={current(p)}>{UI[key][lang]}</a>)}
         </nav>
+        <div class="cur" role="group" aria-label={UI.currency[lang]}>
+          {CURRENCIES.map((c) => <button type="button" data-currency={c} aria-pressed={c === defaultCurrency(lang) ? 'true' : 'false'} title={c}>{CURRENCY_LABEL[c][lang]}</button>)}
+        </div>
         <div class="langs" role="group" aria-label={UI.language[lang]}>
           {LANGS.map((l) => <a href={href(l, path)} hreflang={l} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>)}
         </div>
@@ -80,13 +84,34 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
   </body>
 </html>
 
+<script>
+  import { saveCurrency, savedCurrency, showCurrency, type Currency } from '../lib/money.ts';
+  import type { Lang } from '../lib/i18n.ts';
+
+  const lang = document.documentElement.lang as Lang;
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-currency]');
+  const show = (currency: Currency) => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.currency === currency));
+    showCurrency(lang, currency);
+  };
+  for (const b of buttons) b.addEventListener('click', () => {
+    saveCurrency(b.dataset.currency as Currency);
+    show(b.dataset.currency as Currency);
+  });
+  show(savedCurrency(lang));
+</script>
+
 <style>
   .bar { display: flex; align-items: center; gap: 1.5rem; min-height: 4.5rem; }
   .logo { font: 900 1.75rem/1 var(--display); letter-spacing: -0.02em; text-decoration: none; }
   .wide { display: flex; gap: 1.5rem; margin-left: 1rem; }
   .wide a, .foot a { text-decoration: none; }
   .wide a:hover, .foot a:hover, [aria-current='page'] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
-  .langs { margin-left: auto; display: flex; }
+  .cur { margin-left: auto; display: flex; border: 1.5px solid currentColor; border-radius: 6px; overflow: hidden; }
+  .cur button { min-width: 2.5rem; min-height: 2.25rem; padding: 0 0.6rem; border: 0; background: none; font-size: 0.9rem; font-weight: 600; }
+  .cur button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .on-night .cur button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+  .langs { display: flex; }
   .langs a { padding: 0.65rem 0.5rem; font-size: 0.9rem; text-decoration: none; opacity: 0.75; }
   .langs a[aria-current] { font-weight: 700; opacity: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
   .plan { min-height: 2.75rem; }
@@ -103,6 +128,12 @@ const fullTitle = title.includes('Susambil') ? title : `${title} | Susambil`;
     .wide, .plan { display: none; }
     .menu { display: block; }
     .bar { gap: 1.1rem; }
+  }
+  @media (max-width: 30rem) {
+    .bar { flex-wrap: wrap; gap: 0 0.9rem; padding-block: 0.5rem; }
+    .bar > .logo { flex: 1 0 100%; padding-block: 0.4rem; }
+    .bar .cur { margin-left: 0; }
+    .menu { margin-left: auto; }
   }
   @media (max-width: 40rem) { .foot { grid-template-columns: 1fr 1fr; } .foot > div { grid-column: 1 / -1; } }
 </style>

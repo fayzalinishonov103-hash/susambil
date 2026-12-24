@@ -4,7 +4,7 @@ import { cityById } from '../content/cities.ts';
 import { UI } from '../content/ui.ts';
 import { days, href, type Lang } from '../lib/i18n.ts';
 import { buildPlan } from '../lib/plan.ts';
-import { usdRange } from '../lib/days.ts';
+import { defaultCurrency, moneyHtml } from '../lib/money.ts';
 
 interface Props { lang: Lang; level?: 'h2' | 'h3' }
 const { lang, level: Heading = 'h3' } = Astro.props;
@@ -18,7 +18,7 @@ const rows = TOURS.map((tour) => ({ tour, plan: buildPlan(tour.stops.map(([city,
         <p>{tour.about[lang]}</p>
       </div>
       <p class="line">{tour.stops.map(([c]) => <span>{cityById(c)!.name[lang]}</span>)}</p>
-      <p class="price"><strong>{days(lang, plan.days.length)}</strong><br />{UI.forTwo[lang]} {UI.approx[lang]}<br />{usdRange(plan.costs)}</p>
+      <p class="price"><strong>{days(lang, plan.days.length)}</strong><br />{UI.forTwo[lang]} {UI.approx[lang]}<br /><Fragment set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} /></p>
     </li>
   ))}
 </ul>

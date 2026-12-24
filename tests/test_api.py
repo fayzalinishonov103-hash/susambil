@@ -23,7 +23,7 @@ def client():
 
 @pytest.fixture
 def admin(client):
-    token = client.post("/api/admin/login", json={"password": "test-password"}).json()["token"]
+    token = client.post("/api/admin/login", json={"username": "admin", "password": "test-password"}).json()["token"]
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -92,14 +92,22 @@ def test_expired_token_is_refused(client, monkeypatch):
 
 
 def test_login_fails_closed(client, monkeypatch):
-    assert client.post("/api/admin/login", json={"password": "wrong"}).status_code == 401
+    assert client.post("/api/admin/login", json={"username": "admin", "password": "wrong"}).status_code == 401
     monkeypatch.setenv("ADMIN_PASSWORD", "")
-    assert client.post("/api/admin/login", json={"password": ""}).status_code == 503
+    assert client.post("/api/admin/login", json={"username": "admin", "password": ""}).status_code == 503
     assert not security.token_valid(security.make_token())
 
 
+def test_username_is_checked(client, monkeypatch):
+    good = {"username": " Admin ", "password": "test-password"}
+    assert client.post("/api/admin/login", json=good).status_code == 200
+    assert client.post("/api/admin/login", json={**good, "username": "root"}).status_code == 401
+    monkeypatch.setenv("ADMIN_USER", "dilnoza")
+    assert client.post("/api/admin/login", json=good).status_code == 401
+
+
 def test_password_guessing_is_limited(client):
-    codes = [client.post("/api/admin/login", json={"password": "x"}).status_code for _ in range(6)]
+    codes = [client.post("/api/admin/login", json={"username": "admin", "password": "x"}).status_code for _ in range(6)]
     assert codes == [401] * 5 + [429]
 
 

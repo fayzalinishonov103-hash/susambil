@@ -15,9 +15,18 @@ def admin_password() -> str:
     return os.getenv("ADMIN_PASSWORD", "")
 
 
+def admin_user() -> str:
+    return os.getenv("ADMIN_USER", "").strip() or "admin"
+
+
+def password_is_weak() -> bool:
+    password = admin_password()
+    return len(password) < 12 or password.isdigit() or "admin" in password.lower()
+
+
 def _sign(expires: str) -> str:
     # Keyed by the password, so changing it signs everyone out.
-    return hmac.new(admin_password().encode(), f"susambil-admin:{expires}".encode(), hashlib.sha256).hexdigest()
+    return hmac.new(admin_password().encode(), f"susambil:{admin_user()}:{expires}".encode(), hashlib.sha256).hexdigest()
 
 
 def make_token() -> str:
@@ -32,8 +41,10 @@ def token_valid(token: str) -> bool:
     return hmac.compare_digest(signature.encode(), _sign(expires).encode()) and int(expires) > time.time()
 
 
-def password_matches(supplied: str) -> bool:
-    return bool(admin_password()) and secrets.compare_digest(supplied.encode(), admin_password().encode())
+def login_matches(username: str, password: str) -> bool:
+    user_ok = secrets.compare_digest(username.strip().lower().encode(), admin_user().lower().encode())
+    password_ok = secrets.compare_digest(password.encode(), admin_password().encode())
+    return bool(admin_password()) and user_ok and password_ok
 
 
 def require_admin(authorization: str = Header("")) -> None:

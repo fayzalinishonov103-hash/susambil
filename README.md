@@ -27,7 +27,8 @@ pip install pytest && PYTHONPATH=. pytest tests
 
 | Kalit | Nima uchun |
 | --- | --- |
-| `ADMIN_PASSWORD` | Admin panel paroli. Bo‘lmasa, panelga kirib bo‘lmaydi. |
+| `ADMIN_USER` | Admin panel logini. Kiritilmasa: `admin`. |
+| `ADMIN_PASSWORD` | Admin panel paroli, kamida 12 belgi. Bo‘lmasa, panelga kirib bo‘lmaydi. |
 | `DATABASE_URL` | PostgreSQL manzili. Bo‘lmasa, so‘rovlar vaqtinchalik faylga yoziladi va server uxlaganda yo‘qoladi. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Yangi so‘rov haqida xabar. |
 

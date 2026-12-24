@@ -14,6 +14,7 @@ export const UI = {
   menu: { uz: 'Menyu', ru: 'Меню', en: 'Menu' },
   skip: { uz: 'Asosiy qismga o‘tish', ru: 'К содержанию', en: 'Skip to content' },
   language: { uz: 'Til', ru: 'Язык', en: 'Language' },
+  currency: { uz: 'Valyuta', ru: 'Валюта', en: 'Currency' },
   footer: {
     uz: 'Susambil O‘zbekiston bo‘ylab sayohatni rejalashtirishga yordam beradi. Saytda to‘lov olinmaydi.',
     ru: 'Susambil помогает спланировать поездку по Узбекистану. Оплата на сайте не принимается.',

@@ -5,7 +5,8 @@ import { UI } from '../../../content/ui.ts';
 import { scene } from '../../../lib/scenes.ts';
 import { days, href, langParams, type L, type Lang } from '../../../lib/i18n.ts';
 import { buildPlan, encodeStops } from '../../../lib/plan.ts';
-import { costsHtml, daysHtml, usdRange } from '../../../lib/days.ts';
+import { costsHtml, daysHtml } from '../../../lib/days.ts';
+import { defaultCurrency, moneyHtml } from '../../../lib/money.ts';
 
 export const getStaticPaths = () => langParams().flatMap(({ params, props }) =>
   TOURS.map((tour) => ({ params: { ...params, slug: tour.slug }, props: { ...props, tour } })));
@@ -35,8 +36,8 @@ const T = {
     </section>
     <aside>
       <p>{days(lang, plan.days.length)}, {T.basis[lang]}</p>
-      <p class="sum">{usdRange(plan.costs)}</p>
-      <table class="costs"><tbody set:html={costsHtml(plan, lang)} /></table>
+      <p class="sum" set:html={moneyHtml(lang, defaultCurrency(lang), plan.costs.low, plan.costs.high)} />
+      <table class="costs"><tbody set:html={costsHtml(plan, lang, defaultCurrency(lang))} /></table>
       <a class="btn" href={`${href(lang, '/planner/')}?r=${encodeStops(plan.stops)}`}>{T.adjust[lang]}</a>
       <p class="small">{UI.priceNote[lang]}</p>
     </aside>
