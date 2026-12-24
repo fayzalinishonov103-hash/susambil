@@ -6,6 +6,7 @@ import { useViewer } from '../components/Gallery.tsx';
 import { A, Chips, DateField, DemoTag, Empty, Head, Icon, Notice, Stepper, ThumbBar, today, useCityName, type IconName } from '../components/ui.tsx';
 import { RequestForm, Sent } from '../components/RequestForm.tsx';
 import { AMENITY, CANCEL_TEXT, SPOKEN, SUB, UNIT } from '../content/labels.ts';
+import { TRAINS, TRAIN_NAME, minutes } from '../content/trains.ts';
 import { isClosed } from '../lib/dates.ts';
 import { AMENITIES, SUBS, type Amenity, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
 import { dayMonth, hours, nights, days, people, results } from '../lib/i18n.ts';
@@ -95,6 +96,7 @@ export function Transport() {
   const p = num(q.get('p'), 2, 20), date = q.get('date') ?? '';
   const [offers, setOffers] = useState<Offer[]>([]);
   useEffect(() => { void searchTransport({ from, to, date: date || null, people: p }, listings).then(setOffers); }, [from, to, date, p, listings]);
+  const trains = TRAINS[`${from}-${to}`];
   const rentals = listings.filter((l) => l.sub === 'rental');
   const sum = (l: Listing) => estimate(l.price, l.unit, 1, p);
   const shown = offers.filter((o) => !mode || o.listing.sub === mode).sort((a, b) => sort === 'time' ? (a.listing.hours ?? 99) - (b.listing.hours ?? 99) : (sum(a.listing) ?? 1e9) - (sum(b.listing) ?? 1e9));
@@ -131,6 +133,10 @@ export function Transport() {
         {from === to ? <Empty><p>{t('Ikki xil shahar tanlang.', 'Выберите два разных города.', 'Choose two different cities.')}</p></Empty>
           : shown.length ? <ul>{shown.map((o) => row(o.listing, true))}</ul>
           : awake && <Empty><p>{t('Bu yo‘nalishda to‘g‘ridan-to‘g‘ri variant yo‘q. Aqlli reja aralash yo‘lni topib beradi.', 'Прямого варианта здесь нет. Умный план подберёт путь с пересадкой.', 'There is no direct option here. The smart planner will find a route with a change.')}</p><A to={`/planner/?s=${[from, to].filter((x) => x !== 'tashkent').map((x) => `${x}-1`).join(',')}`} className="btn btn-pine btn-sm">{t('Rejada ko‘rish', 'Открыть в плане', 'Open in the planner')}</A></Empty>}
+        {trains && (!mode || mode === 'train') && <section className="mt-8 md:mt-12"><h2>{t('Har kuni yuradigan poyezdlar', 'Поезда на каждый день', 'Trains that run every day')}</h2>
+          <p className="mt-1.5 max-w-[80ch] text-[0.92rem] leading-snug text-mute">{(from === 'fergana' || to === 'fergana') && t('Marg‘ilon bekati. ', 'Станция Маргилан. ', 'Margilan station. ')}{t('2026-yil dekabrdagi jadval. Vaqt o‘zgarishi mumkin, chipta olishda tekshiring.', 'Расписание на декабрь 2026 года. Время может измениться, проверьте при покупке.', 'Timetable for December 2026. Times can change, so check when you buy.')}</p>
+          <ul className="mt-4 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">{trains.map(([a, b, kind]) => { const m = minutes(a, b); return <li key={a} className="flex items-baseline justify-between gap-4 border-t border-line py-3"><span className="font-display text-lg tabular-nums">{a} – {b}{b < a && <span className="ml-1.5 font-sans text-[0.82rem] tracking-normal text-mute">{t('ertasiga', 'на след. день', 'next day')}</span>}</span><span className="text-right text-[0.88rem] leading-snug text-mute">{kind === 'night' ? t('Uzoq yo‘l poyezdi', 'Поезд дальнего следования', 'Long-distance train') : TRAIN_NAME[kind]}<br />{t(`${Math.floor(m / 60)} soat ${m % 60} daqiqa`, `${Math.floor(m / 60)} ч ${m % 60} мин`, `${Math.floor(m / 60)} h ${m % 60} min`)}</span></li>; })}</ul>
+          <a className="link mt-3 inline-block py-1.5" href={OFFICIAL.train} target="_blank" rel="noopener">{t('Bo‘sh joyni rasmiy saytda ko‘rish', 'Свободные места на официальном сайте', 'See free seats on the official site')}</a></section>}
         <section className="mt-9 md:mt-14"><h2 className="mb-4">{t('Avtomobil ijarasi', 'Аренда автомобиля', 'Car rental')}</h2><ul>{rentals.map((l) => row(l, false))}</ul></section>
       </div>
     </>

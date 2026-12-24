@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
     ['/tours/', t('Tajribalar', 'Впечатления', 'Experiences')], ['/guides/', t('Gidlar', 'Гиды', 'Guides')], ['/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden Uzbekistan')],
   ];
   const plans: [string, string][] = [['/planner/', t('Aqlli reja', 'Умный план', 'Smart planner')], ['/routes/', t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready routes')]];
-  const small: [string, string][] = [['/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['/tips/', t('Maslahatlar', 'Советы', 'Tips')], ['/contact/', t('Aloqa', 'Контакты', 'Contact')], ['/request/', t('So‘rovim holati', 'Статус заявки', 'My request')]];
+  const small: [string, string][] = [['/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['/food/', t('Milliy taomlar', 'Кухня', 'Food')], ['/visa/', t('Viza', 'Виза', 'Visa')], ['/tips/', t('Maslahatlar', 'Советы', 'Tips')], ['/contact/', t('Aloqa', 'Контакты', 'Contact')], ['/request/', t('So‘rovim holati', 'Статус заявки', 'My request')]];
   const foot: [string, string][] = [...plans, ...small, ['/about/', t('Biz haqimizda', 'О нас', 'About us')], ['/partners/', t('Hamkorlik', 'Партнёрам', 'For partners')], ['/privacy/', t('Maxfiylik', 'Конфиденциальность', 'Privacy')], ['/credits/', t('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits')]];
   const icons: Record<string, IconName> = { '/destinations/': 'compass', '/transport/': 'train', '/hotels/': 'bed', '/tours/': 'spark', '/guides/': 'guide', '/hidden/': 'camel', '/routes/': 'signpost', '/planner/': 'route' };
   const account = user ? { traveller: '/dashboard/', partner: '/partner/', admin: '/admin/' }[user.role] : guest ? '/request/' : '/login/';

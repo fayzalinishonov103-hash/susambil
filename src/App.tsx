@@ -11,6 +11,8 @@ import { Planner } from './pages/Planner.tsx';
 import { Catalogue, ListingPage, Transport } from './pages/Services.tsx';
 import { Search } from './pages/Search.tsx';
 import { RouteList, RoutePage } from './pages/Routes.tsx';
+import { Food } from './pages/Food.tsx';
+import { Visa } from './pages/Visa.tsx';
 import { When } from './pages/When.tsx';
 import { RequestStatus } from './pages/Request.tsx';
 import { Trip } from './pages/Trip.tsx';
@@ -74,6 +76,8 @@ function Pages() {
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/partners" element={<Partners />} />
+      <Route path="/visa" element={<Visa />} />
+      <Route path="/food" element={<Food />} />
       <Route path="/tips" element={<Tips />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/credits" element={<Credits />} />

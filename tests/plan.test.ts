@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TRAINS, minutes } from '../src/content/trains.ts';
+import { countries, visaRule } from '../src/content/visa.ts';
 import { buildPlan, decodeStops, encodeStops, route } from '../src/lib/plan.ts';
 import { CITIES, CITY_IDS } from '../src/content/cities.ts';
 import { TOURS } from '../src/content/tours.ts';
@@ -112,4 +114,14 @@ test('calendar files escape text, fold long lines and cover whole days', () => {
   assert.match(ics, /SUMMARY:Samarqand: Registon\\, Go‘ri Amir/);
   assert.match(ics, /DTSTAMP:20261224T100000Z/);
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+});
+
+test('train times read as real journeys', () => {
+  for (const [route, list] of Object.entries(TRAINS)) for (const [from, to] of list!) assert.ok(minutes(from, to) > 60 && minutes(from, to) < 15 * 60, `${route} ${from}`);
+  assert.equal(minutes('22:48', '12:47'), 839);
+});
+
+test('every passport country has one rule and a name in each language', () => {
+  for (const lang of ['uz', 'ru', 'en'] as const) { const list = countries(lang); assert.equal(new Set(list.map(([c]) => c)).size, list.length); assert.ok(list.every(([c, n]) => n && visaRule(c))); }
+  assert.equal(visaRule('US'), 'd30');
 });

@@ -48,3 +48,14 @@ export const EVENTS: Event[] = [
   { when: [8], name: l('«Sahro sadosi» festivali', 'Фестиваль «Эхо пустыни»', 'Echo of the Desert Festival'), place: l('Ellikqal’a, Qoraqalpog‘iston', 'Элликкала, Каракалпакстан', 'Ellikkala, Karakalpakstan'), city: 'khiva' },
   { when: [9], name: l('Gilamlar ko‘rgazmasi', 'Выставка ковров', 'Carpet Exhibition'), place: l('Xiva', 'Хива', 'Khiva'), city: 'khiva' },
 ];
+
+/** Events whose days are already announced. Checked on 24 December 2026. */
+export const DATED: { from: string; to?: string; name: L; place: L; city?: CityId }[] = [
+  { from: '2027-03-21', name: l('Navro‘z', 'Навруз', 'Navruz'), place: l('Butun mamlakat', 'Вся страна', 'Nationwide') },
+  { from: '2027-04-04', name: l('Toshkent marafoni', 'Ташкентский марафон', 'Tashkent Marathon'), place: l('Toshkent', 'Ташкент', 'Tashkent'), city: 'tashkent' },
+  { from: '2027-05-27', to: '2027-05-29', name: l('Stihia elektron musiqa festivali', 'Фестиваль электронной музыки Stihia', 'Stihia electronic music festival'), place: l('Mo‘ynoq, kemalar qabristoni', 'Муйнак, кладбище кораблей', 'Muynak, the ship cemetery'), city: 'muynak' },
+  { from: '2027-08-31', name: l('Robert Plant konserti', 'Концерт Роберта Планта', 'Robert Plant in concert'), place: l('Xalqlar do‘stligi saroyi, Toshkent', 'Дворец дружбы народов, Ташкент', 'Palace of Peoples’ Friendship, Tashkent'), city: 'tashkent' },
+  { from: '2027-09-01', name: l('Mustaqillik kuni', 'День независимости', 'Independence Day'), place: l('Butun mamlakat', 'Вся страна', 'Nationwide') },
+  { from: '2027-09-03', to: '2027-11-21', name: l('Buxoro biennalesi', 'Бухарская биеннале', 'Bukhara Biennial'), place: l('Buxoro, kirish bepul', 'Бухара, вход свободный', 'Bukhara, free entry'), city: 'bukhara' },
+  { from: '2027-11-13', to: '2027-11-14', name: l('Samarqand marafoni', 'Самаркандский марафон', 'Samarkand Marathon'), place: l('Registon maydoni', 'Площадь Регистан', 'Registan Square'), city: 'samarkand' },
+];

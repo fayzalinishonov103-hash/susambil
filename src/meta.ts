@@ -23,6 +23,8 @@ export const PAGES: Record<string, Meta> = {
   '/about/': page(l('Biz haqimizda', 'О нас', 'About us'), l('SUSAMBIL nima uchun yaratilgan.', 'Зачем создан SUSAMBIL.', 'Why SUSAMBIL exists.')),
   '/contact/': page(l('Aloqa', 'Контакты', 'Contact'), l('Savol yoki taklif yuboring.', 'Отправьте вопрос или предложение.', 'Send a question or an idea.')),
   '/partners/': page(l('Hamkorlar uchun', 'Партнёрам', 'For partners'), l('Mehmonxona, transport, tur yoki gid xizmatini qo‘shing.', 'Добавьте отель, транспорт, тур или услуги гида.', 'List your hotel, transport, tour or guiding.')),
+  '/visa/': page(l('O‘zbekistonga viza kerakmi?', 'Нужна ли виза в Узбекистан?', 'Do you need a visa for Uzbekistan?'), l('Pasport davlatini tanlang va viza qoidasini biling.', 'Выберите страну паспорта и узнайте правило.', 'Choose your passport country and see the rule.')),
+  '/food/': page(l('Nima yeyish kerak: o‘zbek taomlari', 'Что попробовать: узбекская кухня', 'What to eat in Uzbekistan'), l('Har shaharning o‘z taomi, go‘shtsiz variantlar va dasturxon odobi.', 'Блюда каждого города, варианты без мяса и правила за столом.', 'The dish of each city, meatless options and table manners.')),
   '/tips/': page(l('Foydali maslahatlar', 'Полезные советы', 'Travel tips'), l('Viza, ro‘yxatdan o‘tish, pul va chiptalar.', 'Виза, регистрация, деньги и билеты.', 'Visas, registration, money and tickets.')),
   '/privacy/': page(l('Maxfiylik', 'Конфиденциальность', 'Privacy'), l('Ma’lumotlaringiz bilan nima qilamiz.', 'Что мы делаем с вашими данными.', 'What we do with your data.')),
   '/credits/': page(l('Suratlar mualliflari', 'Авторы фотографий', 'Photo credits'), l('Fotosuratlar va litsenziyalar.', 'Фотографии и лицензии.', 'Photographs and licences.')),
