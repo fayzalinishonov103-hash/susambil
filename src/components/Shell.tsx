@@ -18,6 +18,7 @@ export function Shell({ children }: { children: ReactNode }) {
     ['/tours/', t('Turlar', 'Туры', 'Tours')], ['/guides/', t('Gidlar', 'Гиды', 'Guides')], ['/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden Uzbekistan')],
   ];
   const more: [string, string][] = [
+    ['/routes/', t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready routes')], ['/when/', t('Qachon borish', 'Когда ехать', 'When to go')],
     ['/planner/', t('Aqlli reja', 'Умный план', 'Smart planner')], ['/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['/about/', t('Biz haqimizda', 'О нас', 'About us')], ['/contact/', t('Aloqa', 'Контакты', 'Contact')],
     ['/partners/', t('Hamkorlik', 'Партнёрам', 'For partners')], ['/tips/', t('Foydali maslahatlar', 'Полезные советы', 'Travel tips')],
   ];

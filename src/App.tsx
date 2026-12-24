@@ -10,11 +10,14 @@ import { CityPage, Destinations, Hidden } from './pages/Places.tsx';
 import { Budget, Planner } from './pages/Planner.tsx';
 import { Catalogue, ListingPage, Transport } from './pages/Services.tsx';
 import { Search } from './pages/Search.tsx';
+import { RouteList, RoutePage } from './pages/Routes.tsx';
+import { When } from './pages/When.tsx';
 import { Trip } from './pages/Trip.tsx';
 import { Admin } from './pages/dash/Admin.tsx';
 import { Partner } from './pages/dash/Partner.tsx';
 import { Traveller } from './pages/dash/Traveller.tsx';
 
+const Tour = () => <RoutePage slug={useParams().slug!} />;
 const City = () => <CityPage id={useParams().id!} />;
 
 function Pages() {
@@ -30,6 +33,9 @@ function Pages() {
       <Route path="/" element={<Home />} />
       <Route path="/destinations" element={<Destinations />} />
       <Route path="/destinations/:id" element={<City />} />
+      <Route path="/routes" element={<RouteList />} />
+      <Route path="/routes/:slug" element={<Tour />} />
+      <Route path="/when" element={<When />} />
       <Route path="/hidden" element={<Hidden />} />
       <Route path="/transport" element={<Transport />} />
       <Route path="/hotels" element={<Catalogue key="stay" kind="stay" />} />

@@ -37,6 +37,7 @@ Hamkorlar suratlari Supabase Storage’dagi `listings` papkasida saqlanadi, uni 
 | `src/lib/plan.ts`, `suggest.ts`, `price.ts` | Marshrut, tavsiya va narx hisobi |
 | `src/lib/data` | Ma’lumot qatlami: `supabase.ts` va `demo.ts` bitta `Api` shartnomasini bajaradi |
 | `src/lib/integrations.ts` | Temir yo‘l, avia, avtobus va to‘lov xizmatlari ulanadigan joy. Hozir hech biri ulanmagan |
+| `src/content/seasons.ts` | Oylar bo‘yicha harorat va festivallar. Festival oylari 2026-yil taqvimidan, har yili yangilang |
 | `src/content` | Shaharlar, yashirin joylar, marshrutlar, suratlar va namuna takliflar |
 | `supabase/schema.sql` | Jadvallar, ruxsatlar (RLS) va bron qoidalari |
 | `main.py` | Eski server manzilidan saytga yo‘naltiradi |

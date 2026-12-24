@@ -3,6 +3,7 @@ import { Picture, A, CityPicture, Icon, useCityName, type IconName } from '../co
 import { CITIES } from '../content/cities.ts';
 import { HIDDEN } from '../content/hidden.ts';
 import { KIND, SUB } from '../content/labels.ts';
+import { TOURS } from '../content/tours.ts';
 import { results } from '../lib/i18n.ts';
 import { useQuery, useStore } from '../lib/store.tsx';
 
@@ -17,10 +18,11 @@ export function Search() {
   const text = q.get('q') ?? '', want = plain(text);
   const services: [IconName, string, string][] = [
     ['train', '/transport/', tx(KIND.transport)], ['bed', '/hotels/', tx(KIND.stay)], ['spark', '/tours/', t('Turlar', 'Туры', 'Tours')], ['guide', '/guides/', tx(KIND.guide)],
-    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['wallet', '/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['pin', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['sun', '/tips/', t('Maslahatlar', 'Советы', 'Tips')],
+    ['route', '/planner/', t('Aqlli reja', 'Умный план', 'Smart plan')], ['bag', '/routes/', t('Tayyor marshrut', 'Готовый маршрут', 'Ready routes')], ['wallet', '/budget/', t('Byudjet', 'Бюджет', 'Budget')], ['pin', '/hidden/', t('Yashirin joylar', 'Скрытые места', 'Hidden places')], ['sun', '/when/', t('Qachon borish', 'Когда ехать', 'When to go')], ['bolt', '/tips/', t('Maslahat', 'Советы', 'Tips')],
   ];
   const all = [
     ...CITIES.map((c) => ({ id: c.id, to: `/destinations/${c.id}/`, name: tx(c.name), note: tx(c.tagline), words: [...Object.values(c.name), ...c.sights.flatMap((s) => Object.values(s.name)), tx(c.food)], picture: <CityPicture city={c.id} alt={false} sizes="5rem" /> })),
+    ...TOURS.map((r) => ({ id: `r-${r.slug}`, to: `/routes/${r.slug}/`, name: tx(r.name), note: r.stops.map(([c]) => city(c)).join(', '), words: [...Object.values(r.name), tx(r.about), t('marshrut', 'маршрут', 'route')], picture: <Picture photo={r.photo} alt={false} sizes="5rem" /> })),
     ...HIDDEN.map((h) => ({ id: `h-${h.id}`, to: '/hidden/', name: tx(h.name), note: tx(h.region), words: [...Object.values(h.name), ...Object.values(h.region), tx(h.text)], picture: <Picture photo={h.photo} alt={false} sizes="5rem" /> })),
     ...listings.map((l) => ({
       id: l.id, to: l.to ? `/transport/?from=${l.city}&to=${l.to}&sub=${l.sub}` : `/listing/?id=${l.id}`, name: tx(l.name), note: l.to ? `${city(l.city)} – ${city(l.to)}` : `${tx(SUB[l.sub])}, ${city(l.city)}`,
@@ -37,7 +39,7 @@ export function Search() {
         <section className="mt-5"><h2 className="font-sans text-base! text-mute" aria-live="polite">{found.length ? results(lang, found.length) : t('Hech narsa topilmadi. Boshqa so‘z yozib ko‘ring.', 'Ничего не нашлось. Попробуйте другое слово.', 'Nothing found. Try another word.')}</h2>
           <ul className="mt-1 max-w-2xl">{found.slice(0, 30).map((x) => <li key={x.id} className="relative grid grid-cols-[3.5rem_1fr] items-center gap-3.5 border-b border-line py-2.5"><div className="aspect-square overflow-hidden rounded-lg">{x.picture}</div><div><h3><A to={x.to} className="after:absolute after:inset-0 hover:text-pine">{x.name}</A></h3><p className="text-[0.95rem] text-mute">{x.note}</p></div></li>)}</ul></section>
       ) : <>
-        <ul className="mt-5 grid grid-cols-4 gap-2 md:max-w-2xl md:gap-4">{services.map(([icon, to, name]) => <li key={to}><A to={to} className="grid h-full content-start justify-items-center gap-1.5 rounded-xl bg-sand-soft px-1 py-3 text-center text-[0.8rem] leading-tight hover:bg-sand md:text-base"><Icon name={icon} className="size-7! text-pine" />{name}</A></li>)}</ul>
+        <ul className="mt-5 grid grid-cols-5 gap-1.5 md:max-w-3xl md:gap-4">{services.map(([icon, to, name]) => <li key={to}><A to={to} className="grid h-full content-start justify-items-center gap-1.5 rounded-xl bg-sand-soft px-1 py-3 text-center text-[0.75rem] leading-tight hover:bg-sand md:text-base"><Icon name={icon} className="size-7! text-pine" />{name}</A></li>)}</ul>
         <h2 className="mt-7 mb-3 text-2xl!">{t('Yo‘nalishlar', 'Направления', 'Destinations')}</h2>
         <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-8 md:gap-4">{CITIES.map((c) => <li key={c.id} className="relative text-center text-[0.8rem] leading-tight md:text-base"><div className="gate aspect-[4/5]"><CityPicture city={c.id} alt={false} sizes="8rem" /></div><A to={`/destinations/${c.id}/`} className="mt-1.5 block after:absolute after:inset-0">{tx(c.name)}</A></li>)}</ul>
       </>}

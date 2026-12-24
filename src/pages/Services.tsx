@@ -6,6 +6,7 @@ import { SUBS, type Kind, type Listing, type Sub } from '../lib/data/types.ts';
 import { hours, nights, days, people, results } from '../lib/i18n.ts';
 import { OFFICIAL, searchTransport, type Offer } from '../lib/integrations.ts';
 import { countable, estimate } from '../lib/price.ts';
+import { useShare } from '../lib/share.ts';
 import { useData, useQuery, useStore } from '../lib/store.tsx';
 import type { CityId } from '../content/cities.ts';
 
@@ -110,6 +111,7 @@ export function ListingPage() {
   const city = useCityName();
   const [q, , awake] = useQuery();
   const l = listings.find((x) => x.id === q.get('id'));
+  const share = useShare();
   const [date, setDate] = useState<string | null>(null);
   const [n, setN] = useState<number | null>(null);
   const [p, setP] = useState<number | null>(null);
@@ -129,7 +131,7 @@ export function ListingPage() {
             ? <ul className="scroll-x snap-x snap-mandatory gap-2" tabIndex={0} aria-label={t('Suratlar', 'Фотографии', 'Photographs')}>{l.photos.map((src, i) => <li key={src} className="aspect-[3/2] w-[92%] flex-none snap-start overflow-hidden rounded-xl"><img src={src} alt={`${tx(l.name)}, ${i + 1}/${l.photos.length}`} loading={i ? 'lazy' : 'eager'} decoding="async" className="size-full object-cover" /></li>)}</ul>
             : <div className="aspect-[3/2] overflow-hidden rounded-xl"><ListingPicture listing={l} eager sizes="(max-width: 64rem) 92vw, 46rem" /></div>}
           {!l.photos.length && l.photo && <p className="mt-2 text-[0.9rem] text-mute">{t('Suratda shahar ko‘rinishi, xizmatning o‘zi emas.', 'На фото вид города, а не сам объект.', 'The photo shows the city, not the listing itself.')}</p>}
-          <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div>
+          <div className="mt-3 flex items-start justify-between gap-4 md:mt-6"><h1 className="text-[clamp(1.9rem,5vw,3.5rem)]!">{tx(l.name)}</h1><div className="flex flex-none items-center gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => void share(`/listing/?id=${l.id}`, tx(l.name))}>{t('Ulashish', 'Поделиться', 'Share')}</button><FavButton id={`listing:${l.id}`} label={tx(l.name)} className="border border-line" /></div></div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-mute"><span>{tx(SUB[l.sub])}, {city(l.city)}</span>{l.hours && <span>{hours(lang, l.hours)}</span>}<Rating listing={l} />{l.demo && <DemoTag />}</p>
           <p className="mt-3 max-w-[60ch] md:mt-5 md:text-lg">{tx(l.about)}</p>
           {l.languages.length > 0 && <p className="mt-3"><strong>{t('Tillar', 'Языки', 'Languages')}:</strong> {l.languages.map((x) => SPOKEN[x]?.[lang] ?? x).join(', ')}</p>}

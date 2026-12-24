@@ -10,6 +10,7 @@ import { days as daysText, hours, nights, people, dayMonth } from '../lib/i18n.t
 import { UZS_LABEL } from '../lib/money.ts';
 import { UZS_PER_USD, buildPlan, decodeStops, encodeStops, type Level, type Stop } from '../lib/plan.ts';
 import { estimate, countable } from '../lib/price.ts';
+import { useShare } from '../lib/share.ts';
 import { useQuery, useStore } from '../lib/store.tsx';
 import { INTERESTS, servicesFor, suggest, type Interest } from '../lib/suggest.ts';
 
@@ -30,6 +31,7 @@ export function Planner() {
   const { t, tx, lang, price, listings, addToTrip, user, say, explain, to } = useStore();
   const city = useCityName();
   const go = useNavigate();
+  const share = useShare();
   const [q, , awake] = useQuery();
   const [length, setLength] = useState(7);
   const [ppl, setPpl] = useState(2);
@@ -72,11 +74,6 @@ export function Planner() {
   const save = async () => {
     if (!user) return void go(to(`/login/?next=${encodeURIComponent(link)}`));
     try { await (await getApi()).saveItinerary({ title, stops: plan.stops, people: ppl, level: s.level, guide }); say(t('Reja kabinetingizga saqlandi', 'План сохранён в кабинете', 'Plan saved to your dashboard')); } catch (e) { say(explain(e)); }
-  };
-  const share = async () => {
-    const url = import.meta.env.VITE_ROUTER === 'hash' ? `${location.href.split('#')[0]}#${to(link)}` : location.origin + to(link);
-    if (matchMedia('(pointer: coarse)').matches && navigator.share) return void navigator.share({ title: `SUSAMBIL: ${title}`, url }).catch(() => {});
-    try { await navigator.clipboard.writeText(url); say(t('Havola nusxalandi', 'Ссылка скопирована', 'Link copied')); } catch { say(t('Havolani nusxalab bo‘lmadi', 'Не удалось скопировать ссылку', 'Could not copy the link')); }
   };
   const take = () => {
     addToTrip(picks.map((x) => ({ listing_id: x.listing.id, qty: countable(x.listing) ? x.qty : 1, people: ppl, start_date: start ? iso(dayDate(start, x.day)) : null, day: x.day })));
@@ -144,7 +141,7 @@ export function Planner() {
 
           <div className="no-print flex flex-wrap gap-2 border-t border-line pt-4 md:gap-3 md:pt-6">
             <button type="button" className="btn btn-pine" onClick={() => void save()}>{t('Rejani saqlash', 'Сохранить план', 'Save this plan')}</button>
-            <button type="button" className="btn btn-line" onClick={() => void share()}>{t('Ulashish', 'Поделиться', 'Share')}</button>
+            <button type="button" className="btn btn-line" onClick={() => void share(link, title)}>{t('Ulashish', 'Поделиться', 'Share')}</button>
             <button type="button" className="btn btn-line max-md:hidden" onClick={() => window.print()}>{t('Chop etish', 'Печать', 'Print')}</button>
           </div>
           <section className="no-print rounded-xl border border-gold p-4 md:p-8"><h2 className="text-2xl! md:text-3xl!">{t('Mutaxassis tuzgan premium reja', 'Премиум-план от специалиста', 'A premium plan built by an expert')}</h2><p className="mt-2 max-w-[56ch]">{t('Oila, guruh yoki alohida xohishlar uchun marshrutni mutaxassis siz bilan birga tuzadi.', 'Для семьи, группы или особых пожеланий маршрут составит специалист вместе с вами.', 'For families, groups or special wishes, an expert builds the route together with you.')}</p><A to="/contact/?topic=premium" className="btn btn-line mt-4">{t('Premium reja so‘rash', 'Запросить премиум-план', 'Ask for a premium plan')}</A></section>

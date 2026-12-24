@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Grid } from '../components/ListingCard.tsx';
+import { MonthStrip } from '../components/MonthStrip.tsx';
+import { RouteCard } from '../components/RouteCard.tsx';
 import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, CitySelect, DateField, Icon, Picture, Stepper, type IconName } from '../components/ui.tsx';
 import { CITIES } from '../content/cities.ts';
@@ -8,7 +10,6 @@ import { HIDDEN } from '../content/hidden.ts';
 import { INTEREST } from '../content/labels.ts';
 import { TOURS } from '../content/tours.ts';
 import { days, nights, people } from '../lib/i18n.ts';
-import { buildPlan } from '../lib/plan.ts';
 import { useStore } from '../lib/store.tsx';
 import { INTERESTS, suggest, type Interest } from '../lib/suggest.ts';
 
@@ -70,7 +71,7 @@ function PlannerTeaser() {
 }
 
 export function Home() {
-  const { t, tx, lang, listings, price } = useStore();
+  const { t, tx, listings } = useStore();
   const services: [string, IconName, 'station' | 'lyabiHauz' | 'spices' | 'registan', string, string][] = [
     ['/transport/', 'train', 'station', t('Transport', 'Транспорт', 'Transport'), t('Poyezd, samolyot, avtobus, taksi, transfer va avto ijara', 'Поезд, самолёт, автобус, такси, трансфер и аренда авто', 'Train, plane, bus, taxi, transfer and car rental')],
     ['/hotels/', 'bed', 'lyabiHauz', t('Turar joy', 'Проживание', 'Places to stay'), t('Mehmonxona, hostel, mehmon uyi va oilaviy uylar', 'Отели, хостелы, гостевые и семейные дома', 'Hotels, hostels, guesthouses and family homes')],
@@ -143,22 +144,9 @@ export function Home() {
       </section>}
 
       <section className="bg-sand-soft py-10 md:py-24">
-        <div className="wrap">
-          <h2>{t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')}</h2>
-          <ul className="mt-5 md:mt-8 grid gap-x-10 lg:grid-cols-2">
-            {TOURS.map((r) => {
-              const plan = buildPlan(r.stops.map(([city, n]) => ({ city, nights: n })), { people: 2, level: 'mid', guide: false });
-              return (
-                <li key={r.slug} className="relative grid grid-cols-[4.5rem_1fr] items-center gap-4 border-t border-line py-3 md:items-start md:gap-5 md:py-5 md:grid-cols-[9rem_1fr]">
-                  <div className="aspect-square overflow-hidden rounded-lg"><Picture photo={r.photo} alt={false} sizes="10rem" /></div>
-                  <div><h3><A to={`/planner/?s=${r.stops.map(([c, n]) => `${c}-${n}`).join(',')}`} className="after:absolute after:inset-0 hover:text-pine">{tx(r.name)}</A></h3>
-                    <p className="mt-1 text-mute max-md:hidden">{tx(r.about)}</p>
-                    <p className="mt-1 font-semibold md:mt-2">{days(lang, plan.days.length)}, {t('ikki kishiga', 'на двоих', 'for two')} ~{price(plan.costs.total)}</p></div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <div className="wrap flex flex-wrap items-end justify-between gap-4"><h2>{t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')}</h2><A to="/routes/" className="link">{t('Barcha marshrutlar', 'Все маршруты', 'All routes')}</A></div>
+        <ul className="scroll-x mx-auto mt-5 snap-x gap-3! px-4 md:mt-8 md:gap-5! xl:w-[78rem] xl:px-0" tabIndex={0} aria-label={t('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes')}>{TOURS.map((r) => <RouteCard key={r.slug} route={r} className="w-68 flex-none snap-start md:w-80" />)}</ul>
+        <div className="wrap mt-10 grid gap-4 md:mt-20 lg:grid-cols-[1fr_2.2fr] lg:items-center lg:gap-12"><div><h2 className="text-3xl! md:text-4xl!">{t('Qachon borish', 'Когда ехать', 'When to go')}</h2><p className="mt-2">{t('Oyni tanlang: harorat, bayram va festivallarni ko‘rasiz.', 'Выберите месяц: температура, праздники и фестивали.', 'Pick a month for temperatures, holidays and festivals.')}</p></div><MonthStrip /></div>
       </section>
 
       <section className="bg-pine-deep text-white">

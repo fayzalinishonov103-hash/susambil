@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Grid } from '../../components/ListingCard.tsx';
+import { RouteCard } from '../../components/RouteCard.tsx';
 import { A, CityPicture, Empty, Field } from '../../components/ui.tsx';
 import { CITIES } from '../../content/cities.ts';
+import { TOURS } from '../../content/tours.ts';
 import { getApi } from '../../lib/data/index.ts';
 import type { Booking } from '../../lib/data/types.ts';
 import { nights, people } from '../../lib/i18n.ts';
@@ -38,8 +40,9 @@ function Plans() {
 function Favourites() {
   const { t, tx, favorites, listings, toggleFavorite } = useStore();
   const cities = CITIES.filter((c) => favorites.includes(`city:${c.id}`)), items = listings.filter((l) => favorites.includes(`listing:${l.id}`));
-  if (!cities.length && !items.length) return <Empty><p className="text-lg">{t('Yurakchani bossangiz, joy yoki xizmat shu yerda turadi.', 'Нажмите на сердечко, и место или услуга появится здесь.', 'Tap a heart and the place or service will wait here.')}</p><A to="/destinations/" className="btn btn-gold">{t('Yo‘nalishlar', 'Направления', 'Destinations')}</A></Empty>;
-  return <div className="grid gap-10">{cities.length > 0 && <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{cities.map((c) => <li key={c.id}><div className="aspect-[4/3] overflow-hidden rounded-xl"><CityPicture city={c.id} alt={false} /></div><h3 className="mt-3"><A to={`/destinations/${c.id}/`} className="hover:text-pine">{tx(c.name)}</A></h3><button type="button" className="link min-h-11" onClick={() => toggleFavorite(`city:${c.id}`)}>{t('Olib tashlash', 'Убрать', 'Remove')}</button></li>)}</ul>}{items.length > 0 && <Grid items={items} />}</div>;
+  const routes = TOURS.filter((r) => favorites.includes(`route:${r.slug}`));
+  if (!cities.length && !items.length && !routes.length) return <Empty><p className="text-lg">{t('Yurakchani bossangiz, joy yoki xizmat shu yerda turadi.', 'Нажмите на сердечко, и место или услуга появится здесь.', 'Tap a heart and the place or service will wait here.')}</p><A to="/destinations/" className="btn btn-gold">{t('Yo‘nalishlar', 'Направления', 'Destinations')}</A></Empty>;
+  return <div className="grid gap-10">{routes.length > 0 && <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{routes.map((r) => <RouteCard key={r.slug} route={r} />)}</ul>}{cities.length > 0 && <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{cities.map((c) => <li key={c.id}><div className="aspect-[4/3] overflow-hidden rounded-xl"><CityPicture city={c.id} alt={false} /></div><h3 className="mt-3"><A to={`/destinations/${c.id}/`} className="hover:text-pine">{tx(c.name)}</A></h3><button type="button" className="link min-h-11" onClick={() => toggleFavorite(`city:${c.id}`)}>{t('Olib tashlash', 'Убрать', 'Remove')}</button></li>)}</ul>}{items.length > 0 && <Grid items={items} />}</div>;
 }
 
 function Profile() {

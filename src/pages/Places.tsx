@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FavButton, Grid } from '../components/ListingCard.tsx';
+import { RouteMap } from '../components/RouteMap.tsx';
 import { A, Chips, CityPicture, Head, Icon, Picture, useCityName } from '../components/ui.tsx';
 import { CITIES, cityById, type CityId } from '../content/cities.ts';
 import { HIDDEN, type HiddenPlace } from '../content/hidden.ts';
@@ -12,12 +13,24 @@ import { NotFound } from './Info.tsx';
 export function Destinations() {
   const { t, tx, lang, listings } = useStore();
   const [text, setText] = useState('');
+  const [at, setAt] = useState<CityId>('samarkand');
+  const picked = cityById(at)!;
   const found = CITIES.filter((c) => [...Object.values(c.name), tx(c.tagline), ...c.sights.map((s) => tx(s.name))].join(' ').toLowerCase().includes(text.trim().toLowerCase()));
   return (
     <>
       <Head title={t('Yo‘nalishlar', 'Направления', 'Destinations')} lead={t('Ipak yo‘li shaharlari, cho‘l, tog‘lar va Orolbo‘yi.', 'Города Шёлкового пути, пустыня, горы и Приаралье.', 'Silk Road cities, desert, mountains and the Aral region.')}>
         <label className="mt-4 flex max-w-md items-center gap-3 rounded-lg bg-white px-4 text-ink"><Icon name="search" /><span className="sr-only">{t('Shahar yoki joy', 'Город или место', 'City or sight')}</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Shahar yoki obida nomi', 'Город или памятник', 'City or sight')} className="min-h-12 w-full outline-none" /></label>
       </Head>
+      <section className="bg-pine text-white" aria-label={t('Xarita', 'Карта', 'Map')}>
+        <div className="wrap grid gap-3 py-4 md:gap-10 md:py-10 lg:grid-cols-[1.7fr_1fr] lg:items-center">
+          <RouteMap chosen={[at]} pick={setAt} />
+          <div className="relative grid grid-cols-[6.5rem_1fr] items-center gap-4 overflow-hidden rounded-xl bg-white text-ink lg:grid-cols-1 lg:gap-0" aria-live="polite">
+            <div className="h-full min-h-28 lg:aspect-[3/2]"><CityPicture city={at} alt={false} /></div>
+            <div className="py-3 pr-4 lg:p-5"><h2 className="text-2xl! md:text-3xl!"><A to={`/destinations/${at}/`} className="after:absolute after:inset-0">{tx(picked.name)}</A></h2><p className="mt-1 max-md:text-[0.95rem] max-md:leading-snug">{tx(picked.tagline)}</p><p className="mt-1.5 text-[0.95rem] text-mute">{tx(picked.when)}</p></div>
+          </div>
+          <p className="text-[0.95rem] text-white/85 lg:col-span-2">{t('Xaritadagi nuqtani bosing.', 'Нажмите точку на карте.', 'Tap a point on the map.')}</p>
+        </div>
+      </section>
       <div className="wrap py-6 md:py-16">
         {!found.length && <p>{t('Bunday joy topilmadi. Boshqa nom yozib ko‘ring.', 'Ничего не нашлось. Попробуйте другое название.', 'Nothing matches. Try another name.')}</p>}
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-x-6 md:gap-y-10 lg:grid-cols-3">
@@ -66,12 +79,12 @@ export function CityPage({ id }: { id: string }) {
         </section>
         {photos.length > 0 && <ul className={`max-sm:scroll-x max-sm:-mx-4 max-sm:px-4 sm:grid sm:gap-4 ${photos.length > 1 ? 'sm:grid-cols-2' : ''} ${photos.length > 2 ? 'lg:grid-cols-3' : ''}`}>{photos.map((p) => <li key={p.file} className="aspect-[3/2] max-h-[28rem] w-full flex-none overflow-hidden rounded-xl"><Picture photo={p} sizes={photos.length > 1 ? undefined : '78rem'} /></li>)}</ul>}
         <section className="grid gap-5 rounded-xl bg-sand-soft p-5 md:grid-cols-3 md:gap-8 md:p-10">
-          <div><h3>{t('Qachon borish', 'Когда ехать', 'When to go')}</h3><p className="mt-2">{tx(c.when)}</p></div>
+          <div><h3>{t('Qachon borish', 'Когда ехать', 'When to go')}</h3><p className="mt-2">{tx(c.when)}</p><A to="/when/" className="link mt-1 inline-block py-1.5">{t('Oylar bo‘yicha', 'По месяцам', 'Month by month')}</A></div>
           <div><h3>{t('Nima yeyish', 'Что попробовать', 'What to eat')}</h3><p className="mt-2">{tx(c.food)}</p></div>
           <div><h3>{t('Qancha vaqt', 'Сколько времени', 'How long')}</h3><p className="mt-2">{t('Shoshmasdan ko‘rish uchun', 'Чтобы посмотреть не спеша', 'To see it without rushing')}: {nights(lang, c.nights)}.</p></div>
         </section>
         {offers.length > 0 && <section><h2 className="mb-6">{t('Shu yerdagi takliflar', 'Предложения здесь', 'Offers here')}</h2><Grid items={offers} /></section>}
-        <section><h2>{t('Shu joydan o‘tadigan marshrutlar', 'Маршруты через это место', 'Routes that stop here')}</h2><ul className="mt-5 flex flex-wrap gap-3">{TOURS.filter((r) => r.stops.some(([x]) => x === c.id)).map((r) => <li key={r.slug}><A className="btn btn-line" to={`/planner/?s=${r.stops.map(([x, n]) => `${x}-${n}`).join(',')}`}>{tx(r.name)}</A></li>)}<li><A className="btn btn-pine" to="/planner/">{t('O‘z marshrutim', 'Свой маршрут', 'My own route')}</A></li></ul></section>
+        <section><h2>{t('Shu joydan o‘tadigan marshrutlar', 'Маршруты через это место', 'Routes that stop here')}</h2><ul className="mt-5 flex flex-wrap gap-3">{TOURS.filter((r) => r.stops.some(([x]) => x === c.id)).map((r) => <li key={r.slug}><A className="btn btn-line" to={`/routes/${r.slug}/`}>{tx(r.name)}</A></li>)}<li><A className="btn btn-pine" to="/planner/">{t('O‘z marshrutim', 'Свой маршрут', 'My own route')}</A></li></ul></section>
       </div>
     </>
   );

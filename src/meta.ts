@@ -1,4 +1,5 @@
 import { CITIES } from './content/cities.ts';
+import { TOURS } from './content/tours.ts';
 import type { L, Lang } from './lib/i18n.ts';
 
 const l = (uz: string, ru: string, en: string): L => ({ uz, ru, en });
@@ -11,6 +12,8 @@ export const PAGES: Record<string, Meta> = {
   '/': HOME,
   '/destinations/': page(l('Yo‘nalishlar', 'Направления', 'Destinations'), l('Samarqand, Buxoro, Xiva, Toshkent, Farg‘ona vodiysi, cho‘l va tog‘lar.', 'Самарканд, Бухара, Хива, Ташкент, Ферганская долина, пустыня и горы.', 'Samarkand, Bukhara, Khiva, Tashkent, the Fergana Valley, desert and mountains.')),
   '/hidden/': page(l('Hidden Uzbekistan: yashirin joylar', 'Hidden Uzbekistan: скрытые места', 'Hidden Uzbekistan'), l('Kam odam biladigan qishloqlar, tabiat va meros joylari.', 'Малоизвестные сёла, природа и памятники.', 'Little-known villages, nature and heritage sites.')),
+  '/routes/': page(l('Tayyor marshrutlar', 'Готовые маршруты', 'Ready-made routes'), l('Kunma-kun reja, xarita va taxminiy narx bilan O‘zbekiston marshrutlari.', 'Маршруты по Узбекистану с планом по дням, картой и примерной ценой.', 'Uzbekistan routes with a day-by-day plan, a map and an estimated price.')),
+  '/when/': page(l('Qachon borish', 'Когда ехать', 'When to go'), l('O‘zbekistonda har oyning ob-havosi, bayram va festivallari.', 'Погода, праздники и фестивали Узбекистана по месяцам.', 'Weather, holidays and festivals in Uzbekistan month by month.')),
   '/transport/': page(l('Transport', 'Транспорт', 'Transport'), l('Poyezd, samolyot, avtobus, taksi, transfer va avto ijarani solishtiring.', 'Сравните поезд, самолёт, автобус, такси, трансфер и аренду авто.', 'Compare trains, flights, buses, taxis, transfers and car rental.')),
   '/hotels/': page(l('Turar joylar', 'Отели и дома', 'Hotels and homes'), l('Mehmonxona, hostel, mehmon uyi va oilaviy uylar.', 'Отели, хостелы, гостевые и семейные дома Узбекистана.', 'Hotels, hostels, guesthouses and family homes in Uzbekistan.')),
   '/tours/': page(l('Turlar va tajribalar', 'Туры и впечатления', 'Tours and experiences'), l('Tarixiy, ekologik, gastronomik turlar va usta darslari.', 'Исторические, эко- и гастротуры, уроки у мастеров.', 'Cultural, eco and food tours, adventure and craft workshops.')),
@@ -30,6 +33,7 @@ export const PAGES: Record<string, Meta> = {
   '/dashboard/': page(l('Mening kabinetim', 'Мой кабинет', 'My dashboard'), HOME.description, false),
   '/partner/': page(l('Hamkor kabineti', 'Кабинет партнёра', 'Partner dashboard'), HOME.description, false),
   '/admin/': page(l('Boshqaruv paneli', 'Панель управления', 'Admin dashboard'), HOME.description, false),
+  ...Object.fromEntries(TOURS.map((r) => [`/routes/${r.slug}/`, page(r.name, r.about)])),
   ...Object.fromEntries(CITIES.map((c) => [`/destinations/${c.id}/`, page(c.name, c.intro)])),
 };
 
